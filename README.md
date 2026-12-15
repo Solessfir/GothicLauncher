@@ -6,7 +6,7 @@ and brings all three to Android phones as one app that downloads, updates and ru
 
 You need your own copy of the games: Gothic Launcher contains no game assets or scripts.
 
-[![Latest release](https://img.shields.io/github/v/release/Solessfir/OpenGothic?style=for-the-badge&label=Gothic%20Launcher)](https://github.com/Solessfir/OpenGothic/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Solessfir/GothicLauncher?style=for-the-badge&label=Gothic%20Launcher)](https://github.com/Solessfir/GothicLauncher/releases/latest)
 
 ## Screenshots
 
@@ -47,7 +47,7 @@ Requires an ARM64 phone with Vulkan 1.1.
 
 ### Android
 
-1. Install `GothicLauncher-arm64.apk` from the [latest release](https://github.com/Solessfir/OpenGothic/releases/latest).
+1. Install `GothicLauncher-arm64.apk` from the [latest release](https://github.com/Solessfir/GothicLauncher/releases/latest).
 2. Sign in with Steam and download a game, or import your own copy under **Import game files**.
 
 See the [Android guide](android/README.md) for importing game files, [touch controls](android/TOUCH.md), [gamepad controls](android/CONTROLLER.md), [settings](android/CONFIGURATION.md) and save transfer.
@@ -88,7 +88,7 @@ Ikarus/LeGo is supported as far as The Chronicles of Myrtana: Archolos needs it;
 Install the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home#windows) and [MSYS2](https://www.msys2.org/), then in the **MSYS2 MINGW64** shell:
 ```bash
 pacman -S git mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-glslang
-git clone --recurse-submodules https://github.com/Solessfir/OpenGothic.git
+git clone --recurse-submodules https://github.com/Solessfir/GothicLauncher.git
 cd OpenGothic
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build --target Gothic2Notr
@@ -134,7 +134,7 @@ nix develop
 #### Compilation
 ```bash
 # 1st time build:
-git clone --recurse-submodules https://github.com/Solessfir/OpenGothic.git
+git clone --recurse-submodules https://github.com/Solessfir/GothicLauncher.git
 cd OpenGothic
 cmake -B build -DBUILD_SHARED_LIBS=ON -DCMAKE_BUILD_TYPE:STRING=RelWithDebInfo
 make -C build -j $(nproc)
@@ -148,7 +148,7 @@ Executables can be located at `OpenGothic/build/opengothic`.
 ### MacOS
 ```bash
 brew install glslang
-git clone --recurse-submodules https://github.com/Solessfir/OpenGothic.git
+git clone --recurse-submodules https://github.com/Solessfir/GothicLauncher.git
 cd OpenGothic
 cmake -H. -Bbuild -DCMAKE_BUILD_TYPE:STRING=RelWithDebInfo
 cmake --build ./build --target Gothic2Notr

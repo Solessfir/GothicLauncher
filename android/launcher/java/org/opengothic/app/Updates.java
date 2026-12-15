@@ -34,12 +34,12 @@ import java.util.regex.PatternSyntaxException;
  * The same check reads the launcher config from the fork.
  */
 final class Updates {
-    private static final String RELEASES = "https://api.github.com/repos/Solessfir/OpenGothic/releases?per_page=20";
+    private static final String RELEASES = "https://api.github.com/repos/Solessfir/GothicLauncher/releases?per_page=20";
     private static final String TAG = "launcher-";
     private static final String ASSET = "GothicLauncher-arm64.apk";
     private static final long CHECK_INTERVAL = 6L * 60 * 60 * 1000;
     /** Settings that change without a new release: phones known not to work and where problem reports go. */
-    private static final String CONFIG = "https://raw.githubusercontent.com/Solessfir/OpenGothic/android/android/launcher-config.json";
+    private static final String CONFIG = "https://raw.githubusercontent.com/Solessfir/GothicLauncher/android/android/launcher-config.json";
 
     static final class Release {
         final String version;

@@ -8,7 +8,7 @@ The normal APK contains no game files.
 
 The default build is **Gothic Launcher** (`org.opengothic.launcher`): one app for Gothic, Gothic II: Gold Edition and The Chronicles of Myrtana: Archolos side by side.
 
-1. Download `GothicLauncher-arm64.apk` from the [latest release](https://github.com/Solessfir/OpenGothic/releases/latest), install it and open it.
+1. Download `GothicLauncher-arm64.apk` from the [latest release](https://github.com/Solessfir/GothicLauncher/releases/latest), install it and open it.
 2. Sign in with Steam: your password, then approve the sign-in in the Steam app (or type the Steam Guard code). A QR code for the Steam app on another device works too.
 3. Pick a game on the left and tap **Download**. Gothic and Gothic II need to be in your Steam library; Archolos is free and is added to it when you download.
 
