@@ -89,6 +89,9 @@ if not wayland:
     key, tap, click = xkey_, xtap_, xclick_
 
 CHARS = {' ':'space', '_':'underscore', '.':'period', '-':'minus', ':':'colon', '/':'slash'}
+if wayland:
+    # Hyprland resolves the key name to its unshifted key, so a shifted symbol is sent as that key with Shift
+    CHARS.update({'_':'minus', ':':'semicolon'})
 
 for cmd in sys.argv[1:]:
     if cmd.startswith('text:'):
