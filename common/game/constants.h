@@ -570,5 +570,6 @@ enum class GiMethod : uint8_t {
   Probes,
   IrrC,
   Ddgi,   // world-space probe grid
+  Microrendering,
   Count
   };

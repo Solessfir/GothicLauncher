@@ -11,7 +11,6 @@
 #include "worldstatestorage.h"
 #include "world/objects/npc.h"
 #include "world/world.h"
-#include "sound/soundfx.h"
 #include "serialize.h"
 #include "camera.h"
 #include "gothic.h"
@@ -317,16 +316,6 @@ WorldView *GameSession::view() const {
 Tempest::SoundEffect GameSession::loadSound(const Tempest::Sound &raw, bool speech) {
   try {
     return (speech ? voice : sound).load(raw);
-    }
-  catch(std::bad_alloc&) {
-    Tempest::Log::d("Exceeding OpenAL source limit");
-    return Tempest::SoundEffect();
-    }
-  }
-
-Tempest::SoundEffect GameSession::loadSound(const SoundFx &fx, bool& looped) {
-  try {
-    return fx.load(sound,looped);
     }
   catch(std::bad_alloc&) {
     Tempest::Log::d("Exceeding OpenAL source limit");

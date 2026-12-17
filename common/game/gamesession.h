@@ -13,7 +13,6 @@ class WorldView;
 class Npc;
 class Serialize;
 class GSoundEffect;
-class SoundFx;
 class ParticleFx;
 class VisualFx;
 class WorldStateStorage;
@@ -48,7 +47,6 @@ class GameSession final {
     Camera&      camera()       { return     *cam; }
 
     auto         loadSound(const Tempest::Sound& raw, bool voice=false) -> Tempest::SoundEffect;
-    auto         loadSound(const SoundFx&        fx, bool& looped)  -> Tempest::SoundEffect;
 
     Npc*         player();
     void         updateListenerPos(const Camera::ListenerPos& lpos);

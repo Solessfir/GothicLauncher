@@ -93,8 +93,8 @@ void Inventory::Iterator::skipHidden() {
       ++at;
     }
   if(type==T_Ransack) {
-    // Worn armor and rings stay on the body, but weapons on the belt or back can be taken
-    while(at<it.size() && it[at]->isEquipped() && !isWeapon(*it[at])) {
+    // Weapons on the belt or back can be taken in every game, see Item::isLootable for the rest
+    while(at<it.size() && !it[at]->isLootable() && !isWeapon(*it[at])) {
       ++at;
       }
     }

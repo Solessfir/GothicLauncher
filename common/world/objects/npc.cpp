@@ -2888,7 +2888,7 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
         }
       break;
     case AI_StartState: {
-      // NOTE: a new state can be stater within a daly routiine, such as TA_Sleep, with: ZS_GotoBed -> ZS_Sleep.
+      // NOTE: a new state can be started within a daily routine, such as TA_Sleep, with: ZS_GotoBed -> ZS_Sleep.
       // In such cases it's important to preserve aiState.eTime.
       // The mods of Ikarus queue the commands after the one that starts a state (the lines of a character of a trialog after
       // AI_StartState(npc, ZS_TRIA)): they stay in the queue.
@@ -3529,8 +3529,8 @@ void Npc::tickRoutine() {
     inOwnState = prev;
 
     if(aiState.eTime<=owner.time()) {
-      // Avoid interruption of ZS_TALK/ZS_ATTACK
-      if(currentTarget==nullptr && outputPipe->isFinished())
+      // Avoid interruption of non-daily routine states
+      if(isInDailyRoutine())
         loop = LOOP_END;
       }
 
@@ -3541,6 +3541,16 @@ void Npc::tickRoutine() {
       }
     }
   }
+
+bool Npc::isInDailyRoutine() const {
+  // NOTE: a new state can be started within a daily routine, such as TA_Sleep, with: ZS_GotoBed -> ZS_Sleep.
+  // In vanilla ZS_Sleep is then treated as routine and takes over ZS_GotoBed's end time.
+  // Detect these cases with a heuristic.
+  ScriptFn fn = currentRoutine().callback;
+  if(fn.isValid() && aiState.funcIni==fn)
+    return true;
+  return (currentTarget==nullptr && outputPipe->isFinished());
+}
 
 void Npc::setTarget(Npc *t) {
   if(currentTarget==t)
@@ -5037,7 +5047,9 @@ void Npc::excRoutine(size_t callback) {
     clearGoTo();
     clearState(false);
     }
-  // aiState.eTime = gtime();
+  // update npc state immediately if it's a daily routine
+  if(isInDailyRoutine())
+    aiState.eTime = owner.time();
   }
 
 void Npc::multSpeed(float s) {

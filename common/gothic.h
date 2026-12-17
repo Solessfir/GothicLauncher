@@ -17,7 +17,6 @@
 #include "ui/chapterscreen.h"
 #include "utils/versioninfo.h"
 #include "utils/inifile.h"
-#include "sound/soundfx.h"
 
 class VersionInfo;
 class CameraDefinitions;
@@ -110,14 +109,11 @@ class Gothic final {
     int          loadingProgress() const;
     void         setLoadingProgress(int v);
 
-    SoundFx*     loadSoundFx   (std::string_view name);
-
     auto         loadParticleFx(std::string_view name, bool relaxed=false) -> const ParticleFx*;
     auto         loadParticleFx(const ParticleFx* base, const VisualFx::Key* key) -> const ParticleFx*;
     auto         loadVisualFx  (std::string_view name) -> const VisualFx*;
 
     void         emitGlobalSound(std::string_view   sfx);
-    void         emitGlobalSound(const SoundFx*     sfx);
     void         emitGlobalSound(const Tempest::Sound& sfx, bool voice=false);
     void         emitGlobalSoundWav(std::string_view wav, bool voice=false);
     void         stopGlobalSounds();

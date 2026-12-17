@@ -1,12 +1,19 @@
 #include "asyncsoundfx.h"
 
 #include <Tempest/Log>
+#include <Tempest/MemReader>
+#include <algorithm>
+#include <cctype>
+#include <random>
 
+#include "resources.h"
 #include "utils/fileext.h"
 #include "utils/workers.h"
 
 #include "world/objects/sound.h"
 #include "world/world.h"
+
+const size_t AsyncSoundFx::maxCachedBytes = 8 * 1024 * 1024;
 
 AsyncSoundFx::AsyncSoundFx()
   :worker(&AsyncSoundFx::run, this) {
@@ -29,45 +36,57 @@ void AsyncSoundFx::setVoiceVolume(float v) {
   voiceDev.setGlobalVolume(v);
   }
 
-SoundFx* AsyncSoundFx::loadSoundFx(const SoundDefinitions& definitions, std::string_view name) {
-  std::vector<uint8_t> bytes;
-  return loadSound(&definitions, name, bytes);
-  }
-
-SoundFx* AsyncSoundFx::loadSound(const SoundDefinitions* definitions, std::string_view name, std::vector<uint8_t>& bytes) {
+const SoundFx* AsyncSoundFx::soundFx(const SoundDefinitions& definitions, std::string_view name) {
   if(name.empty())
     return nullptr;
 
-  auto& cache = definitions != nullptr ? sndFxCache : sndWavCache;
-  auto  key   = std::string(name);
-  {
-    std::lock_guard lock(cacheSync);
-    auto            it = cache.find(key);
-    if(it != cache.end())
-      return &it->second;
+  std::lock_guard lock(cacheSync);
+  return &sndFxCache.try_emplace(std::string(name), definitions, name).first->second;
   }
 
+auto AsyncSoundFx::loadWav(std::string_view name) -> Tempest::Sound {
   try {
-    auto snd = definitions != nullptr ? SoundFx(*definitions, name, bytes)
-                                      : SoundFx(SoundFx::loadBuffer(name, bytes));
-    std::lock_guard lock(cacheSync);
-    auto            ret = cache.try_emplace(std::move(key), std::move(snd));
-    return &ret.first->second;
+    std::string key(name);
+    for(auto& ch : key)
+      ch = char(std::toupper(static_cast<unsigned char>(ch)));
+
+    std::lock_guard guard(syncCache);
+
+    auto at = sndWavCache.find(key);
+    if(at != sndWavCache.end()) {
+      at->second.lastUse = ++wavCacheUse;
+      return at->second.sound;
+      }
+
+    std::vector<uint8_t> data;
+    if(!Resources::getFileData(name, data))
+      return Tempest::Sound();
+
+    Tempest::MemReader rd(data);
+    Tempest::Sound     sound(rd);
+    const size_t       size = sound.byteSize();
+    if(sound.isEmpty() || size > maxCachedBytes)
+      return sound;
+
+    drainWaveCache(size);
+    sndWavCache.emplace(std::move(key), CachedWav{sound, size, ++wavCacheUse});
+    cachedWavBytes += size;
+    return sound;
     }
   catch(...) {
-    Tempest::Log::e("unable to load soundfx \"", name, "\"");
-    return nullptr;
+    Tempest::Log::e("unable to load sound \"", name, "\"");
+    return Tempest::Sound();
     }
   }
 
-void AsyncSoundFx::emitGlobalSound(const SoundFx* sfx) {
-  if(sfx == nullptr)
-    return;
-
-  Task task;
-  task.taskType = T_GlobalSound;
-  task.sfx      = sfx;
-  enqueue(std::move(task));
+void AsyncSoundFx::drainWaveCache(size_t room) {
+  while(cachedWavBytes + room > maxCachedBytes && !sndWavCache.empty()) {
+    auto oldest = std::min_element(sndWavCache.begin(), sndWavCache.end(), [](const auto& a, const auto& b) {
+      return a.second.lastUse < b.second.lastUse;
+      });
+    cachedWavBytes -= oldest->second.size;
+    sndWavCache.erase(oldest);
+    }
   }
 
 void AsyncSoundFx::emitGlobalSound(const Tempest::Sound& sfx, bool voice) {
@@ -75,8 +94,7 @@ void AsyncSoundFx::emitGlobalSound(const Tempest::Sound& sfx, bool voice) {
     return;
 
   Task task;
-  task.taskType = T_GlobalBuf;
-  task.voice    = voice;
+  task.voice = voice;
   task.buffer.emplace((voice ? voiceDev : sndDev).load(sfx));
   enqueue(std::move(task));
   }
@@ -99,9 +117,8 @@ void AsyncSoundFx::emitGlobalSound(std::string_view wav, bool voice) {
     return;
 
   Task task;
-  task.taskType = T_GlobalBuf;
-  task.voice    = voice;
-  task.name     = wav;
+  task.voice = voice;
+  task.name  = wav;
   enqueueLoad(std::move(task));
   }
 
@@ -110,7 +127,6 @@ void AsyncSoundFx::emitGlobalSound(const SoundDefinitions* definitions, std::str
     return;
 
   Task task;
-  task.taskType    = T_GlobalSound;
   task.definitions = definitions;
   task.name        = name;
   enqueueLoad(std::move(task));
@@ -135,11 +151,11 @@ Sound AsyncSoundFx::emitWorldSound(const SoundDefinitions* definitions, WorldSou
     return Sound();
     }
 
-  std::vector<uint8_t> bytes;
-  if(!load(task, bytes))
+  if(!load(task))
     return Sound();
 
-  return immediate->addSound(task.type, *task.sfx, task.pos, task.range, task.freeSlot, task.name, task.volumeMul);
+  return immediate->addSound(task.type, task.wav, task.pos, task.range, task.freeSlot, task.name, task.volumeMul,
+                             task.loop);
   }
 
 void AsyncSoundFx::enqueue(Task task) {
@@ -174,21 +190,22 @@ void AsyncSoundFx::tick(World* world) {
 
   for(auto& task : pending) {
     switch(task.taskType) {
-      case T_GlobalSound: {
-        bool loop = false;
-        addGlobalSound(task.sfx->load(sndDev, loop));
-        break;
-        }
-      case T_GlobalBuf: {
+      case T_GlobalSound:
         if(task.buffer) {
           addGlobalSound(std::move(*task.buffer));
           } else {
-          addGlobalSound((task.voice ? voiceDev : sndDev).load(task.wav));
+          auto effect = (task.voice ? voiceDev : sndDev).load(task.wav);
+          effect.setVolume(task.volumeMul);
+          addGlobalSound(std::move(effect));
           }
         break;
-        }
       case T_WorldSound:
-        world->addSound(task.type, *task.sfx, task.pos, task.range, task.freeSlot, task.name, task.volumeMul);
+        try {
+          world->addSound(task.type, task.wav, task.pos, task.range, task.freeSlot, task.name, task.volumeMul, task.loop);
+          }
+        catch(std::bad_alloc&) {
+          Tempest::Log::d("Exceeding OpenAL source limit");
+          }
         break;
       }
     }
@@ -210,25 +227,43 @@ void AsyncSoundFx::clearLocalSounds() {
   loadQueue.remove_if(isLocal);
   }
 
-bool AsyncSoundFx::load(Task& task, std::vector<uint8_t>& bytes) {
-  if(task.taskType == T_GlobalBuf) {
-    task.wav = SoundFx::loadBuffer(task.name, bytes);
+bool AsyncSoundFx::loadVariant(Task& task, const SoundFx& fx) {
+  const auto& variants = fx.variants();
+  if(variants.empty())
+    return false;
+
+  thread_local std::minstd_rand random(std::random_device{}());
+  const size_t first = std::uniform_int_distribution<size_t>(0, variants.size() - 1)(random);
+  for(size_t i = 0; i < variants.size(); ++i) {
+    const auto& var = variants[(first + i) % variants.size()];
+    task.wav        = loadWav(var.file);
+    if(task.wav.isEmpty())
+      continue;
+    task.volumeMul *= var.vol;
+    task.loop = var.loop;
+    return true;
+    }
+  return false;
+  }
+
+bool AsyncSoundFx::load(Task& task) {
+  if((task.taskType == T_GlobalSound && task.definitions == nullptr) ||
+     (task.taskType == T_WorldSound && task.type != WorldSound::T_Vob && FileExt::hasExt(task.name, "WAV"))) {
+    task.wav = loadWav(task.name);
     return !task.wav.isEmpty();
     }
 
-  const bool wav = task.taskType == T_WorldSound && FileExt::hasExt(task.name, "WAV");
-  if(!wav && task.definitions == nullptr)
+  if(task.definitions == nullptr)
     return false;
 
-  task.sfx = loadSound(wav ? nullptr : task.definitions, task.name, bytes);
-  return task.sfx != nullptr;
+  auto* fx = soundFx(*task.definitions, task.name);
+  return fx != nullptr && loadVariant(task, *fx);
   }
 
 void AsyncSoundFx::run() {
   Workers::setThreadName("Sound FX loader");
 
-  std::vector<uint8_t> bytes;
-  std::list<Task>      pending;
+  std::list<Task>  pending;
   std::unique_lock lock(sync);
   for(;;) {
     wake.wait(lock, [this] { return stopped || !loadQueue.empty(); });
@@ -241,7 +276,7 @@ void AsyncSoundFx::run() {
     lock.unlock();
     bool ready = false;
     try {
-      ready = load(task, bytes);
+      ready = load(task);
       }
     catch(...) {
       Tempest::Log::e("unable to load sound \"", task.name, "\"");
@@ -255,3 +290,4 @@ void AsyncSoundFx::run() {
       }
     }
   }
+
