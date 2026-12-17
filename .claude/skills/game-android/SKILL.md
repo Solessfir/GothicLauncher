@@ -40,6 +40,9 @@ cmake --build build/android-launcher --target OpenGothic-apk
 - `$P play Gothic2 "-save 1"` loads `save_slot_1.sav`, and `-save q3` loads `save_quick_3.sav`. Pick an existing save with `$P saves Gothic2`.
 - Data lives in `/sdcard/Android/data/org.opengothic.launcher/files/`. Game files are in `<Game>/`, while saves, `Gothic.ini` and `log.txt` are in `User/<Game>/`.
 - Read the game log with `$P log <Game>`.
+- Console: add `-devmode` to the play args, open it with `adb -s $($P dev) shell input keyevent KEYCODE_F2`, type with `input text 'goto%svob%sVLK_449_Lares%s1'` (`%s` is a space), `KEYCODE_ENTER` runs it. `KEYCODE_ESCAPE` does not close it, `$P key KEYCODE_BACK` does.
+- Report saves: push them to a free `save_slot_N.sav` (check with `$P saves`) and delete them after the test.
+- A menu value without a slider (Shadows in Video Settings) changes with a horizontal swipe over it, not with taps.
 
 ## Screen
 
