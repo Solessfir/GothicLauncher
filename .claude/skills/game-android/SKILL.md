@@ -18,7 +18,7 @@ First read `.claude/skills/machine.local.md` (machine-specific: phone, screen co
 - **Never press Quicksave or Quickload** in tests. They overwrite or replace the player's progress.
 - Test muted: `$P mute <Game>` before playing and `$P unmute <Game>` after it. Unmute restores the backup byte for byte and checks it.
 - Never change a phone setting (screen timeout and similar) without reading it first and restoring it afterwards. To wake the screen, use `$P wake` instead.
-- Close the game after testing: `$P stop`.
+- Close the app with `$P stop` right after each run's screenshot or log read, and when testing ends, on any phone (Remote Test Lab too). A game left running heats the phone and throttling skews the next measurement. End every test script with the stop.
 
 ## Build and install
 
