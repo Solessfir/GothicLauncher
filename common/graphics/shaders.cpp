@@ -29,10 +29,10 @@ static int androidApiLevel() {
   return std::atoi(sdk);
   }
 
-// Adreno 740 and newer on Android 14 and later have not shown the compiler crashes of older Adreno yet.
-// They try bindless until a run crashes: the state is "pending" from the first bindless material pipeline,
-// where the old drivers crashed, until a world has rendered for a while. Finding it "pending" on the next start
-// means that run died, and those devices use the slot shaders from then on.
+// Adreno 740 and newer have not shown the compiler crashes of older Adreno yet. They try bindless until a run
+// crashes: the state is "pending" from the first bindless material pipeline, where the old drivers crashed,
+// until a world has rendered for a while. Finding it "pending" on the next start means that run died, and
+// those devices use the slot shaders from then on.
 
 static std::filesystem::path bindlessProbePath() {
   return AndroidApi::internalDataPath()/"bindless-probe.txt";
@@ -56,14 +56,9 @@ static bool probeBindless(std::string_view name) {
   const auto digits = name.find_first_of("0123456789", at);
   if(digits==std::string_view::npos || std::atoi(name.data()+digits)<740)
     return false;
-  const bool forced = CommandLine::inst().hasBindlessArg() && CommandLine::inst().isBindless();
-  // With the driver of Android 13, Adreno 740 drew some objects only every other frame. That doesn't crash, so the probe
-  // can't catch it
-  if(androidApiLevel()<=33 && !forced)
-    return false;
   auto state = bindlessProbeState();
   // "-bl 1" tries again after a crash, for testing a driver update
-  if(forced && state!="ok")
+  if(CommandLine::inst().hasBindlessArg() && CommandLine::inst().isBindless() && state!="ok")
     state.clear();
   if(state=="pending" || state=="crashed") {
     if(state=="pending")
