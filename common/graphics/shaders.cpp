@@ -8,6 +8,7 @@
 #include <fstream>
 #if defined(__ANDROID__)
 #include <Tempest/AndroidApi>
+#include <sys/system_properties.h>
 #endif
 
 #include "gothic.h"
@@ -22,10 +23,16 @@ using namespace Tempest;
 static bool bindlessProbing = false;
 
 #if defined(__ANDROID__)
-// Adreno 740 and newer have not shown the compiler crashes of older Adreno yet. They try bindless until a run
-// crashes: the state is "pending" from the first bindless material pipeline, where the old drivers crashed,
-// until a world has rendered for a while. Finding it "pending" on the next start means that run died, and
-// those devices use the slot shaders from then on.
+static int androidApiLevel() {
+  char sdk[PROP_VALUE_MAX] = {};
+  __system_property_get("ro.build.version.sdk", sdk);
+  return std::atoi(sdk);
+  }
+
+// Adreno 740 and newer on Android 14 and later have not shown the compiler crashes of older Adreno yet.
+// They try bindless until a run crashes: the state is "pending" from the first bindless material pipeline,
+// where the old drivers crashed, until a world has rendered for a while. Finding it "pending" on the next start
+// means that run died, and those devices use the slot shaders from then on.
 
 static std::filesystem::path bindlessProbePath() {
   return AndroidApi::internalDataPath()/"bindless-probe.txt";
@@ -49,9 +56,14 @@ static bool probeBindless(std::string_view name) {
   const auto digits = name.find_first_of("0123456789", at);
   if(digits==std::string_view::npos || std::atoi(name.data()+digits)<740)
     return false;
+  const bool forced = CommandLine::inst().hasBindlessArg() && CommandLine::inst().isBindless();
+  // With the driver of Android 13, Adreno 740 drew some objects only every other frame. That doesn't crash, so the probe
+  // can't catch it
+  if(androidApiLevel()<=33 && !forced)
+    return false;
   auto state = bindlessProbeState();
   // "-bl 1" tries again after a crash, for testing a driver update
-  if(CommandLine::inst().hasBindlessArg() && CommandLine::inst().isBindless() && state!="ok")
+  if(forced && state!="ok")
     state.clear();
   if(state=="pending" || state=="crashed") {
     if(state=="pending")
@@ -215,6 +227,14 @@ void Shaders::setupOptions() {
   else
     opts.doShadows = ShadowMethod::ShadowMap;
 
+  // Rendering bugs of one driver release show up in reports from a single phone. The raw value is vendor-specific;
+  // the dotted form is the Vulkan encoding that Qualcomm uses (Adreno driver 0676.42 reads 512.676.0)
+  const uint32_t drv = Resources::device().properties().driverVersion;
+#if defined(__ANDROID__)
+  Log::i("Driver version: ",drv," (",drv>>22,".",(drv>>12)&0x3FF,".",drv&0xFFF,") Android API level: ",androidApiLevel());
+#else
+  Log::i("Driver version: ",drv," (",drv>>22,".",(drv>>12)&0x3FF,".",drv&0xFFF,")");
+#endif
   // Which render path this GPU takes, so a slow report can be compared with one from another GPU
   Log::i("Render path: bindless=",opts.doBindless," meshShader=",opts.doMeshShading," rayQuery=",opts.doRayQuery,
          " tesselation=",opts.doTesselation," shadows=",int(opts.doShadows)," gi=",int(opts.doGi));
