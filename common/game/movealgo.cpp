@@ -45,6 +45,9 @@ void MoveAlgo::load(Serialize &fin) {
   fin.read(reinterpret_cast<uint32_t&>(flags));
   fin.read(mulSpeed,fall.speed,fall.count,climbStart,climbPos0,climbHeight);
   fin.read(reinterpret_cast<uint8_t&>(jmp));
+  // Older saves could keep a fall speed on a standing hero; his next fall then started fast enough to pass the ground
+  if(flags==Run || flags==InWater)
+    fall = VelocityEstimate();
 
   std::string str;
   fin.read(str);
@@ -806,24 +809,21 @@ bool MoveAlgo::startClimb(JumpStatus jump) {
   climbHeight = jump.height;
 
   const float dHeight = (jump.height - climbPos0.y);
-  fall.set(Tempest::Vec3(0, dHeight / sq->totalTime(), 0));
 
   if(jump.anim==Npc::Anim::JumpUp && dHeight>0.f) {
     setState(JumpUp);
     float t = std::sqrt(2.f*dHeight/gravity);
     fall.set(Tempest::Vec3(0, gravity * t, 0));
+    return true;
     }
-  else if(jump.anim==Npc::Anim::JumpUpMid ||
-          jump.anim==Npc::Anim::JumpUpLow) {
+  if(jump.anim==Npc::Anim::JumpUpMid || jump.anim==Npc::Anim::JumpUpLow ||
+     (isJumpUp() && jump.anim==Npc::Anim::JumpHang)) {
+    fall.set(Tempest::Vec3(0, dHeight / sq->totalTime(), 0));
     setState(ClimbUp);
+    return true;
     }
-  else if(isJumpUp() && jump.anim==Npc::Anim::JumpHang) {
-    setState(ClimbUp);
-    }
-  else {
-    return false;
-    }
-  return true;
+  // A failed climb leaves the speed alone: a standing character would keep it until its next fall
+  return false;
   }
 
 void MoveAlgo::startDive() {
