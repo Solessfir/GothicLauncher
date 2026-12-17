@@ -220,7 +220,7 @@ void DrawCommands::commit(Encoder<CommandBuffer>& enc) {
       } else {
       Resources::recycle(std::move(v.indirectCmd));
       Resources::recycle(std::move(v.indexedCmd));
-      Resources::recycle(std::move(v.expandCmd));
+      Resources::recycle(std::move(v.expandCount));
       Resources::recycle(std::move(v.visClusters));
       Resources::recycle(std::move(v.vsmClusters));
       }
@@ -421,7 +421,7 @@ void DrawCommands::prepareIndexed(Tempest::Encoder<Tempest::CommandBuffer>& cmd,
   auto& visIdx = (viewId==SceneGlobals::V_Main) ? visIndicesMain : visIndicesAux;
   const size_t maxIndices = std::min<size_t>(std::max<size_t>(maxPayload, 1) * PackedMesh::MaxInd, 4u * 1024u * 1024u);
   usesSsbo(visIdx, maxIndices * sizeof(uint32_t));
-  usesSsbo(view.expandCmd, this->cmd.size() * sizeof(uint32_t) * 4);
+  usesSsbo(view.expandCount, this->cmd.size() * sizeof(uint32_t));
 
   cmd.setFramebuffer({});
   {
@@ -433,7 +433,7 @@ void DrawCommands::prepareIndexed(Tempest::Encoder<Tempest::CommandBuffer>& cmd,
       } ppush = { uint32_t(this->cmd.size()), uint32_t(maxIndices), types, alphaMask };
     cmd.setBinding(0, view.indirectCmd);
     cmd.setBinding(1, view.indexedCmd);
-    cmd.setBinding(2, view.expandCmd);
+    cmd.setBinding(2, view.expandCount);
     cmd.setPushData(ppush);
     cmd.setPipeline(Shaders::inst().clusterPrefix);
     cmd.dispatch(1);
@@ -467,6 +467,7 @@ void DrawCommands::prepareIndexed(Tempest::Encoder<Tempest::CommandBuffer>& cmd,
       cmd.setBinding(2, buckets.ibo());
     cmd.setBinding(3, visIdx);
     cmd.setBinding(4, view.indexedCmd);
+    cmd.setBinding(5, view.expandCount);
 
     struct ExpandPush {
       uint32_t firstMeshlet;
@@ -475,8 +476,8 @@ void DrawCommands::prepareIndexed(Tempest::Encoder<Tempest::CommandBuffer>& cmd,
       } epush = { cx.firstPayload, uint32_t(id), useBase ? 1u : 0u };
     cmd.setPushData(epush);
     cmd.setPipeline(bindlessMorph ? Shaders::inst().expandIndicesBindless : Shaders::inst().expandIndices);
-    // Adreno 740 skips expand work when the dispatch arguments are read from inside IndirectCmd at a 4-byte offset
-    cmd.dispatchIndirect(view.expandCmd, sizeof(uint32_t)*4*id);
+    // Adreno 740 can drop expand work and later draws after dispatchIndirect, so loop over the visible meshlets in a capped grid
+    cmd.dispatch(std::min<uint32_t>(cx.maxPayload, 2048u));
     }
   }
 

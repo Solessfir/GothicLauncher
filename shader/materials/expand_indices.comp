@@ -26,16 +26,14 @@ layout(binding = 2, std430) readonly  buffer IboBuf        { uint               
 #endif
 layout(binding = 3, std430) writeonly buffer OutIdxBuf     { uint               outIdx[];  };
 layout(binding = 4, std430) buffer           IndexedCmdBuf { IndexedIndirectCmd dstCmd[];  };
+layout(binding = 5, std430) readonly  buffer ExpandBuf     { uint               expandCount[]; };
 
 shared uint sBase;
 shared uint sPrimCount;
 shared uint sMeshletId;
 shared uint sBucketId;
 
-void main() {
-  const uint wg  = gl_WorkGroupID.x;
-  const uint tid = gl_LocalInvocationID.x;
-
+void expand(const uint wg, const uint tid) {
   if(tid == 0u) {
     const uvec4 task     = payload[wg + push.firstMeshlet];
     const uint  bucketId = task.z;
@@ -69,6 +67,7 @@ void main() {
     sMeshletId = meshletId;
     sBucketId  = bucketId;
     }
+  memoryBarrierShared();
   barrier();
 
   if(tid < sPrimCount) {
@@ -84,4 +83,11 @@ void main() {
     outIdx[dst + 1u] = hi | ((pbits >>  8u) & 0xFFu);
     outIdx[dst + 2u] = hi | ((pbits >> 16u) & 0xFFu);
     }
+  barrier();
+  }
+
+void main() {
+  const uint count = expandCount[push.commandId];
+  for(uint wg = gl_WorkGroupID.x; wg < count; wg += gl_NumWorkGroups.x)
+    expand(wg, gl_LocalInvocationID.x);
   }
