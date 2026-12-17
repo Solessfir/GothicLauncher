@@ -2,6 +2,7 @@
 # usage: kill.sh <Gothic2Notr executable>
 # Closes only the game started from that executable. The main thread is renamed to "Main thread",
 # so pgrep -x Gothic2Notr finds nothing, and pkill -f would also match the calling shell.
+[ -f "$1" ] || { echo "kill.sh: $1 is not an executable path" >&2; exit 1; }
 exe=$(realpath "$1")
 pid=$(ps -eo pid=,args= | awk -v e="$exe" '$2==e {print $1}')
 [ -n "$pid" ] || exit 0
