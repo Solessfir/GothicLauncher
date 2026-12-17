@@ -42,9 +42,31 @@ final class ReportLog {
         }
     }
 
+    /** Logged once when a game run starts, so the samples at the end of a long log would leave them out. */
+    private static final String[] STARTUP_LINES = {"Driver version:", "Render path:"};
+
+    private static String startupLines(RandomAccessFile in) throws IOException {
+        byte[] data = new byte[(int) Math.min(in.length(), 1024 * 1024)];
+        in.seek(0);
+        in.readFully(data);
+        StringBuilder result = new StringBuilder();
+        boolean[] found = new boolean[STARTUP_LINES.length];
+        try (BufferedReader lines = new BufferedReader(new InputStreamReader(new ByteArrayInputStream(data), StandardCharsets.UTF_8))) {
+            for (String line; (line = lines.readLine()) != null; ) {
+                for (int i = 0; i < STARTUP_LINES.length; i++) {
+                    if (found[i] || !line.startsWith(STARTUP_LINES[i]) || line.length() >= 500) continue;
+                    found[i] = true;
+                    result.append(line).append('\n');
+                }
+            }
+        }
+        return result.toString();
+    }
+
     static String diagnostics(File file) throws IOException {
         if (!file.isFile()) return null;
         try (RandomAccessFile in = new RandomAccessFile(file, "r")) {
+            String startup = startupLines(in);
             // shortcut: Only scan the last MiB; use a dedicated diagnostics log if warnings exceed that between samples.
             long length = in.length();
             long start = Math.max(0, length - 1024 * 1024);
@@ -62,11 +84,11 @@ final class ReportLog {
                 for (String line; (line = lines.readLine()) != null; ) {
                     if (!line.startsWith("Status:") && !line.startsWith("Frame timings:") && !line.startsWith("Graphics:") && !line.startsWith("Memory ")) continue;
                     if (line.length() >= 4000) continue;
-                    while (result.length() + line.length() + 1 > 4000) result.delete(0, result.indexOf("\n") + 1);
+                    while (startup.length() + result.length() + line.length() + 1 > 4000) result.delete(0, result.indexOf("\n") + 1);
                     result.append(line).append('\n');
                 }
             }
-            return result.toString();
+            return startup + result;
         }
     }
 }
