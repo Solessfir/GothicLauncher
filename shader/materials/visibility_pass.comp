@@ -26,6 +26,7 @@ layout(push_constant, std430) uniform UboPush {
   float     minRadius;
   float     lod1Threshold;
   float     lod2Threshold;
+  float     objectDistance;
   } push;
 
 Instance pullInstance(uint i) {
@@ -185,6 +186,13 @@ void runCluster(const uint clusterId) {
 
   if(!frustrumTest(cluster.sphere))
     return;
+
+  if(cluster.instanceId!=0xFFFFFFFF && push.objectDistance>0) {
+    const vec3  offset = cluster.sphere.xyz - scene.camPos;
+    const float range  = push.objectDistance + cluster.sphere.w;
+    if(dot(offset, offset) > range*range)
+      return;
+    }
 
 #if !defined(MAIN_VIEW)
   if(push.minRadius>0 && cluster.instanceId!=0xFFFFFFFF) {

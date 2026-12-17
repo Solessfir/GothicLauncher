@@ -157,6 +157,21 @@ VisualObjects::VisualObjects(const SceneGlobals& scene, const std::pair<Vec3, Ve
 VisualObjects::~VisualObjects() {
   }
 
+static float maxLinearScale(const Matrix4x4& m) {
+  float bound = 0;
+  for(size_t i=0; i<3; ++i) {
+    float row = 0;
+    for(size_t j=0; j<3; ++j) {
+      float dot = 0;
+      for(size_t k=0; k<3; ++k)
+        dot += m[i][k]*m[j][k];
+      row += std::abs(dot);
+      }
+    bound = std::max(bound, row);
+    }
+  return std::sqrt(bound);
+  }
+
 void VisualObjects::updateInstance(size_t id, Matrix4x4* pos) {
   auto& obj = objects[id];
   if(obj.type==DrawCommands::Landscape)
@@ -170,12 +185,25 @@ void VisualObjects::updateInstance(size_t id, Matrix4x4* pos) {
   d.wind    = windAmplitude(obj.wind, obj.windIntensity);
   obj.objInstance.set(&d, 0, sizeof(d));
 
-  auto cId  = obj.clusterId;
-  auto npos = Vec3(obj.pos[3][0], obj.pos[3][1], obj.pos[3][2]);
-  if(clustersMem[cId].pos != npos) {
-    clustersMem[cId].pos = npos;
-    clustersMem.markClusters(cId);
+  auto  cId     = obj.clusterId;
+  auto  npos    = Vec3(obj.pos[3][0], obj.pos[3][1], obj.pos[3][2]);
+  auto& cluster = clustersMem[cId];
+  bool  changed = false;
+  if(pos==nullptr) {
+    const auto& bucket = *obj.bucketId;
+    const float radius = bucket.staticMesh!=nullptr ? bucket.staticMesh->bbox.rConservative : bucket.animMesh->bbox.rConservative;
+    const float worldRadius = (radius+std::abs(d.fatness))*maxLinearScale(obj.pos) + bucket.mat.waveMaxAmplitude;
+    if(cluster.r != worldRadius) {
+      cluster.r = worldRadius;
+      changed   = true;
+      }
     }
+  if(cluster.pos != npos) {
+    cluster.pos = npos;
+    changed     = true;
+    }
+  if(changed)
+    clustersMem.markClusters(cId);
   }
 
 void VisualObjects::updateRtAs(size_t id) {

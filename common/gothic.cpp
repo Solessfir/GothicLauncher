@@ -11,6 +11,7 @@
 #include <cstring>
 #include <cctype>
 #include <cassert>
+#include <cmath>
 
 #include <zenkit/addon/daedalus.hh>
 
@@ -242,6 +243,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("ENGINE", "cameraObstructionFadeDistance", 180.f);
   defaults->set("GAME", "cameraSwimming", 1);
   defaults->set("GAME", "quickSaveSlots", 10);
+  defaults->set("PERFORMANCE", "sightValue", 4); // 100%
+  defaults->set("ENGINE", "zVobFarClipZScale", 1.f);
   defaults->set("ENGINE", "antiAliasing", 2);
   defaults->set("ENGINE", "globalIllumination", 1);
   defaults->set("ENGINE", "rtShadows", 0);
@@ -1077,6 +1080,96 @@ float Gothic::settingsVoiceVolume() {
   if(settingsGetI("SOUND","soundEnabled")==0) return 0.f;
   if(settingsGetS("SOUND","voiceVolume").empty()) return settingsSoundVolume();
   return std::clamp(settingsGetF("SOUND","voiceVolume"),0.f,1.f);
+  }
+
+static std::vector<float> parsePercentChoices(std::string_view text) {
+  std::vector<float> result;
+  if(const auto hash = text.find('#'); hash!=std::string_view::npos)
+    text.remove_prefix(hash+1);
+  while(!text.empty()) {
+    const auto end = text.find('|');
+    auto token = text.substr(0,end);
+    while(!token.empty() && token.front()==' ')
+      token.remove_prefix(1);
+    while(!token.empty() && token.back()==' ')
+      token.remove_suffix(1);
+    if(token.empty() || token.back()!='%')
+      return {};
+    token.remove_suffix(1);
+    while(!token.empty() && token.back()==' ')
+      token.remove_suffix(1);
+    float percent = 0, divisor = 1;
+    bool decimal = false, digit = false;
+    for(const char c:token) {
+      if(c=='.' && !decimal) {
+        decimal = true;
+        continue;
+        }
+      if(c<'0' || c>'9')
+        return {};
+      digit = true;
+      percent = percent*10.f+float(c-'0');
+      if(decimal)
+        divisor *= 10.f;
+      }
+    percent /= divisor;
+    if(!digit || !std::isfinite(percent) || percent<=0)
+      return {};
+    result.push_back(percent*0.01f);
+    if(end==std::string_view::npos)
+      break;
+    text.remove_prefix(end+1);
+    if(text.empty())
+      return {};
+    }
+  return result;
+  }
+
+float Gothic::settingsLandscapeDistance() {
+  const int sight = std::clamp(settingsGetI("PERFORMANCE","sightValue"),0,14);
+  return 25000.f*(float(sight)+1.f)*0.2f;
+  }
+
+float Gothic::settingsObjectDistanceScale() {
+  if(!instance->iniFile->has("ENGINE","zVobFarClipZScale") &&
+     !instance->baseIniFile->has("ENGINE","zVobFarClipZScale")) {
+    return 1.f;
+    }
+  const float value = settingsGetF("ENGINE","zVobFarClipZScale");
+  if(!std::isfinite(value))
+    return 1.f;
+  const auto& choices = instance->objectDistanceChoices;
+  if(choices.empty())
+    return std::clamp(value,0.2f,10.f);
+  const auto index = size_t(std::clamp(value,0.f,float(choices.size()-1)));
+  return std::clamp(choices[index],0.2f,10.f);
+  }
+
+void Gothic::setObjectDistanceScale(float scale) {
+  scale = std::clamp(scale,0.2f,10.f);
+  const auto& choices = instance->objectDistanceChoices;
+  if(choices.empty()) {
+    settingsSetF("ENGINE","zVobFarClipZScale",scale);
+    return;
+    }
+  size_t best = 0;
+  float  bestDist = std::abs(choices[0]-scale);
+  for(size_t i=1; i<choices.size(); ++i) {
+    const float d = std::abs(choices[i]-scale);
+    if(d<bestDist) {
+      bestDist = d;
+      best = i;
+      }
+    }
+  settingsSetI("ENGINE","zVobFarClipZScale",int(best));
+  }
+
+float Gothic::settingsObjectDistance() {
+  return std::min(10000.f*settingsObjectDistanceScale(),settingsLandscapeDistance());
+  }
+
+void Gothic::setObjectDistanceMenu(std::string_view choices) {
+  objectDistanceChoices = parsePercentChoices(choices);
   }
 
 void Gothic::flushSettings() {

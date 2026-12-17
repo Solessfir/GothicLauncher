@@ -332,10 +332,12 @@ void DrawCommands::visibilityPass(Encoder<CommandBuffer>& cmd, int pass) {
       float    minRadius;
       float    lod1Threshold;
       float    lod2Threshold;
+      float    objectDistance;
       } push = {};
-    push.firstMeshlet = 0;
-    push.meshletCount = uint32_t(clusters.size());
-    push.znear        = scene.znear;
+    push.firstMeshlet   = 0;
+    push.meshletCount   = uint32_t(clusters.size());
+    push.znear          = scene.znear;
+    push.objectDistance = scene.objectDistance;
     if(viewport==SceneGlobals::V_Shadow1) {
       // Small objects are geometry-heavy in the far cascade and barely visible there.
       // The setting counts texels of the former far cascade, 2.5 cm each; the default skips radii below 80 cm.

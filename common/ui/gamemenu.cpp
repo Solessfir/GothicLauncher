@@ -724,13 +724,15 @@ void GameMenu::initAndroidVideo() {
   const Row rows[]={
     {"ANDROID_SCALE","Resolution","","ENGINE","renderScale"},
     {"ANDROID_FPS","Frame rate","","ENGINE","frameRateLimit"},
+    {"ANDROID_SIGHT","Draw distance","","PERFORMANCE","sightValue"},
+    {"ANDROID_VOB_SIGHT","Object distance","","ENGINE","zVobFarClipZScale"},
     {"ANDROID_SSAO","SSAO","Off|On","ENGINE","zCloudShadowScale"},
     {"ANDROID_SHADOWS","Shadows","Off|256|512|1024|1536|2048","ENGINE","shadowMapResolution"},
     {"ANDROID_BRIGHTNESS","Brightness","","VIDEO","zVidBrightness"},
     {"ANDROID_CONTRAST","Contrast","","VIDEO","zVidContrast"},
     {"ANDROID_GAMMA","Gamma","","VIDEO","zVidGamma"},
     };
-  int y=1650;
+  int y=1500;
   for(const auto& row:rows) {
     const std::string labelName=std::string(row.name)+"_LABEL";
     const std::string labelText(UiText::tr(row.label)), valuesText(UiText::tr(row.values));
@@ -751,7 +753,7 @@ void GameMenu::initAndroidVideo() {
       item.handle->pos_y+=120;
       }
     updateItem(item);
-    y+=625;
+    y+=580;
     }
   auto& back=add("ANDROID_VIDEO_BACK",backText.c_str(),1000,7000,6200,zenkit::MenuItemType::TEXT,true);
   back.handle->fontname=backFont;
@@ -998,6 +1000,18 @@ void GameMenu::drawSlider(Painter& p, Item& it, int x, int y, int sw, int sh) {
     const FpsSlider fps(it.value);
     v=fps.pos();
     getTextFont(it).drawText(p,x+sw+8,y+getTextFont(it).pixelSize(),string_frm(fps.fps," FPS"));
+    p.setBrush(*slider);
+    }
+  if(it.name=="ANDROID_SIGHT") {
+    const int sv = std::clamp(Gothic::settingsGetI(sec,opt),0,14);
+    v = float(sv)/14.f;
+    getTextFont(it).drawText(p,x+sw+8,y+getTextFont(it).pixelSize(),string_frm((sv+1)*20,"%"));
+    p.setBrush(*slider);
+    }
+  if(it.name=="ANDROID_VOB_SIGHT") {
+    const float scale = std::clamp(Gothic::settingsObjectDistanceScale(),0.2f,3.f);
+    v = (scale-0.2f)/2.8f;
+    getTextFont(it).drawText(p,x+sw+8,y+getTextFont(it).pixelSize(),string_frm(int(std::round(scale*100.f)),"%"));
     p.setBrush(*slider);
     }
   int   dx = int(float(sw-w)*std::max(0.f,std::min(v,1.f)));
@@ -1539,6 +1553,12 @@ void GameMenu::dragMouse(Point pos) {
   else if(mouseSlider->name=="ANDROID_FPS") {
     Gothic::settingsSetI(sec,opt,FpsSlider(mouseSlider->value).atPos(value));
     }
+  else if(mouseSlider->name=="ANDROID_SIGHT") {
+    Gothic::settingsSetI(sec,opt,int(std::round(value*14.f)));
+    }
+  else if(mouseSlider->name=="ANDROID_VOB_SIGHT") {
+    Gothic::setObjectDistanceScale(0.2f + float(int(std::round(value*14.f)))*0.2f);
+    }
   else {
     Gothic::settingsSetF(sec,opt,std::round(value*100.f)/100.f);
     }
@@ -1841,6 +1861,21 @@ void GameMenu::execChgOption(Item &item, int slideDx) {
 
   if(item.name=="ANDROID_SCALE") {
     if(slideDx!=0) Gothic::settingsSetI(sec,opt,std::clamp(Gothic::settingsGetI(sec,opt)+slideDx*5,50,100));
+    return;
+    }
+  if(item.name=="ANDROID_SIGHT") {
+    if(slideDx!=0) {
+      const int cur = std::clamp(Gothic::settingsGetI(sec,opt),0,14);
+      Gothic::settingsSetI(sec,opt,std::clamp(cur+slideDx,0,14));
+      }
+    return;
+    }
+  if(item.name=="ANDROID_VOB_SIGHT") {
+    if(slideDx!=0) {
+      const int cur  = std::clamp(int(std::round(Gothic::settingsObjectDistanceScale()/0.2f))-1,0,14);
+      const int step = std::clamp(cur+slideDx,0,14);
+      Gothic::setObjectDistanceScale(0.2f + float(step)*0.2f);
+      }
     return;
     }
   if(item.name=="ANDROID_QUICKSAVES") {

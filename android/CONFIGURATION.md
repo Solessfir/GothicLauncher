@@ -17,11 +17,13 @@ Controller bindings and movement options use a separate [Gamepad.ini](CONTROLLER
 
 ## Graphics and FPS
 
-Options > Video settings offers resolution in 5% steps, a frame-rate limit from 30 FPS up to the display's highest refresh rate in 10 FPS steps, SSAO on or off, shadows off or their resolution, brightness, contrast and gamma. Changes apply immediately. UI and text always use full resolution. Existing resolution and frame-rate choices are preserved when updating.
+Options > Video settings offers resolution in 5% steps, a frame-rate limit from 30 FPS up to the display's highest refresh rate in 10 FPS steps, draw distance and object distance (20% to 300%), SSAO on or off, shadows off or their resolution, brightness, contrast and gamma. Changes apply immediately. UI and text always use full resolution. Existing resolution and frame-rate choices are preserved when updating.
 
 | File section / key | Android default | Options |
 | --- | --- | --- |
 | `[ENGINE] renderScale` | `75` | Scene resolution percentage, `50` to `100` |
+| `[PERFORMANCE] sightValue` | `4` | Landscape draw distance index `0` to `14` (`20%` to `300%`; `100%` = 250 m) |
+| `[ENGINE] zVobFarClipZScale` | `1` | Object draw distance scale (`100%` = 100 m, capped by landscape distance) |
 | `[ENGINE] zCloudShadowScale` | `0` | `1`: screen-space ambient occlusion (SSAO) |
 | `[ENGINE] ssaoHalfResolution` | `1` | `0`: full-resolution ambient occlusion |
 | `[ENGINE] shadowMapResolution` | `1024` | `0` turns sun shadows off and skips drawing them; `256` or `512` reduce cost; `1536` or `2048` increase shadow detail and cost |

@@ -235,6 +235,11 @@ class Gothic final {
     static float                          settingsSoundVolume();
     static float                          settingsVoiceVolume();
     static int                            settingsFpsLimit();
+    static float                          settingsLandscapeDistance();
+    static float                          settingsObjectDistance();
+    static float                          settingsObjectDistanceScale();
+    static void                           setObjectDistanceScale(float scale);
+    void                                  setObjectDistanceMenu(std::string_view choices);
     static void                           flushSettings();
 
   private:
@@ -285,6 +290,7 @@ class Gothic final {
     bool                                    pendingChapter=false;
 
     std::vector<ItmFlags>                   inventoryOrder;
+    std::vector<float>                      objectDistanceChoices;
 
     static Gothic*                          instance;
 

@@ -82,6 +82,8 @@ const Entry entries[] = {
 
   {"Resolution",              "Auflösung",               "Rozdzielczość",           "Разрешение"},
   {"Frame rate",              "Bildrate",                "Liczba klatek",           "Частота кадров"},
+  {"Draw distance",           "Sichtweite",              "Zasięg widzenia",         "Дальность обзора"},
+  {"Object distance",         "Objektsicht",             "Zasięg obiektów",         "Дальность объектов"},
   {"Off|On",                  "Aus|An",                  "Wył.|Wł.",                "Выкл|Вкл"},
   {"Off|256|512|1024|1536|2048","Aus|256|512|1024|1536|2048","Wył.|256|512|1024|1536|2048","Выкл|256|512|1024|1536|2048"},
   {"Shadows",                 "Schatten",                "Cienie",                  "Тени"},
