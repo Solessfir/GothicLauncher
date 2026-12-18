@@ -120,7 +120,10 @@ final class SteamSession implements Closeable {
     private volatile DepotDownloader downloader;
     private volatile CredentialsAuthSession credentials;
     private volatile boolean emailCode;
+    private volatile boolean pollingAuth;
+    private volatile boolean authDisconnected;
     private volatile CompletableFuture<?> pending;
+    private volatile CompletableFuture<Void> authDelay;
     private volatile CompletableFuture<?> codeRequest;
     private volatile Failure authFailure;
     private volatile long authDeadline;
@@ -136,7 +139,18 @@ final class SteamSession implements Closeable {
 
         subscriptions.add(manager.subscribe(ConnectedCallback.class, c -> connected.complete(null)));
         subscriptions.add(manager.subscribe(DisconnectedCallback.class, c -> {
-            if (!closing && !c.isUserInitiated()) failAll(new Failure(App.text(R.string.og_err_connection_lost), false));
+            if (closing || c.isUserInitiated()) return;
+            if (pollingAuth) {
+                // Switching to the Steam app to approve Steam Guard often drops the background socket on Android;
+                // keep the auth session alive and reconnect on the next poll instead of failing immediately.
+                authDisconnected = true;
+                CompletableFuture<?> p = pending;
+                if (p != null) p.cancel(true);
+                CompletableFuture<Void> d = authDelay;
+                if (d != null) d.complete(null);
+                return;
+            }
+            failAll(new Failure(App.text(R.string.og_err_connection_lost), false));
         }));
         subscriptions.add(manager.subscribe(LoggedOnCallback.class, c -> loggedOn.complete(c)));
         subscriptions.add(manager.subscribe(LoggedOffCallback.class, c -> {
@@ -270,25 +284,70 @@ final class SteamSession implements Closeable {
         }
     }
 
+    /** Wakes a waiting Steam Guard poll immediately when the user returns from the Steam app. */
+    void wakeAuth() {
+        CompletableFuture<Void> d = authDelay;
+        if (pollingAuth && d != null) d.complete(null);
+    }
+
     private AuthPollResult pollAuth(AuthSession auth) throws AuthenticationException, InterruptedException, ExecutionException, Failure {
         // JavaSteam 1.8 polls only once after a code and treats Steam's interval in seconds as milliseconds.
-        while (true) {
-            checkAuth();
-            authRemaining();
-            AuthPollResult result = awaitAuth(auth.pollAuthSessionStatus());
-            if (result != null) return result;
-            CompletableFuture<Void> delay = new CompletableFuture<>();
-            pending = delay;
-            try {
+        pollingAuth = true;
+        authDisconnected = false;
+        try {
+            while (true) {
                 checkAuth();
+                authRemaining();
+                if (authDisconnected) {
+                    reconnectForAuth();
+                    continue;
+                }
+                AuthPollResult result;
+                try {
+                    result = awaitAuth(auth.pollAuthSessionStatus());
+                } catch (CancellationException | ExecutionException e) {
+                    if (authDisconnected && running && !closing) continue;
+                    throw e;
+                }
+                if (result != null) return result;
                 float seconds = auth.getPollingInterval();
                 long interval = Float.isFinite(seconds) && seconds > 0 ? Math.max(1L, (long) Math.ceil(seconds * 1000.0)) : 1000L;
-                delay.get(Math.min(TimeUnit.MILLISECONDS.toNanos(interval), authRemaining()), TimeUnit.NANOSECONDS);
-            } catch (TimeoutException ignored) {
-                // The next poll starts after Steam's requested interval.
-            } finally {
-                pending = null;
+                sleepAuth(interval);
             }
+        } finally {
+            pollingAuth = false;
+        }
+    }
+
+    private void reconnectForAuth() throws InterruptedException, Failure {
+        while (running && !closing) {
+            checkAuth();
+            long rem = authRemaining();
+            authDisconnected = false;
+            connected = new CompletableFuture<>();
+            client.connect();
+            try {
+                connected.get(Math.min(TimeUnit.SECONDS.toNanos(15), rem), TimeUnit.NANOSECONDS);
+                if (!authDisconnected) return;
+            } catch (TimeoutException | ExecutionException | CancellationException ignored) {
+                // Retry once network is available again in the foreground.
+            }
+            sleepAuth(2000L);
+        }
+    }
+
+    private void sleepAuth(long ms) throws InterruptedException, Failure {
+        CompletableFuture<Void> delay = new CompletableFuture<>();
+        authDelay = delay;
+        pending = delay;
+        try {
+            checkAuth();
+            delay.get(Math.min(TimeUnit.MILLISECONDS.toNanos(ms), authRemaining()), TimeUnit.NANOSECONDS);
+        } catch (TimeoutException | ExecutionException | CancellationException ignored) {
+            // Woken early or interval elapsed.
+        } finally {
+            if (authDelay == delay) authDelay = null;
+            if (pending == delay) pending = null;
         }
     }
 
