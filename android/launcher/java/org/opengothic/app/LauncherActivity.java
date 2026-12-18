@@ -83,6 +83,7 @@ public final class LauncherActivity extends AppCompatActivity {
     private static final int PICK_ARCHIVE = 1;
     private static final int PICK_FOLDER = 8;
     private static final int SIGN_IN = 2;
+    private static final int GOG_SIGN_IN = 8;
     private static final int BACKUP = 5;
     private static final int RESTORE = 6;
     private static final int PICK_SHOTS = 7;
@@ -92,10 +93,15 @@ public final class LauncherActivity extends AppCompatActivity {
     private static volatile long refreshed;
     private static volatile String refreshError;
     private static volatile boolean libraryFailed;
+    private static volatile boolean gogRefreshing;
+    private static volatile long gogRefreshed;
+    private static volatile boolean gogLibraryFailed;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
     private SteamStore store;
+    private GogStore gogStore;
+    private String sheetSource = "steam";
     private int selected;
     private boolean importing;
     private boolean launching;
@@ -147,6 +153,7 @@ public final class LauncherActivity extends AppCompatActivity {
         });
         prefs = getSharedPreferences("launcher", MODE_PRIVATE);
         store = new SteamStore(getApplicationContext());
+        gogStore = new GogStore(getApplicationContext());
         selected = 1;
         for (int i = 0; i < Library.GAMES.length; ++i) {
             if (Library.GAMES[i].folder.equals(prefs.getString("selected", "Gothic2"))) selected = i;
@@ -186,7 +193,7 @@ public final class LauncherActivity extends AppCompatActivity {
         Button language = findViewById(R.id.og_language);
         language.setText(languageName(getResources().getConfiguration().getLocales().get(0)));
         language.setOnClickListener(v -> showLanguage());
-        signIn.setOnClickListener(v -> signIn());
+        signIn.setOnClickListener(v -> signInChoice());
         update = findViewById(R.id.og_update);
         ((TextView) findViewById(R.id.og_brand)).setText(getString(R.string.og_brand) + " " + Updates.installedVersion(this));
         update.setOnClickListener(v -> showUpdate());
@@ -238,7 +245,7 @@ public final class LauncherActivity extends AppCompatActivity {
             View checked = languages.findViewById(languages.getCheckedRadioButtonId());
             if (checked == null) return;
             closeSheet();
-            startDownload(game(), (String) checked.getTag());
+            startDownload(game(), (String) checked.getTag(), sheetSource);
         });
         findViewById(R.id.og_sheet_close).setOnClickListener(v -> closeSheet());
         closeSheet = new OnBackPressedCallback(false) {
@@ -459,8 +466,11 @@ public final class LauncherActivity extends AppCompatActivity {
     private void implRender() {
         final Library.Game game = game();
         final File root = Library.root(this);
-        final String user = store.name();
-        final boolean signedIn = steamAvailable() && user != null;
+        final String steamUser = store.name();
+        final String gogUser = gogStore.name();
+        final boolean steamSignedIn = steamAvailable() && steamUser != null;
+        final boolean gogSignedIn = gogUser != null;
+        final boolean signedIn = steamSignedIn || gogSignedIn;
 
         account.setVisibility(signedIn ? View.VISIBLE : View.GONE);
         Updates.Release newer = Updates.available(this);
@@ -468,9 +478,10 @@ public final class LauncherActivity extends AppCompatActivity {
         if (Updates.downloading) setText(update, getString(R.string.og_update_downloading, Updates.percent));
         else if (newer != null) setText(update, getString(R.string.og_update_to, newer.version));
         if (signedIn) {
-            setText(accountName, user);
-            setText(accountInitial, user.substring(0, 1).toUpperCase(Locale.ROOT));
-            showAvatar(store.avatar());
+            String label = steamSignedIn && gogSignedIn ? (steamUser + " · GOG") : (steamSignedIn ? steamUser : gogUser);
+            setText(accountName, label);
+            setText(accountInitial, label.substring(0, 1).toUpperCase(Locale.ROOT));
+            showAvatar(steamSignedIn ? store.avatar() : gogStore.avatar());
         }
 
         status.setTextColor(ContextCompat.getColor(this, R.color.og_muted));
@@ -502,30 +513,52 @@ public final class LauncherActivity extends AppCompatActivity {
         } else if (d != null && d.error != null) {
             setText(status, d.error);
             status.setTextColor(ContextCompat.getColor(this, R.color.og_error));
-            actions(signedIn ? R.string.og_retry : 0, () -> startDownload(game, d.language), 0, null, R.string.og_import, this::pickArchive);
+            boolean canRetry = "gog".equals(d.source) ? gogSignedIn : steamSignedIn;
+            actions(canRetry ? R.string.og_retry : 0, () -> startDownload(game, d.language, d.source), 0, null, R.string.og_import, this::pickArchive);
         } else if (Library.staging(root, game).isDirectory()) {
             setText(status, getString(R.string.og_paused));
-            actions(signedIn ? R.string.og_resume : 0, () -> startDownload(game, prefs.getString("language_" + game.appId, "")),
+            String resumeSource = prefs.getString("source_" + game.appId, steamSignedIn ? "steam" : "gog");
+            boolean canResume = "gog".equals(resumeSource) ? gogSignedIn : steamSignedIn;
+            actions(canResume ? R.string.og_resume : 0, () -> startDownload(game, prefs.getString("language_" + game.appId, ""), resumeSource),
                     0, null, R.string.og_cancel, () -> DownloadService.cancel(this, game));
         } else if (signedIn) {
-            Set<Integer> owned = store.owned();
-            if (owned == null && libraryFailed && !refreshing) {
+            Set<Integer> steamOwned = steamSignedIn ? store.owned() : null;
+            Set<Integer> gogOwned = gogSignedIn ? gogStore.owned() : null;
+            boolean onSteam = steamSignedIn && steamOwned != null && (steamOwned.contains(game.appId) || game.free);
+            boolean onGog = gogSignedIn && gogOwned != null && game.gogId != 0 && gogOwned.contains(game.gogId);
+            boolean checking = (steamSignedIn && steamOwned == null && (!libraryFailed || refreshing))
+                    || (gogSignedIn && gogOwned == null && (!gogLibraryFailed || gogRefreshing));
+            boolean failed = (steamSignedIn && steamOwned == null && libraryFailed && !refreshing)
+                    || (gogSignedIn && gogOwned == null && gogLibraryFailed && !gogRefreshing);
+            if (onSteam || onGog) {
+                if (onSteam && onGog) {
+                    setText(status, getString(R.string.og_in_both_libraries));
+                } else if (onGog) {
+                    setText(status, getString(R.string.og_in_gog_library));
+                } else {
+                    setText(status, getString(steamOwned.contains(game.appId) ? R.string.og_in_library : R.string.og_free_on_steam));
+                }
+                actions(R.string.og_download, this::download, 0, null, R.string.og_import, this::pickArchive);
+            } else if (checking) {
+                setText(status, getString(R.string.og_checking_library));
+                actions(0, null, 0, null, R.string.og_import, this::pickArchive);
+            } else if (failed) {
                 setText(status, getString(R.string.og_library_failed));
                 status.setTextColor(ContextCompat.getColor(this, R.color.og_error));
                 actions(R.string.og_retry, () -> refreshLibrary(true), 0, null, R.string.og_import, this::pickArchive);
-            } else if (owned == null) {
-                setText(status, getString(R.string.og_checking_library));
-                actions(0, null, 0, null, R.string.og_import, this::pickArchive);
-            } else if (owned.contains(game.appId) || game.free) {
-                setText(status, getString(owned.contains(game.appId) ? R.string.og_in_library : R.string.og_free_on_steam));
-                actions(R.string.og_download, this::download, 0, null, R.string.og_import, this::pickArchive);
+            } else if (!gogSignedIn) {
+                setText(status, getString(R.string.og_not_owned));
+                actions(R.string.og_import, this::pickArchive, R.string.og_sign_in_gog, this::signInGog, 0, null);
+            } else if (steamAvailable() && !steamSignedIn) {
+                setText(status, getString(R.string.og_not_owned));
+                actions(R.string.og_import, this::pickArchive, R.string.og_sign_in_steam, this::signIn, 0, null);
             } else {
                 setText(status, getString(R.string.og_not_owned));
                 actions(R.string.og_import, this::pickArchive, R.string.og_view_on_steam, this::openStore, 0, null);
             }
         } else {
-            setText(status, getString(steamAvailable() ? R.string.og_not_on_device : R.string.og_not_on_device_no_steam));
-            actions(R.string.og_import, this::pickArchive, steamAvailable() ? R.string.og_sign_in_steam : 0, this::signIn, 0, null);
+            setText(status, getString(R.string.og_not_on_device));
+            actions(R.string.og_import, this::pickArchive, R.string.og_sign_in, this::signInChoice, 0, null);
         }
         // Saves outlive the game files, so their backup stays reachable after uninstalling
         if (root != null && !Importer.running && (d == null || !d.active()) && !Backups.files(Library.user(root, game)).isEmpty()) {
@@ -542,8 +575,8 @@ public final class LauncherActivity extends AppCompatActivity {
         }
         more.setVisibility(moreVisible ? View.VISIBLE : View.GONE);
         // The header offers sign-in only where the game itself does not
-        boolean cardSignIn = secondary.getVisibility() == View.VISIBLE && getString(R.string.og_sign_in_steam).contentEquals(secondary.getText());
-        signIn.setVisibility(steamAvailable() && !signedIn && !cardSignIn ? View.VISIBLE : View.GONE);
+        boolean cardSignIn = secondary.getVisibility() == View.VISIBLE && getString(R.string.og_sign_in).contentEquals(secondary.getText());
+        signIn.setVisibility(!signedIn && !cardSignIn ? View.VISIBLE : View.GONE);
 
         if (sheetDim.getVisibility() == View.VISIBLE && languages.getChildCount() == 0) fillLanguages();
     }
@@ -554,7 +587,8 @@ public final class LauncherActivity extends AppCompatActivity {
         shownAvatar = url;
         accountAvatar.setVisibility(View.GONE);
         if (url == null) return;
-        Art.load(this, "avatar_" + url.substring(url.lastIndexOf('/') + 1), url, bitmap -> {
+        String key = url.substring(url.lastIndexOf('/') + 1).replaceAll("[^A-Za-z0-9._-]", "_");
+        Art.load(this, "avatar_" + key, url, bitmap -> {
             if (!url.equals(shownAvatar)) return;
             accountAvatar.setImageBitmap(bitmap);
             accountAvatar.setVisibility(View.VISIBLE);
@@ -663,17 +697,29 @@ public final class LauncherActivity extends AppCompatActivity {
     }
 
     private void askRepair(Library.Game game) {
-        boolean steam = steamAvailable() && store.account() != null;
+        String source = repairSource(game);
+        boolean canRepair = source != null;
         AlertDialog.Builder dialog = new FocusDialog(this)
                 .setTitle(getString(R.string.og_damaged_title, game.title))
-                .setMessage(steam ? R.string.og_damaged_repair : R.string.og_damaged_reimport)
+                .setMessage(canRepair ? R.string.og_damaged_repair : R.string.og_damaged_reimport)
                 .setNegativeButton(R.string.og_cancel, null);
-        if (steam) dialog.setPositiveButton(R.string.og_repair, (d, which) -> repair(game));
+        if (canRepair) dialog.setPositiveButton(R.string.og_repair, (d, which) -> repair(game));
         dialog.show();
     }
 
-    /** Puts the game back into its download folder: DepotDownloader then checks every file and fetches only the damaged parts. */
+    private String repairSource(Library.Game game) {
+        String saved = prefs.getString("source_" + game.appId, "");
+        if ("gog".equals(saved) && gogStore.account() != null) return "gog";
+        if ("steam".equals(saved) && steamAvailable() && store.account() != null) return "steam";
+        if (steamAvailable() && store.account() != null) return "steam";
+        if (gogStore.account() != null) return "gog";
+        return null;
+    }
+
+    /** Puts the game back into its download folder so the store can repair or reinstall it. */
     private void repair(Library.Game game) {
+        String source = repairSource(game);
+        if (source == null) return;
         File root = Library.root(this);
         if (root == null) return;
         File staging = Library.staging(root, game);
@@ -681,7 +727,8 @@ public final class LauncherActivity extends AppCompatActivity {
             message(getString(R.string.og_err_move_game));
             return;
         }
-        startDownload(game, prefs.getString("language_" + game.appId, "english"));
+        String defaultLang = "gog".equals(source) ? Library.gogPhoneLanguage() : "english";
+        startDownload(game, prefs.getString("language_" + game.appId, defaultLang), source);
     }
 
     private void pickArchive() {
@@ -725,6 +772,26 @@ public final class LauncherActivity extends AppCompatActivity {
         if (steamAvailable()) startActivityForResult(new Intent(this, SignInActivity.class), SIGN_IN);
     }
 
+    private void signInGog() {
+        startActivityForResult(new Intent(this, GogSignInActivity.class), GOG_SIGN_IN);
+    }
+
+    private void signInChoice() {
+        if (!steamAvailable()) {
+            signInGog();
+            return;
+        }
+        String[] stores = {getString(R.string.og_sign_in_steam), getString(R.string.og_sign_in_gog)};
+        new FocusDialog(this)
+                .setTitle(R.string.og_sign_in)
+                .setItems(stores, (d, which) -> {
+                    if (which == 0) signIn();
+                    else signInGog();
+                })
+                .setNegativeButton(R.string.og_cancel, null)
+                .show();
+    }
+
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
@@ -733,6 +800,8 @@ public final class LauncherActivity extends AppCompatActivity {
             importing = true;
         } else if (request == SIGN_IN && result == RESULT_OK) {
             refreshed = SystemClock.uptimeMillis();
+        } else if (request == GOG_SIGN_IN && result == RESULT_OK) {
+            gogRefreshed = SystemClock.uptimeMillis();
         } else if (request == BACKUP && result == RESULT_OK && data != null && data.getData() != null && pending != null) {
             writeBackup(pending, data.getData());
         } else if (request == RESTORE && result == RESULT_OK && data != null && data.getData() != null && pending != null) {
@@ -851,9 +920,28 @@ public final class LauncherActivity extends AppCompatActivity {
 
     private void download() {
         if (warnUnsupported(this::download)) return;
-        Map<String, Long> sizes = store.languages(game().appId);
+        Library.Game game = game();
+        Set<Integer> steamOwned = steamAvailable() && store.account() != null ? store.owned() : null;
+        Set<Integer> gogOwned = gogStore.account() != null ? gogStore.owned() : null;
+        boolean onSteam = steamOwned != null && (steamOwned.contains(game.appId) || game.free);
+        boolean onGog = gogOwned != null && game.gogId != 0 && gogOwned.contains(game.gogId);
+        if (onSteam && onGog) {
+            String[] choices = {"Steam", "GOG"};
+            new FocusDialog(this)
+                    .setTitle(R.string.og_choose_store)
+                    .setItems(choices, (d, which) -> downloadFrom(which == 0 ? "steam" : "gog"))
+                    .setNegativeButton(R.string.og_cancel, null)
+                    .show();
+            return;
+        }
+        downloadFrom(onGog ? "gog" : "steam");
+    }
+
+    private void downloadFrom(String source) {
+        sheetSource = source;
+        Map<String, Long> sizes = languageSizes(game(), source);
         if (sizes.size() == 1) {
-            startDownload(game(), sizes.keySet().iterator().next());
+            startDownload(game(), sizes.keySet().iterator().next(), source);
             return;
         }
         // Unknown languages arrive with the library refresh and fill the panel
@@ -861,13 +949,20 @@ public final class LauncherActivity extends AppCompatActivity {
         openSheet();
     }
 
-    private void startDownload(Library.Game game, String language) {
-        if (!steamAvailable()) return;
+    private Map<String, Long> languageSizes(Library.Game game, String source) {
+        return "gog".equals(source) ? gogStore.languages(game.gogId) : store.languages(game.appId);
+    }
+
+    private void startDownload(Library.Game game, String language, String source) {
+        if (!"gog".equals(source) && !steamAvailable()) return;
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 3);
         }
-        prefs.edit().putString("language_" + game.appId, language).apply();
-        DownloadService.start(this, game, language);
+        prefs.edit()
+                .putString("language_" + game.appId, language)
+                .putString("source_" + game.appId, source)
+                .apply();
+        DownloadService.start(this, game, language, source);
         render();
     }
 
@@ -885,8 +980,10 @@ public final class LauncherActivity extends AppCompatActivity {
     }
 
     private void fillLanguages() {
-        Map<String, Long> sizes = store.languages(game().appId);
-        String preferred = sizes.containsKey(Library.phoneLanguage()) ? Library.phoneLanguage() : "english";
+        Map<String, Long> sizes = languageSizes(game(), sheetSource);
+        String phoneLang = "gog".equals(sheetSource) ? Library.gogPhoneLanguage() : Library.phoneLanguage();
+        String fallbackLang = "gog".equals(sheetSource) ? "en-US" : "english";
+        String preferred = sizes.containsKey(phoneLang) ? phoneLang : fallbackLang;
         float density = getResources().getDisplayMetrics().density;
         int checked = View.NO_ID;
         for (String language : sizes.keySet()) {
@@ -917,7 +1014,7 @@ public final class LauncherActivity extends AppCompatActivity {
             sheetDownload.setEnabled(false);
             return;
         }
-        Long size = store.languages(game().appId).get((String) checked.getTag());
+        Long size = languageSizes(game(), sheetSource).get((String) checked.getTag());
         long needed = size == null ? 0 : size;
         long free = root.getUsableSpace();
         boolean fits = needed < free;
@@ -1728,11 +1825,32 @@ public final class LauncherActivity extends AppCompatActivity {
 
     private void showAccount(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
-        menu.getMenu().add(R.string.og_sign_out);
+        final int ID_STEAM_IN = 1, ID_STEAM_OUT = 2, ID_GOG_IN = 3, ID_GOG_OUT = 4;
+        if (steamAvailable()) {
+            if (store.account() != null) menu.getMenu().add(0, ID_STEAM_OUT, 0, R.string.og_sign_out_steam);
+            else menu.getMenu().add(0, ID_STEAM_IN, 0, R.string.og_sign_in_steam);
+        }
+        if (gogStore.account() != null) menu.getMenu().add(0, ID_GOG_OUT, 1, R.string.og_sign_out_gog);
+        else menu.getMenu().add(0, ID_GOG_IN, 1, R.string.og_sign_in_gog);
         menu.setOnMenuItemClickListener(item -> {
-            store.clear();
-            render();
-            return true;
+            switch (item.getItemId()) {
+                case ID_STEAM_IN:
+                    signIn();
+                    return true;
+                case ID_STEAM_OUT:
+                    store.clear();
+                    render();
+                    return true;
+                case ID_GOG_IN:
+                    signInGog();
+                    return true;
+                case ID_GOG_OUT:
+                    gogStore.clear();
+                    render();
+                    return true;
+                default:
+                    return false;
+            }
         });
         menu.show();
     }
@@ -1741,14 +1859,43 @@ public final class LauncherActivity extends AppCompatActivity {
         new FocusDialog(this).setMessage(text).setPositiveButton(android.R.string.ok, null).show();
     }
 
-    /** Reads which games the account owns, at most every few minutes; the cached answer shows meanwhile. */
+    /** Reads which games the signed-in accounts own, at most every few minutes; the cached answer shows meanwhile. */
     private void refreshLibrary(boolean force) {
-        if (!steamAvailable() || store.account() == null || refreshing) return;
-        if (!force && store.owned() != null && refreshed != 0 && SystemClock.uptimeMillis() - refreshed < REFRESH_INTERVAL) return;
-        refreshing = true;
-        final SteamStore steamStore = store;
-        final String ended = getString(R.string.og_session_ended);
-        new Thread(() -> readLibrary(steamStore, ended), "steam-library").start();
+        if (steamAvailable() && store.account() != null && !refreshing
+                && (force || store.owned() == null || refreshed == 0 || SystemClock.uptimeMillis() - refreshed >= REFRESH_INTERVAL)) {
+            refreshing = true;
+            final SteamStore steamStore = store;
+            final String ended = getString(R.string.og_session_ended);
+            new Thread(() -> readLibrary(steamStore, ended), "steam-library").start();
+        }
+        if (gogStore.account() != null && !gogRefreshing
+                && (force || gogStore.owned() == null || gogStore.avatar() == null || gogRefreshed == 0 || SystemClock.uptimeMillis() - gogRefreshed >= REFRESH_INTERVAL)) {
+            gogRefreshing = true;
+            final GogStore gs = gogStore;
+            final String ended = getString(R.string.og_gog_session_ended);
+            new Thread(() -> readGogLibrary(gs, ended), "gog-library").start();
+        }
+    }
+
+    private static void readGogLibrary(GogStore store, String ended) {
+        GogSession gog = new GogSession();
+        boolean done = false;
+        try {
+            gog.resume(store);
+            gog.readLibrary(store);
+            done = true;
+        } catch (GogSession.Failure e) {
+            Log.w("OpenGothic/GOG", "library refresh: " + e.getMessage());
+            if (e.signIn) {
+                store.clear();
+                refreshError = ended;
+                done = true;
+            }
+        } finally {
+            gogLibraryFailed = !done;
+            gogRefreshed = SystemClock.uptimeMillis();
+            gogRefreshing = false;
+        }
     }
 
     @TargetApi(26)

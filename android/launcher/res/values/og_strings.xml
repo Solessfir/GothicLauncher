@@ -72,19 +72,31 @@
     <string name="og_problem_memory">Android closed %1$s because the phone ran out of memory</string>
     <string name="og_problem_closed">%1$s closed unexpectedly</string>
     <string name="og_sign_in_steam">Sign in with Steam</string>
+    <string name="og_sign_in_gog">Sign in with GOG</string>
+    <string name="og_sign_out_steam">Sign out of Steam</string>
+    <string name="og_sign_out_gog">Sign out of GOG</string>
+    <string name="og_choose_store">Choose store</string>
+    <string name="og_gog_signing_in">Signing into GOG…</string>
+    <string name="og_gog_sign_in_failed">Could not sign into GOG. Try again.</string>
+    <string name="og_gog_session_ended">Your GOG session ended. Sign in again.</string>
+    <string name="og_gog_connection_failed">Could not reach GOG. Check the connection and try again.</string>
+    <string name="og_extracting">Extracting game files…</string>
+    <string name="og_extracting_progress">Extracting game files · %1$d%%</string>
     <string name="og_language_hint">Language of voices and texts</string>
     <string name="og_download_title">Download %1$s</string>
     <string name="og_needs_space">Needs %1$s · %2$s free on this phone</string>
     <string name="og_not_enough_space">Needs %1$s, but only %2$s is free on this phone</string>
-    <string name="og_checking_languages">Checking the languages on Steam…</string>
+    <string name="og_checking_languages">Checking available languages…</string>
 
     <string name="og_installed">Installed</string>
     <string name="og_in_library">In your Steam library · Not on this device</string>
+    <string name="og_in_gog_library">In your GOG library · Not on this device</string>
+    <string name="og_in_both_libraries">In your Steam and GOG libraries · Not on this device</string>
     <string name="og_free_on_steam">Free on Steam · Not on this device</string>
-    <string name="og_not_owned">Not in your Steam library. Import your own installation, as a folder or a ZIP, instead.</string>
-    <string name="og_checking_library">Checking your Steam library…</string>
-    <string name="og_library_failed">Could not check your Steam library. Check the connection and try again.</string>
-    <string name="og_not_on_device">Not on this device. Import your installation as a folder or a ZIP, or sign in to download it from Steam.</string>
+    <string name="og_not_owned">Not in your library. Import your own installation, as a folder or a ZIP, instead.</string>
+    <string name="og_checking_library">Checking your library…</string>
+    <string name="og_library_failed">Could not check your library. Check the connection and try again.</string>
+    <string name="og_not_on_device">Not on this device. Import your installation as a folder or a ZIP, or sign in to download it from Steam or GOG.</string>
     <string name="og_not_on_device_no_steam">Not on this device. Import your installation as a folder or a ZIP.</string>
     <string name="og_queued">Waiting for the other download</string>
     <string name="og_paused">Download paused</string>
@@ -151,7 +163,7 @@
     <string name="og_update_failed">The update could not be downloaded: %1$s</string>
 
     <string name="og_err_sign_in_first">Sign in to Steam first.</string>
-    <string name="og_err_unrecognized">Steam sent files the launcher does not recognize as %1$s.</string>
+    <string name="og_err_unrecognized">The downloaded files are not recognized as %1$s.</string>
     <string name="og_err_move_game">Cannot move the game into place.</string>
     <string name="og_err_memory">Not enough memory for the download. Try again.</string>
     <string name="og_err_download">The download failed: %1$s</string>

@@ -14,22 +14,24 @@ final class Library {
         final String name;
         final String title;
         final int appId;
+        final int gogId;
         /** Steam grants the license on request. */
         final boolean free;
 
-        Game(String folder, String name, String title, int appId, boolean free) {
+        Game(String folder, String name, String title, int appId, int gogId, boolean free) {
             this.folder = folder;
             this.name = name;
             this.title = title;
             this.appId = appId;
+            this.gogId = gogId;
             this.free = free;
         }
     }
 
     static final Game[] GAMES = {
-        new Game("Gothic1", "Gothic", "Gothic", 65540, false),
-        new Game("Gothic2", "Gothic II", "Gothic II: Gold Edition", 39510, false),
-        new Game("Archolos", "Archolos", "The Chronicles of Myrtana: Archolos", 1467450, true),
+        new Game("Gothic1", "Gothic", "Gothic", 65540, 1207658682, false),
+        new Game("Gothic2", "Gothic II", "Gothic II: Gold Edition", 39510, 1207658718, false),
+        new Game("Archolos", "Archolos", "The Chronicles of Myrtana: Archolos", 1467450, 1565201708, true),
     };
 
     private Library() {
@@ -77,20 +79,58 @@ final class Library {
         return new File(new File(root, "User"), userFolder(root, game));
     }
 
-    /** Steam's language names, shown in the language itself. */
-    static String languageName(String steam) {
-        switch (steam) {
-            case "english": return "English";
-            case "german": return "Deutsch";
-            case "polish": return "Polski";
-            case "russian": return "Русский";
-            case "french": return "Français";
-            case "italian": return "Italiano";
-            case "spanish": return "Español";
-            case "czech": return "Čeština";
-            case "hungarian": return "Magyar";
-            case "ukrainian": return "Українська";
-            default: return steam.isEmpty() ? steam : Character.toUpperCase(steam.charAt(0)) + steam.substring(1);
+    /** Store language names (Steam names and GOG codes), shown in the language itself. */
+    static String languageName(String code) {
+        switch (code) {
+            case "english":
+            case "en":
+            case "en-US": return "English";
+            case "german":
+            case "de":
+            case "de-DE": return "Deutsch";
+            case "polish":
+            case "pl":
+            case "pl-PL": return "Polski";
+            case "russian":
+            case "ru":
+            case "ru-RU": return "Русский";
+            case "french":
+            case "fr":
+            case "fr-FR": return "Français";
+            case "italian":
+            case "it":
+            case "it-IT": return "Italiano";
+            case "spanish":
+            case "es":
+            case "es-ES": return "Español";
+            case "es_mx":
+            case "es-MX": return "Español (AL)";
+            case "czech":
+            case "cz":
+            case "cs-CZ": return "Čeština";
+            case "hungarian":
+            case "hu":
+            case "hu-HU": return "Magyar";
+            case "ukrainian":
+            case "uk":
+            case "uk-UA": return "Українська";
+            default: return code.isEmpty() ? code : Character.toUpperCase(code.charAt(0)) + code.substring(1);
+        }
+    }
+
+    /** The GOG Gen 2 language code matching the phone, so the picker can preselect it. */
+    static String gogPhoneLanguage() {
+        switch (Locale.getDefault().getLanguage()) {
+            case "de": return "de-DE";
+            case "pl": return "pl-PL";
+            case "ru": return "ru-RU";
+            case "fr": return "fr-FR";
+            case "it": return "it-IT";
+            case "es": return "es-ES";
+            case "cs": return "cs-CZ";
+            case "hu": return "hu-HU";
+            case "uk": return "uk-UA";
+            default: return "en-US";
         }
     }
 

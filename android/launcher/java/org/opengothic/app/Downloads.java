@@ -15,6 +15,7 @@ final class Downloads {
 
         final Library.Game game;
         final String language;
+        final String source;
         /** Why the player stopped it: PAUSE keeps the files, CANCEL deletes them. */
         volatile int stop = NONE;
         volatile boolean queued = true;
@@ -28,9 +29,10 @@ final class Downloads {
         volatile long eta = -1;
         private final ArrayDeque<long[]> samples = new ArrayDeque<>();
 
-        State(Library.Game game, String language) {
+        State(Library.Game game, String language, String source) {
             this.game = game;
             this.language = language;
+            this.source = source;
         }
 
         boolean active() {

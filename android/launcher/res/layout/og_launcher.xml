@@ -169,7 +169,7 @@
                     android:layout_height="44dp"
                     android:minHeight="44dp"
                     android:background="@drawable/og_pill"
-                    android:text="@string/og_sign_in_steam"
+                    android:text="@string/og_sign_in"
                     android:textSize="14sp" />
             </LinearLayout>
 

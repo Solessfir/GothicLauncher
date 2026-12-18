@@ -71,19 +71,31 @@
     <string name="og_problem_memory">Android закрыл %1$s, потому что на телефоне закончилась память</string>
     <string name="og_problem_closed">%1$s неожиданно закрылась</string>
     <string name="og_sign_in_steam">Войти через Steam</string>
+    <string name="og_sign_in_gog">Войти через GOG</string>
+    <string name="og_sign_out_steam">Выйти из Steam</string>
+    <string name="og_sign_out_gog">Выйти из GOG</string>
+    <string name="og_choose_store">Выберите магазин</string>
+    <string name="og_gog_signing_in">Вход в GOG…</string>
+    <string name="og_gog_sign_in_failed">Не удалось войти в GOG. Повторите попытку.</string>
+    <string name="og_gog_session_ended">Сессия GOG завершена. Войдите снова.</string>
+    <string name="og_gog_connection_failed">Не удалось подключиться к GOG. Проверьте подключение и повторите попытку.</string>
+    <string name="og_extracting">Распаковка файлов игры…</string>
+    <string name="og_extracting_progress">Распаковка файлов игры · %1$d%%</string>
     <string name="og_language_hint">Язык озвучки и текстов</string>
     <string name="og_download_title">Скачать %1$s</string>
     <string name="og_needs_space">Нужно %1$s · свободно %2$s</string>
     <string name="og_not_enough_space">Нужно %1$s, а свободно только %2$s</string>
-    <string name="og_checking_languages">Проверка языков в Steam…</string>
+    <string name="og_checking_languages">Проверка доступных языков…</string>
 
     <string name="og_installed">Установлена</string>
     <string name="og_in_library">В вашей библиотеке Steam · Не на этом устройстве</string>
+    <string name="og_in_gog_library">В вашей библиотеке GOG · Не на этом устройстве</string>
+    <string name="og_in_both_libraries">В библиотеках Steam и GOG · Не на этом устройстве</string>
     <string name="og_free_on_steam">Бесплатно в Steam · Не на этом устройстве</string>
-    <string name="og_not_owned">Нет в вашей библиотеке Steam. Вместо этого импортируйте свою установку как папку или ZIP.</string>
-    <string name="og_checking_library">Проверка библиотеки Steam…</string>
-    <string name="og_library_failed">Не удалось проверить библиотеку Steam. Проверьте подключение и повторите попытку.</string>
-    <string name="og_not_on_device">Не на этом устройстве. Импортируйте свою установку как папку или ZIP или войдите, чтобы скачать игру из Steam.</string>
+    <string name="og_not_owned">Нет в вашей библиотеке. Вместо этого импортируйте свою установку как папку или ZIP.</string>
+    <string name="og_checking_library">Проверка библиотеки…</string>
+    <string name="og_library_failed">Не удалось проверить библиотеку. Проверьте подключение и повторите попытку.</string>
+    <string name="og_not_on_device">Не на этом устройстве. Импортируйте свою установку как папку или ZIP или войдите, чтобы скачать игру из Steam или GOG.</string>
     <string name="og_not_on_device_no_steam">Не на этом устройстве. Импортируйте свою установку как папку или ZIP.</string>
     <string name="og_queued">Ожидание другой загрузки</string>
     <string name="og_paused">Загрузка приостановлена</string>
@@ -149,7 +161,7 @@
     <string name="og_update_failed">Не удалось скачать обновление: %1$s</string>
 
     <string name="og_err_sign_in_first">Сначала войдите в Steam.</string>
-    <string name="og_err_unrecognized">Steam прислал файлы, которые лаунчер не распознаёт как %1$s.</string>
+    <string name="og_err_unrecognized">Загруженные файлы не распознаны как %1$s.</string>
     <string name="og_err_move_game">Не удалось переместить игру на место.</string>
     <string name="og_err_memory">Недостаточно памяти для загрузки. Повторите попытку.</string>
     <string name="og_err_download">Ошибка загрузки: %1$s</string>

@@ -35,17 +35,21 @@ public final class DownloadService extends Service {
     private static final String ACTION_CANCEL = "org.opengothic.app.CANCEL";
     private static final String EXTRA_APP = "app";
     private static final String EXTRA_LANGUAGE = "language";
+    private static final String EXTRA_SOURCE = "source";
     private static final String CHANNEL = "downloads";
     private static final int NOTIFICATION = 1;
 
     private final ArrayDeque<Downloads.State> queue = new ArrayDeque<>();
     private volatile Downloads.State current;
     private volatile SteamSession session;
+    private volatile GogSession gogSession;
     private Thread worker;
     private PowerManager.WakeLock wake;
 
-    static void start(Context c, Library.Game game, String language) {
-        c.startForegroundService(intent(c, ACTION_START, game).putExtra(EXTRA_LANGUAGE, language));
+    static void start(Context c, Library.Game game, String language, String source) {
+        c.startForegroundService(intent(c, ACTION_START, game)
+                .putExtra(EXTRA_LANGUAGE, language)
+                .putExtra(EXTRA_SOURCE, source == null ? "steam" : source));
     }
 
     /** Stops the download and keeps the files, so it continues later. */
@@ -80,7 +84,8 @@ public final class DownloadService extends Service {
             Downloads.State s = Downloads.get(game);
             if (s == null || !s.active()) {
                 String language = intent.getStringExtra(EXTRA_LANGUAGE);
-                s = new Downloads.State(game, language == null ? "" : language);
+                String source = intent.getStringExtra(EXTRA_SOURCE);
+                s = new Downloads.State(game, language == null ? "" : language, source == null ? "steam" : source);
                 Downloads.put(s);
                 synchronized (queue) {
                     queue.add(s);
@@ -98,6 +103,8 @@ public final class DownloadService extends Service {
                 s.stop = delete ? Downloads.State.CANCEL : Downloads.State.PAUSE;
                 SteamSession steam = session;
                 if (steam != null) steam.cancel();
+                GogSession gog = gogSession;
+                if (gog != null) gog.cancel();
             } else {
                 if (waiting || s == null || !s.active()) Downloads.forget(game);
                 if (delete) removeStaging(game);
@@ -140,38 +147,64 @@ public final class DownloadService extends Service {
     private void run(final Downloads.State s) {
         final Library.Game game = s.game;
         SteamSession steam = null;
+        GogSession gog = null;
         File root = Library.root(this);
         File staging = root == null ? null : Library.staging(root, game);
         try {
             s.queued = false;
             s.status = App.text(R.string.og_connecting);
             update(s);
-            SteamStore store = new SteamStore(this);
-            SteamStore.Session saved = store.load();
             if (root == null) throw new SteamSession.Failure(App.text(R.string.og_storage_unavailable), false);
-            if (saved == null) throw new SteamSession.Failure(App.text(R.string.og_err_sign_in_first), true);
-            steam = new SteamSession();
-            session = steam;
-            steam.connect();
-            steam.resume(saved);
-            if (game.free && !steam.owned(Collections.singleton(game.appId)).contains(game.appId)) {
-                s.status = App.text(R.string.og_adding_to_library);
-                update(s);
-                steam.claimFree(game.appId);
-            }
-            final String voices = getSharedPreferences("launcher", MODE_PRIVATE).getString("voices_" + game.appId, "");
-            steam.download(game.appId, staging, s.language, voices, new SteamSession.Progress() {
-                @Override
-                public void status(String text) {
-                    s.status = text;
-                }
+            String voices = "";
+            if ("gog".equals(s.source)) {
+                GogStore gogStore = new GogStore(this);
+                gog = new GogSession();
+                gogSession = gog;
+                gog.resume(gogStore);
+                gog.download(game, staging, s.language, gogStore, new GogSession.Progress() {
+                    @Override
+                    public void status(String text) {
+                        s.status = text;
+                        update(s);
+                    }
 
-                @Override
-                public void bytes(long done, long total) {
-                    s.progress(done, total);
+                    @Override
+                    public void bytes(long done, long total) {
+                        if (total <= 0) {
+                            s.total = 0;
+                        } else {
+                            s.progress(done, total);
+                        }
+                        update(s);
+                    }
+                });
+            } else {
+                SteamStore store = new SteamStore(this);
+                SteamStore.Session saved = store.load();
+                if (saved == null) throw new SteamSession.Failure(App.text(R.string.og_err_sign_in_first), true);
+                steam = new SteamSession();
+                session = steam;
+                steam.connect();
+                steam.resume(saved);
+                if (game.free && !steam.owned(Collections.singleton(game.appId)).contains(game.appId)) {
+                    s.status = App.text(R.string.og_adding_to_library);
                     update(s);
+                    steam.claimFree(game.appId);
                 }
-            });
+                voices = getSharedPreferences("launcher", MODE_PRIVATE).getString("voices_" + game.appId, "");
+                steam.download(game.appId, staging, s.language, voices, new SteamSession.Progress() {
+                    @Override
+                    public void status(String text) {
+                        s.status = text;
+                    }
+
+                    @Override
+                    public void bytes(long done, long total) {
+                        s.progress(done, total);
+                        update(s);
+                    }
+                });
+            }
 
             s.status = App.text(R.string.og_finishing);
             s.total = 0;
@@ -186,7 +219,11 @@ public final class DownloadService extends Service {
             if (target.exists()) GameFiles.delete(target);
             if (!staging.renameTo(target)) throw new SteamSession.Failure(App.text(R.string.og_err_move_game), false);
             if (!voices.isEmpty()) GameFiles.selectVoice(target, GameFiles.voiceCode(voices));
+            getSharedPreferences("launcher", MODE_PRIVATE).edit().putString("source_" + game.appId, s.source).apply();
             s.done = true;
+        } catch (GogSession.Failure e) {
+            if (e.signIn) new GogStore(this).clear();
+            if (s.stop == Downloads.State.NONE && s.error == null) s.error = e.getMessage();
         } catch (SteamSession.Failure e) {
             if (e.signIn) new SteamStore(this).clear();
             // Keep a reason found earlier, such as the library running out of memory, over the stop it caused
@@ -197,6 +234,7 @@ public final class DownloadService extends Service {
             if (s.stop == Downloads.State.NONE && s.error == null) s.error = e instanceof OutOfMemoryError ? App.text(R.string.og_err_memory) : App.text(R.string.og_err_download, e);
         } finally {
             session = null;
+            gogSession = null;
             if (steam != null) steam.close();
         }
         if (s.stop != Downloads.State.NONE) {

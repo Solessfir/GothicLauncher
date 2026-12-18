@@ -71,19 +71,31 @@
     <string name="og_problem_memory">Android hat %1$s geschlossen, weil der Speicher des Telefons voll war</string>
     <string name="og_problem_closed">%1$s wurde unerwartet geschlossen</string>
     <string name="og_sign_in_steam">Mit Steam anmelden</string>
+    <string name="og_sign_in_gog">Mit GOG anmelden</string>
+    <string name="og_sign_out_steam">Von Steam abmelden</string>
+    <string name="og_sign_out_gog">Von GOG abmelden</string>
+    <string name="og_choose_store">Shop wählen</string>
+    <string name="og_gog_signing_in">Anmeldung bei GOG…</string>
+    <string name="og_gog_sign_in_failed">Anmeldung bei GOG fehlgeschlagen. Versuche es erneut.</string>
+    <string name="og_gog_session_ended">Deine GOG-Sitzung ist abgelaufen. Melde dich erneut an.</string>
+    <string name="og_gog_connection_failed">GOG konnte nicht erreicht werden. Prüfe die Verbindung und versuche es erneut.</string>
+    <string name="og_extracting">Spieldateien werden entpackt…</string>
+    <string name="og_extracting_progress">Spieldateien werden entpackt · %1$d%%</string>
     <string name="og_language_hint">Sprache von Sprachausgabe und Texten</string>
     <string name="og_download_title">%1$s herunterladen</string>
     <string name="og_needs_space">Benötigt %1$s · %2$s frei auf diesem Telefon</string>
     <string name="og_not_enough_space">Benötigt %1$s, aber nur %2$s sind frei</string>
-    <string name="og_checking_languages">Sprachen auf Steam werden geprüft…</string>
+    <string name="og_checking_languages">Verfügbare Sprachen werden geprüft…</string>
 
     <string name="og_installed">Installiert</string>
     <string name="og_in_library">In deiner Steam-Bibliothek · Nicht auf diesem Gerät</string>
+    <string name="og_in_gog_library">In deiner GOG-Bibliothek · Nicht auf diesem Gerät</string>
+    <string name="og_in_both_libraries">In deiner Steam- und GOG-Bibliothek · Nicht auf diesem Gerät</string>
     <string name="og_free_on_steam">Kostenlos auf Steam · Nicht auf diesem Gerät</string>
-    <string name="og_not_owned">Nicht in deiner Steam-Bibliothek. Importiere stattdessen deine eigene Installation als Ordner oder ZIP.</string>
-    <string name="og_checking_library">Steam-Bibliothek wird geprüft…</string>
-    <string name="og_library_failed">Die Steam-Bibliothek konnte nicht geprüft werden. Prüfe die Verbindung und versuche es erneut.</string>
-    <string name="og_not_on_device">Nicht auf diesem Gerät. Importiere deine Installation als Ordner oder ZIP oder melde dich an, um das Spiel von Steam herunterzuladen.</string>
+    <string name="og_not_owned">Nicht in deiner Bibliothek. Importiere stattdessen deine eigene Installation als Ordner oder ZIP.</string>
+    <string name="og_checking_library">Bibliothek wird geprüft…</string>
+    <string name="og_library_failed">Die Bibliothek konnte nicht geprüft werden. Prüfe die Verbindung und versuche es erneut.</string>
+    <string name="og_not_on_device">Nicht auf diesem Gerät. Importiere deine Installation als Ordner oder ZIP oder melde dich an, um das Spiel von Steam oder GOG herunterzuladen.</string>
     <string name="og_not_on_device_no_steam">Nicht auf diesem Gerät. Importiere deine Installation als Ordner oder ZIP.</string>
     <string name="og_queued">Wartet auf den anderen Download</string>
     <string name="og_paused">Download pausiert</string>
@@ -149,7 +161,7 @@
     <string name="og_update_failed">Das Update konnte nicht heruntergeladen werden: %1$s</string>
 
     <string name="og_err_sign_in_first">Melde dich zuerst bei Steam an.</string>
-    <string name="og_err_unrecognized">Steam hat Dateien gesendet, die der Launcher nicht als %1$s erkennt.</string>
+    <string name="og_err_unrecognized">Die heruntergeladenen Dateien werden nicht als %1$s erkannt.</string>
     <string name="og_err_move_game">Das Spiel konnte nicht an seinen Platz verschoben werden.</string>
     <string name="og_err_memory">Nicht genug Arbeitsspeicher für den Download. Versuche es erneut.</string>
     <string name="og_err_download">Der Download ist fehlgeschlagen: %1$s</string>
