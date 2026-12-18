@@ -9,11 +9,11 @@ The normal APK contains no game files.
 The default build is **Gothic Launcher** (`org.opengothic.launcher`): one app for Gothic, Gothic II: Gold Edition and The Chronicles of Myrtana: Archolos side by side.
 
 1. Download `GothicLauncher-arm64.apk` from the [latest release](https://github.com/Solessfir/GothicLauncher/releases/latest), install it and open it.
-2. Sign in with Steam: your password, then approve the sign-in in the Steam app (or type the Steam Guard code). A QR code for the Steam app on another device works too.
-3. Pick a game on the left and tap **Download**. Gothic and Gothic II need to be in your Steam library; Archolos is free and is added to it when you download.
+2. Sign in with Steam: your password, then approve the sign-in in the Steam app (or type the Steam Guard code). A QR code for the Steam app on another device works too. You can sign in with GOG as well, or instead.
+3. Pick a game on the left and tap **Download**. Gothic and Gothic II need to be in your Steam or GOG library; Archolos is free on Steam and is added to that library when you download.
 
 Downloads continue in the background with a notification and can be paused. Only the files the engine reads are kept: `Data`, `_work` and the game's own ini files, never executables or Windows plugins.
-Without a Steam account, **Import game files** takes the game folder as it is on Windows, either copied to the phone or as a ZIP, GOG's offline installer, or a `game-data.zip` from the setup scripts (see below); the launcher keeps only what the engine reads and detects which game it holds.
+Without an account, **Import game files** takes the game folder as it is on Windows, either copied to the phone or as a ZIP, GOG's offline installer, or a `game-data.zip` from the setup scripts (see below); the launcher keeps only what the engine reads and detects which game it holds.
 The library art comes from Steam's image servers and is kept for offline use. Steam needs Android 8; ZIP import works on Android 7.
 
 The launcher supports English, German, Polish, Russian and Spanish. It follows German, Polish and Russian game installations; otherwise it uses the phone's language.

@@ -35,8 +35,8 @@ On top of upstream OpenGothic:
 ## Android features
 
 - **One app for three games:** Gothic, Gothic II: Gold Edition and Archolos side by side, each with its own saves and settings.
-- **Steam downloads:** sign in with Steam and download the games you own. Archolos is free and is added to your library.
-- **Import without Steam:** a game folder, a ZIP or GOG's offline installer.
+- **Steam and GOG downloads:** sign in with Steam or GOG and download the games you own. Archolos is free on Steam and is added to your library there.
+- **Import your own copy:** a game folder, a ZIP or GOG's offline installer.
 - **Touch controls:** an invisible movement stick, gestures for potions, sneaking, first person, quicksave and quickload, target lock by dragging Attack, and a HUD editor.
 - **Gamepads:** full controller support with rebinding and equipment, character and system wheels.
 - **Launcher:** self-updates, save backup and restore, bug reports from the app, and English, German, Polish, Russian and Spanish.
@@ -48,7 +48,7 @@ Requires an ARM64 phone with Vulkan 1.1.
 ### Android
 
 1. Install `GothicLauncher-arm64.apk` from the [latest release](https://github.com/Solessfir/GothicLauncher/releases/latest).
-2. Sign in with Steam and download a game, or import your own copy under **Import game files**.
+2. Sign in with Steam or GOG and download a game, or import your own copy under **Import game files**.
 
 See the [Android guide](android/README.md) for importing game files, [touch controls](android/TOUCH.md), [gamepad controls](android/CONTROLLER.md), [settings](android/CONFIGURATION.md) and save transfer.
 Use clean game files without Union or Windows DLL plugins, which are unsupported and can break the game.

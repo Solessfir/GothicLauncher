@@ -1,3 +1,11 @@
+0.8.6
+- Sign in with GOG and download your games straight to the phone
+- Draw distance and Object distance sliders in Video settings, from 20% to 300%
+- Signing in to Steam no longer fails when you switch to the Steam app to approve it
+- Fixed objects still vanishing for single frames on Snapdragon 8 Gen 2 (Adreno 740)
+- Fixed the hero sometimes falling through the ground after a failed climb
+- Gothic: equipped weapons, amulets and rings can be looted from defeated characters
+
 0.8.5
 - Install games straight from GOG offline installers: Import game files › Game folder or GOG installer
 - Fixed missing in-game music in Gothic and Gothic II
