@@ -2141,7 +2141,7 @@ void MainWindow::render(){
       }
 #endif
 
-    if(T_UNLIKELY(Gothic::inst().isBenchmarkModeCi())) {
+    if(Gothic::inst().isBenchmarkModeCi()) [[unlikely]] {
       const auto st = Gothic::inst().checkLoading();
       if(st==Gothic::LoadState::Loading) {
         // skip loading frames in benchmark-ci mode, for sake of easier tooling

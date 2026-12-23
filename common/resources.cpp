@@ -538,7 +538,7 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
     metadataBytes += data->world.way_net->points.size()*512 + bytes(data->world.way_net->edges);
   const auto visualBytes = bytes(mesh.vertices) + bytes(mesh.verticesA) + bytes(mesh.indices) + bytes(mesh.indices8) +
                            bytes(mesh.subMeshes) + bytes(mesh.meshletBounds) + bytes(mesh.verticesId) +
-                           bytes(mesh.bvhNodes) + bytes(mesh.bvh8Nodes);
+                           bytes(mesh.bvhData) + bytes(mesh.bvhCLASRoot);
   data->cacheBytes = metadataBytes + visualBytes + DynamicWorld::landscapeBytes(*data->landscape);
   if(data->cacheBytes<=budget)
     cache = data;

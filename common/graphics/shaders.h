@@ -113,6 +113,7 @@ class Shaders {
 
     // RT/RQ
     Tempest::RenderPipeline  rtDbg;
+    Tempest::RenderPipeline  swrtDbg;
     Tempest::RenderPipeline  rtPathtrace;
     Tempest::RenderPipeline  hashDbg;
 
@@ -126,9 +127,10 @@ class Shaders {
     Tempest::RenderPipeline  probeAmbient;
 
     struct {
-      Tempest::ComputePipeline init, request, alloc, freeList, newProbes, clearHash, hash;
-      Tempest::ComputePipeline raycast, resolve;
-      Tempest::ComputePipeline lightingTask, lighting;
+      Tempest::ComputePipeline init, requestPoints, allocPoints, interpolate;
+      Tempest::ComputePipeline request, alloc, freeList, newProbes, clearHash, hash;
+      Tempest::ComputePipeline raycast;
+      Tempest::ComputePipeline lightingTask, lighting, lightingHq;
 
       Tempest::RenderPipeline  probeDbg, finalGather;
       } microrendering;

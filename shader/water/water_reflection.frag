@@ -61,9 +61,9 @@ vec3 traceReflection(vec3 start, vec3 dir, vec3 sky) {
     return underWater ? waterHaze() : sky;
 
   const float   rayT  = rayQueryGetIntersectionTEXT(rayQuery, true);
-  const HitDesc hit   = pullCommitedHitDesc(rayQuery);
+  const HitDesc hit   = pullCommittedHitDesc(rayQuery);
   const uint    id    = hit.instanceId;
-  const uvec3   index = pullTrinagleIds(id, hit.primitiveId);
+  const uvec3   index = pullTriangleIds(id, hit.primitiveId);
   const vec3    b     = hit.baryCoord;
 
   const vec2 uv = b.x*pullTexcoord(id,index.x) + b.y*pullTexcoord(id,index.y) + b.z*pullTexcoord(id,index.z);

@@ -21,6 +21,8 @@ class DrawBuckets {
       Material          mat;
       const Tempest::Texture2d* sourceTexture = nullptr;
       uint32_t          meshletBase = 0;
+
+      uint32_t          flags() const;
       };
 
     class Id {

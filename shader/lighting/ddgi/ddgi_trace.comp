@@ -115,7 +115,7 @@ void main() {
 
   const float rayT  = rayQueryGetIntersectionTEXT(rayQuery, true);
   const bool  front = rayQueryGetIntersectionFrontFaceEXT(rayQuery, true);
-  const HitDesc hit = pullCommitedHitDesc(rayQuery);
+  const HitDesc hit = pullCommittedHitDesc(rayQuery);
   if(!front && hit.opaque) {
     // inside of a wall: no light, a negative distance marks it for probe classification
     imageStore(rays, ddgiRayCoord(slot, ray), vec4(0, 0, 0, -rayT*0.2/spacing));
@@ -123,7 +123,7 @@ void main() {
     }
 
   const uint  id    = hit.instanceId;
-  const uvec3 index = pullTrinagleIds(id, hit.primitiveId);
+  const uvec3 index = pullTriangleIds(id, hit.primitiveId);
   const vec3  b     = hit.baryCoord;
   const vec2  uv    = b.x*pullTexcoord(id,index.x) + b.y*pullTexcoord(id,index.y) + b.z*pullTexcoord(id,index.z);
   vec3        nr    = b.x*pullNormal(id,index.x)   + b.y*pullNormal(id,index.y)   + b.z*pullNormal(id,index.z);
