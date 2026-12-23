@@ -1,3 +1,12 @@
+0.8.7
+- Fixed a crash at startup on some phones with Adreno 650 graphics
+- Fixed Archolos downloads and repairs: they stay on version 1.2.11, since 2.0 is not supported yet and does not load older saves
+- Double-tap the left half of the screen to use, take or talk when no weapon is drawn
+- Look back while running: swipe down with two fingers on the right and hold, or turn on the new Look back button in Edit HUD
+- Uses less memory, most of all in Archolos
+- Importing a damaged file now says so instead of showing a technical error
+- More accurate shading right in front of the camera
+
 0.8.6
 - Sign in with GOG and download your games straight to the phone
 - Draw distance and Object distance sliders in Video settings, from 20% to 300%
