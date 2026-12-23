@@ -421,17 +421,11 @@ void TouchInput::mouseUpEvent(Tempest::MouseEvent& e) {
     setDirection(Command::Left,false);
     setDirection(Command::Right,false);
     if(menuTap && onTap) onTap(e.pos());
-    // Tapping through a dialogue must not start it again when it closes
-    if(uiActive || canLock || touch.pressedAt<uiClosedAt+UiTapGuardMs || std::hypot(float(travel.x),float(travel.y))>=tapSlop() || touch.moved) {
-      doubleTap.reset();
-      }
-    else if(doubleTap.tap(float(e.x),float(e.y),touch.pressedAt,Application::tickCount(),3.f*tapSlop())) {
-      command(Command::Accept,true);
-      command(Command::Accept,false);
-      }
+    tapToUse(touch,e.pos());
     }
   else if(touch.role==Role::Look) {
     lookPointer = -1;
+    tapToUse(touch,e.pos());
     }
   else {
     if(touch.command==Command::Block)
@@ -448,6 +442,23 @@ void TouchInput::mouseUpEvent(Tempest::MouseEvent& e) {
       command(touch.command,false);
     }
   update();
+  }
+
+void TouchInput::tapToUse(const Touch& touch, Point pos) {
+  const auto side = touch.role==Role::Look ? TapSide::Right : TapSide::Left;
+  if(doubleTapSide!=side && doubleTapSide!=TapSide::Both)
+    return;
+  const auto travel = pos-touch.anchor;
+  // Tapping through a dialogue must not start it again when it closes
+  if(uiActive || canLock || touch.pressedAt<uiClosedAt+UiTapGuardMs || touch.moved ||
+     std::hypot(float(travel.x),float(travel.y))>=tapSlop()) {
+    doubleTap.reset();
+    return;
+    }
+  if(!doubleTap.tap(float(pos.x),float(pos.y),touch.pressedAt,Application::tickCount(),3.f*tapSlop()))
+    return;
+  command(Command::Accept,true);
+  command(Command::Accept,false);
   }
 
 void TouchInput::setTouchEnabled(bool enabled) {

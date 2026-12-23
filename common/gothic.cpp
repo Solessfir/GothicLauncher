@@ -253,6 +253,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("GAME", "centerPlayerBars",    1);
   defaults->set("GAME", "touchLabels",         1);
   defaults->set("GAME", "touchOpacity",        1.f);
+  defaults->set("GAME", "doubleTapUse",        0);
   defaults->set("GAME", "mouseSensitivity",   0.53f);
   defaults->set("ENGINE", "shadowMapResolution", 1024);
   defaults->set("ENGINE", "renderScale", 75);

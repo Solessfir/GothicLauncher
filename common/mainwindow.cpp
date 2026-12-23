@@ -1001,6 +1001,7 @@ void MainWindow::onSettings() {
   mobileUi.setDebugOverlay(Gothic::settingsGetI("DEBUG", "touchControls")!=0);
   mobileUi.setButtonStyle(Gothic::settingsGetI("GAME", "touchLabels")!=0,
                           std::clamp(Gothic::settingsGetF("GAME", "touchOpacity"),0.f,1.f));
+  mobileUi.setDoubleTapSide(TouchInput::TapSide(std::clamp(Gothic::settingsGetI("GAME", "doubleTapUse"),0,3)));
   if(!mobileUi.isLayoutEditing())
     mobileUi.setLayout(Gothic::settingsGetS("GAME", "touchLayout"));
 #if defined(__ANDROID__)

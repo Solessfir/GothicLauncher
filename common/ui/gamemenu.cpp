@@ -557,6 +557,8 @@ void GameMenu::initExtraOptions() {
      "Names and hints next to the touch buttons."},
     {"ANDROID_TOUCH_OPACITY", "Touch opacity", "touchOpacity", "",
      "How visible the touch buttons are. At zero they are hidden but still work."},
+    {"ANDROID_DOUBLE_TAP", "Double-tap to use", "doubleTapUse", "Off|Left side|Right side|Both sides",
+     "Where a double-tap uses, takes or talks. Works with no weapon drawn."},
 #endif
     };
   // Gothic 2 has this choice in its own menu

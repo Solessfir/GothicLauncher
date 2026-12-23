@@ -47,6 +47,9 @@ class TouchInput : public Tempest::Widget {
       StrafeRight,
       };
 
+    // Halves of the screen where a double-tap works as Use, stored as [GAME] doubleTapUse
+    enum class TapSide : uint8_t { Off, Left, Right, Both };
+
     using CommandHandler = std::function<void(Command,bool)>;
     enum class WheelPhase : uint8_t { Begin, Move, Apply, Cancel };
     using WheelHandler = std::function<bool(Command,WheelPhase,Tempest::Point)>;
@@ -76,6 +79,7 @@ class TouchInput : public Tempest::Widget {
     void            setDebugOverlay(bool enabled);
     // Opacity 0 draws nothing; the buttons still work
     void            setButtonStyle(bool labels, float opacity);
+    void            setDoubleTapSide(TapSide side) { doubleTapSide = side; }
     void            setMenuOpen(bool open);
     void            setDocumentOpen(bool open);
     void            setButtonsHidden(bool hidden);
@@ -134,6 +138,7 @@ class TouchInput : public Tempest::Widget {
 
     void updateMovement(const Tempest::Point& pos);
     void setDirection(Command command, bool pressed);
+    void tapToUse(const Touch& touch, Tempest::Point pos);
     void reset();
     void startWheel(int pointer);
     void moveWheel(Touch& touch, Tempest::Point pos);
@@ -214,6 +219,7 @@ class TouchInput : public Tempest::Widget {
     MultiFingerTap  multiTap;
     bool            tapCaptured = false;
     DoubleTap       doubleTap;
+    TapSide         doubleTapSide = TapSide::Off;
     bool            saveDeleteEnabled = false;
     bool            menuKeyboardEnabled = false;
     bool            touchEnabled = true;
