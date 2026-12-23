@@ -1468,6 +1468,15 @@ void Gothic::doc_setmargins(int handle, int page, int left, int top, int right, 
     pg.margins = Tempest::Margin(left,right,top,bottom);
     pg.flg     = DocumentMenu::Flags(pg.flg | DocumentMenu::F_Margin);
     } else {
+    // Margins affect only the text printed after them: many Gothic letters set different ones after the last line
+    if(doc->margins!=Tempest::Margin()) {
+      for(auto& pg:doc->pages) {
+        if(pg.text.empty() || (pg.flg&DocumentMenu::F_Margin)!=0)
+          continue;
+        pg.margins = doc->margins;
+        pg.flg     = DocumentMenu::Flags(pg.flg | DocumentMenu::F_Margin);
+        }
+      }
     doc->margins = Tempest::Margin(left,right,top,bottom);
     }
   }
