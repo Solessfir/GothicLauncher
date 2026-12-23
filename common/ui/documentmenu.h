@@ -62,6 +62,7 @@ class DocumentMenu : public Tempest::Widget {
       bool                 isOpaque(int x, int y) const;
       };
 
+    Tempest::Margin           pageMargins(const Page& page) const;
     void                      computeLayout(float& scale, float& k, int& x, int& y) const;
 
     DocumentMenu::Show        document;

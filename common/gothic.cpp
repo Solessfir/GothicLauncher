@@ -1493,6 +1493,9 @@ void Gothic::doc_setfont(int handle, int page, std::string_view font) {
     pg.font = font;
     pg.flg  = DocumentMenu::Flags(pg.flg | DocumentMenu::F_Font);
     } else {
+    // Replaces the fonts of single pages too: Archolos sets one for a heading, then this one for the text below
+    for(auto& pg:doc->pages)
+      pg.flg = DocumentMenu::Flags(pg.flg & ~DocumentMenu::F_Font);
     doc->font = font;
     }
   }

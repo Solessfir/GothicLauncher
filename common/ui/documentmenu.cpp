@@ -73,18 +73,24 @@ void DocumentMenu::keyDownEvent(KeyEvent &e) {
 void DocumentMenu::keyUpEvent(KeyEvent&) {
   }
 
+Margin DocumentMenu::pageMargins(const Page& page) const {
+  return (page.flg&F_Margin) ? page.margins : document.margins;
+  }
+
 void DocumentMenu::computeLayout(float& scale, float& k, int& x, int& y) const {
   scale = Gothic::interfaceScale(this);
   float mw = 0, mh = 0;
+  int   mgr = 0;
   for(auto& i:document.pages) {
     auto back = Resources::loadTexture((i.flg&F_Backgr) ? i.img : document.img);
     if(!back)
       continue;
     mw += float(back->w())*scale;
     mh = std::max(mh,float(back->h())*scale);
+    mgr = std::max(mgr,pageMargins(i).xMargin());
     }
 
-  k = std::min(1.f,float(800.f+float(document.margins.xMargin()))*scale/std::max(mw,1.f));
+  k = std::min(1.f,float(800.f+float(mgr))*scale/std::max(mw,1.f));
   x = SafeArea::center(w(),int(k*mw),margins().left,margins().right);
   y = SafeArea::center(h(),int(mh),margins().top,margins().bottom);
   }
@@ -132,7 +138,7 @@ void DocumentMenu::paintEvent(PaintEvent &e) {
     if(!back)
       continue;
 
-    auto mgr = (i.flg&F_Margin) ? i.margins : document.margins;
+    auto mgr = pageMargins(i);
     mgr.left   = int(float(mgr.left)  *scale);
     mgr.right  = int(float(mgr.right) *scale);
     mgr.top    = int(float(mgr.top)   *scale);
@@ -155,9 +161,8 @@ void DocumentMenu::paintEvent(PaintEvent &e) {
         break;
       auto&     fnt    = Resources::font(block.font, Resources::FontType::Normal, scale);
       const int blockH = fnt.textSize(textW,block.text).h;
-      // Some letters are a few pixels taller than the page, the last line may reach into the bottom margin
-      const int drawH  = textH + fnt.pixelSize()/2;
-      fnt.drawText(p,x+mgr.left,textY+fnt.pixelSize(),textW,drawH,block.text,Tempest::AlignLeft);
+      // Some letters are taller than the page, their last lines go into the bottom margin
+      fnt.drawText(p,x+mgr.left,textY+fnt.pixelSize(),textW,textH+mgr.bottom,block.text,Tempest::AlignLeft);
       textY += blockH;
       textH -= blockH;
       }
