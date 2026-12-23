@@ -28,8 +28,8 @@
     <string name="og_updates_body">Gothic Launcher can update itself when a new version is out. Android asks once to allow it to install apps.</string>
     <string name="og_allow">Allow</string>
     <string name="og_update_allow">Allow Gothic Launcher to install updates, then tap Update again.</string>
-    <string name="og_backup">Back up saves and settings</string>
-    <string name="og_restore">Restore saves and settings</string>
+    <string name="og_backup">Back up saves</string>
+    <string name="og_restore">Restore saves</string>
     <string name="og_nothing_to_back_up">Nothing to back up yet. Saves and settings appear once you play.</string>
     <string name="og_backup_done">Backed up %1$d files</string>
     <string name="og_restore_button">Restore</string>
@@ -227,6 +227,7 @@
     <string name="og_touch_diag_use_sub1">Drag armed: Lock target</string>
     <string name="og_touch_diag_use_sub2">Hold unarmed: Pick up</string>
     <string name="og_touch_diag_block_sub">Block (shown in combat)</string>
+    <string name="og_touch_diag_double_tap">Double-tap left · Use</string>
     <string name="og_touch_diag_g1">2-finger ← / → · Potions</string>
     <string name="og_touch_diag_g2">2-finger left ↓ / ↑ · Sneak</string>
     <string name="og_touch_diag_g3">2-finger right ↑ · 1st person</string>
@@ -249,10 +250,7 @@
     <string name="og_edition">Game version</string>
     <string name="og_edition_notr">Night of the Raven</string>
     <string name="og_edition_classic">Gothic II without the addon</string>
-    <string name="og_voice_in_use">in use</string>
-    <string name="og_voice_downloaded">downloaded</string>
     <string name="og_voice_not_downloaded">not downloaded</string>
-    <string name="og_voice_use">Use</string>
     <string name="og_voice_remove">Remove</string>
     <string name="og_voice_download_body">Steam checks %1$s and adds this voice-over, about 4.5 GB. The game cannot be played until the download finishes.</string>
 
@@ -272,7 +270,7 @@
     <string name="og_pad_diag_slot_wheels">Category wheels</string>
     <string name="og_pad_connected">Connected: %1$s</string>
     <string name="og_pad_swap_sticks">Swap sticks: move with the right stick</string>
-    <string name="og_pad_hint">A: change X: clear Y: default LB / RB: tabs B: close. Long-press a row to clear it by touch. Changes apply to every game the next time one starts.</string>
+    <string name="og_pad_hint">A: change · X: clear · Y: default · LB / RB: tabs · B: close. Long-press a row to clear it by touch. Changes apply to every game the next time one starts.</string>
     <string name="og_pad_press">Press a button or a combination, or hold one button for a long press</string>
     <string name="og_pad_unbound">None</string>
     <string name="og_pad_hold">Hold %1$s</string>

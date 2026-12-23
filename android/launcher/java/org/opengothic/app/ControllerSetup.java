@@ -14,13 +14,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.widget.PopupMenu;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.res.ResourcesCompat;
 
 import org.opengothic.launcher.R;
 
@@ -268,7 +269,7 @@ final class ControllerSetup {
         LinearLayout heading = new LinearLayout(ctx);
         heading.setOrientation(LinearLayout.VERTICAL);
         TextView title = text(activity.getString(R.string.og_controls), 20, R.color.og_text);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTypeface(font(true));
         heading.addView(title);
         String name = controllerName();
         deviceView = text(name == null ? activity.getString(R.string.og_pad_none) : activity.getString(R.string.og_pad_connected, name), 12, R.color.og_muted);
@@ -353,6 +354,7 @@ final class ControllerSetup {
         } else {
             Switch swap = new Switch(ctx);
             swap.setText(R.string.og_pad_swap_sticks);
+            swap.setTypeface(font(false));
             swap.setTextColor(ContextCompat.getColor(activity, R.color.og_text));
             swap.setChecked("RightStick".equals(value("Axes", "MovementStick")));
             swap.setOnCheckedChangeListener((v, on) -> {
@@ -442,10 +444,11 @@ final class ControllerSetup {
         };
         for (int[] section : sections) {
             TextView heading = text(activity.getString(section[0]), 15, R.color.og_text);
-            heading.setTypeface(Typeface.DEFAULT_BOLD);
+            heading.setTypeface(font(true));
             heading.setPadding(0, Math.round(14 * dp), 0, Math.round(4 * dp));
             TextView body = new TextView(ctx);
             body.setText(section[1]);
+            body.setTypeface(font(false));
             body.setTextSize(13.5f);
             body.setTextColor(ContextCompat.getColor(activity, R.color.og_soft));
             body.setLineSpacing(0, 1.18f);
@@ -471,7 +474,7 @@ final class ControllerSetup {
 
     private TextView segButton(String label, View.OnClickListener click) {
         TextView v = text(label, 13, R.color.og_muted);
-        v.setTypeface(Typeface.DEFAULT_BOLD);
+        v.setTypeface(font(true));
         v.setPadding(Math.round(14 * dp), Math.round(7 * dp), Math.round(14 * dp), Math.round(7 * dp));
         v.setFocusable(true);
         v.setOnClickListener(click);
@@ -559,7 +562,7 @@ final class ControllerSetup {
         for (int i = 0; i < tabViews.length; ++i) {
             boolean on = i == tab;
             tabViews[i].setTextColor(ContextCompat.getColor(activity, on ? R.color.og_text : R.color.og_muted));
-            tabViews[i].setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            tabViews[i].setTypeface(font(on));
             android.graphics.drawable.GradientDrawable fill = new android.graphics.drawable.GradientDrawable();
             fill.setCornerRadius(6 * dp);
             fill.setColor(on ? ContextCompat.getColor(activity, R.color.og_border_soft) : android.graphics.Color.TRANSPARENT);
@@ -1132,9 +1135,14 @@ final class ControllerSetup {
         }
     }
 
+    private Typeface font(boolean bold) {
+        return Typeface.create(ResourcesCompat.getFont(ctx, R.font.og_plex), bold ? Typeface.BOLD : Typeface.NORMAL);
+    }
+
     private TextView text(String s, int size, int color) {
         TextView t = new TextView(ctx);
         t.setText(s);
+        t.setTypeface(font(false));
         t.setTextSize(size);
         t.setTextColor(ContextCompat.getColor(activity, color));
         return t;
@@ -1142,7 +1150,7 @@ final class ControllerSetup {
 
     private TextView button(String s, View.OnClickListener click) {
         TextView b = text(s, 15, R.color.og_text);
-        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTypeface(font(true));
         b.setPadding(Math.round(16 * dp), Math.round(12 * dp), Math.round(16 * dp), Math.round(12 * dp));
         b.setFocusable(true);
         b.setBackgroundResource(R.drawable.og_row);

@@ -130,6 +130,7 @@ public final class LauncherActivity extends AppCompatActivity {
     private Button update;
     private Bitmap heroImage;
 
+    private static final int FADE = 160;
     private View sheetDim;
     private TextView sheetTitle;
     private TextView sheetSize;
@@ -403,6 +404,12 @@ public final class LauncherActivity extends AppCompatActivity {
         showGame();
     }
 
+    private static void fadeIn(View view) {
+        view.setAlpha(0.f);
+        view.setVisibility(View.VISIBLE);
+        view.animate().alpha(1.f).setDuration(FADE);
+    }
+
     /** Art of the selected game; the title stands in until the logo arrives. */
     private void showGame() {
         final Library.Game game = game();
@@ -413,21 +420,25 @@ public final class LauncherActivity extends AppCompatActivity {
         logo.setContentDescription(game.title);
         title.setText(game.title);
         title.setVisibility(View.VISIBLE);
+        // Only a logo that takes long, or never comes, lets the title show
+        title.setAlpha(0.f);
+        title.animate().alpha(1.f).setStartDelay(300).setDuration(FADE);
         Art.load(this, game.appId, Art.HERO, bitmap -> {
             if (game != game()) return;
             heroImage = bitmap;
             hero.setImageBitmap(bitmap);
             alignHero();
+            fadeIn(hero);
         });
         Art.load(this, game.appId, Art.LOGO, bitmap -> {
             if (game != game()) return;
             logo.setImageBitmap(bitmap);
-            logo.setVisibility(View.VISIBLE);
+            fadeIn(logo);
             title.setVisibility(View.GONE);
         });
         for (int i = 0; i < covers.length; ++i) {
             covers[i].setBackground(i == selected ? ContextCompat.getDrawable(this, R.drawable.og_cover_ring) : null);
-            covers[i].setAlpha(i == selected ? 1.f : 0.5f);
+            covers[i].animate().alpha(i == selected ? 1.f : 0.5f).setDuration(FADE);
             covers[i].setSelected(i == selected);
         }
         render();
@@ -970,12 +981,12 @@ public final class LauncherActivity extends AppCompatActivity {
         setText(sheetTitle, getString(R.string.og_download_title, game().name));
         languages.removeAllViews();
         fillLanguages();
-        sheetDim.setVisibility(View.VISIBLE);
+        fadeIn(sheetDim);
         closeSheet.setEnabled(true);
     }
 
     private void closeSheet() {
-        sheetDim.setVisibility(View.GONE);
+        sheetDim.animate().alpha(0.f).setDuration(FADE).withEndAction(() -> sheetDim.setVisibility(View.GONE));
         closeSheet.setEnabled(false);
     }
 
@@ -1161,9 +1172,11 @@ public final class LauncherActivity extends AppCompatActivity {
             addMenuRow(group, popup, R.drawable.og_ic_delete, R.string.og_uninstall, R.color.og_error, R.color.og_error, this::confirmUninstall);
         }
 
-        // One column when it fits the screen's height, else the groups split into two columns so every item stays visible
+        // One column when it fits above the button, else the groups split into two columns so every item stays visible
         final View window = getWindow().getDecorView();
         final int gap = Math.round(8 * dp);
+        final int[] at = new int[2];
+        anchor.getLocationInWindow(at);
         int total = 0;
         int[] heights = new int[groups.size()];
         for (int i = 0; i < groups.size(); ++i) {
@@ -1177,7 +1190,7 @@ public final class LauncherActivity extends AppCompatActivity {
         list.setOrientation(LinearLayout.VERTICAL);
         menuColumn(list, groups);
         list.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-        if (list.getMeasuredHeight() > window.getHeight() - 2 * gap) {
+        if (list.getMeasuredHeight() > at[1] - 2 * gap) {
             list.removeAllViews();
             // The split that keeps the taller column shortest
             int split = 1, best = Integer.MAX_VALUE, upper = 0;
@@ -1210,20 +1223,16 @@ public final class LauncherActivity extends AppCompatActivity {
         popup.setFocusable(true);
         popup.setOutsideTouchable(true);
         popup.setElevation(8 * dp);
+        // The system's own transitions would play instead of the animation the other menus have
+        popup.setEnterTransition(null);
+        popup.setExitTransition(null);
+        popup.setAnimationStyle(R.style.Launcher_PopupAnimation);
         popup.setWidth(LinearLayout.LayoutParams.WRAP_CONTENT);
         popup.setHeight(LinearLayout.LayoutParams.WRAP_CONTENT);
         list.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
 
-        // Beside the button, bottoms lined up, so it stays visible; above it when there is no room on the side (portrait)
-        int[] at = new int[2];
-        anchor.getLocationInWindow(at);
-        int x = at[0] + anchor.getWidth() + gap;
-        int y = at[1] + anchor.getHeight() - list.getMeasuredHeight();
-        if (x + list.getMeasuredWidth() > window.getWidth()) {
-            x = at[0];
-            y = at[1] - list.getMeasuredHeight() - gap;
-        }
-        x = Math.max(gap, Math.min(x, window.getWidth() - list.getMeasuredWidth() - gap));
+        int x = Math.max(gap, Math.min(at[0], window.getWidth() - list.getMeasuredWidth() - gap));
+        int y = at[1] - list.getMeasuredHeight() - gap;
         popup.showAtLocation(anchor, android.view.Gravity.TOP | android.view.Gravity.START, x, Math.max(y, gap));
     }
 
@@ -1734,16 +1743,27 @@ public final class LauncherActivity extends AppCompatActivity {
         final Map<String, Boolean> have = GameFiles.voices(dir);
         final String[] languages = voiceChoices().toArray(new String[0]);
         String[] rows = new String[languages.length];
+        final List<String> downloaded = new ArrayList<>();
+        int playing = -1;
         for (int i = 0; i < languages.length; i++) {
             Boolean on = have.get(GameFiles.voiceCode(languages[i]));
-            int state = on == null ? R.string.og_voice_not_downloaded : on ? R.string.og_voice_in_use : R.string.og_voice_downloaded;
-            rows[i] = Library.languageName(languages[i]) + " · " + getString(state);
+            rows[i] = Library.languageName(languages[i]);
+            if (on == null) rows[i] += " · " + getString(R.string.og_voice_not_downloaded);
+            else downloaded.add(languages[i]);
+            if (Boolean.TRUE.equals(on)) playing = i;
         }
-        new FocusDialog(this)
+        final int current = playing;
+        AlertDialog.Builder dialog = new FocusDialog(this)
                 .setTitle(R.string.og_voices)
-                .setItems(rows, (d, which) -> voiceActions(game, dir, languages[which], have.get(GameFiles.voiceCode(languages[which]))))
-                .setNegativeButton(R.string.og_cancel, null)
-                .show();
+                .setSingleChoiceItems(rows, current, (d, which) -> {
+                    d.dismiss();
+                    if (which == current) return;
+                    if (downloaded.contains(languages[which])) useVoice(game, dir, languages[which]);
+                    else downloadVoice(game, languages[which]);
+                })
+                .setNegativeButton(R.string.og_cancel, null);
+        if (!downloaded.isEmpty()) dialog.setNeutralButton(R.string.og_voice_remove, (d, which) -> removeVoice(game, dir, downloaded));
+        dialog.show();
     }
 
     /**
@@ -1764,54 +1784,64 @@ public final class LauncherActivity extends AppCompatActivity {
         return ret;
     }
 
-    private void voiceActions(final Library.Game game, final File dir, final String language, Boolean on) {
-        final String code = GameFiles.voiceCode(language);
-        AlertDialog.Builder dialog = new FocusDialog(this)
+    private void useVoice(Library.Game game, File dir, String language) {
+        new Thread(() -> {
+            try {
+                GameFiles.selectVoice(dir, GameFiles.voiceCode(language));
+                prefs.edit().putString("voices_" + game.appId, language).apply();
+            } catch (IOException e) {
+                handler.post(() -> message(e.getMessage()));
+            }
+        }, "voices").start();
+    }
+
+    private void downloadVoice(Library.Game game, String language) {
+        // Like a repair: Steam checks the game and adds only the voices, and the game is unavailable until then
+        new FocusDialog(this)
                 .setTitle(Library.languageName(language))
-                .setNegativeButton(R.string.og_cancel, null);
-        if (on == null) {
-            // Like a repair: Steam checks the game and adds only the voices, and the game is unavailable until then
-            dialog.setMessage(getString(R.string.og_voice_download_body, game.title))
-                    .setPositiveButton(R.string.og_download, (d, which) -> {
-                        if (!steamAvailable() || store.account() == null) {
-                            signIn();
-                            return;
-                        }
-                        prefs.edit().putString("voices_" + game.appId, language).apply();
-                        repair(game);
-                    });
-        } else {
-            if (!on) dialog.setPositiveButton(R.string.og_voice_use, (d, which) -> new Thread(() -> {
-                try {
-                    GameFiles.selectVoice(dir, code);
-                    prefs.edit().putString("voices_" + game.appId, language).apply();
-                } catch (IOException e) {
-                    handler.post(() -> message(e.getMessage()));
-                }
-            }, "voices").start());
-            dialog.setNeutralButton(R.string.og_voice_remove, (d, which) -> new Thread(() -> {
-                try {
-                    GameFiles.removeVoice(dir, code);
-                    // The other voice-over plays instead of none
-                    if (on) for (String other : GameFiles.voices(dir).keySet()) {
-                        GameFiles.selectVoice(dir, other);
-                        break;
+                .setMessage(getString(R.string.og_voice_download_body, game.title))
+                .setPositiveButton(R.string.og_download, (d, which) -> {
+                    if (!steamAvailable() || store.account() == null) {
+                        signIn();
+                        return;
                     }
-                    if (language.equals(prefs.getString("voices_" + game.appId, ""))) prefs.edit().remove("voices_" + game.appId).apply();
-                } catch (IOException e) {
-                    handler.post(() -> message(e.getMessage()));
-                }
-            }, "voices").start());
-        }
-        dialog.show();
+                    prefs.edit().putString("voices_" + game.appId, language).apply();
+                    repair(game);
+                })
+                .setNegativeButton(R.string.og_cancel, null)
+                .show();
+    }
+
+    private void removeVoice(Library.Game game, File dir, List<String> downloaded) {
+        String[] rows = new String[downloaded.size()];
+        for (int i = 0; i < rows.length; i++) rows[i] = Library.languageName(downloaded.get(i));
+        new FocusDialog(this)
+                .setTitle(R.string.og_voice_remove)
+                .setItems(rows, (d, which) -> new Thread(() -> {
+                    String language = downloaded.get(which), code = GameFiles.voiceCode(language);
+                    try {
+                        boolean played = Boolean.TRUE.equals(GameFiles.voices(dir).get(code));
+                        GameFiles.removeVoice(dir, code);
+                        // The other voice-over plays instead of none
+                        if (played) for (String other : GameFiles.voices(dir).keySet()) {
+                            GameFiles.selectVoice(dir, other);
+                            break;
+                        }
+                        if (language.equals(prefs.getString("voices_" + game.appId, ""))) prefs.edit().remove("voices_" + game.appId).apply();
+                    } catch (IOException e) {
+                        handler.post(() -> message(e.getMessage()));
+                    }
+                }, "voices").start())
+                .setNegativeButton(R.string.og_cancel, null)
+                .show();
     }
 
     private void confirmUninstall() {
         final Library.Game game = game();
-        new FocusDialog(this)
+        AlertDialog dialog = new FocusDialog(this)
                 .setTitle(getString(R.string.og_uninstall_title, game.title))
                 .setMessage(R.string.og_uninstall_body)
-                .setPositiveButton(R.string.og_uninstall, (dialog, which) -> new Thread(() -> {
+                .setPositiveButton(R.string.og_uninstall, (d, which) -> new Thread(() -> {
                     File root = Library.root(this);
                     try {
                         if (root != null) GameFiles.delete(new File(root, game.folder));
@@ -1821,10 +1851,11 @@ public final class LauncherActivity extends AppCompatActivity {
                 }, "game-uninstall").start())
                 .setNegativeButton(R.string.og_cancel, null)
                 .show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(ContextCompat.getColor(this, R.color.og_error));
     }
 
     private void showAccount(View anchor) {
-        PopupMenu menu = new PopupMenu(this, anchor);
+        PopupMenu menu = new PopupMenu(this, anchor, android.view.Gravity.END);
         final int ID_STEAM_IN = 1, ID_STEAM_OUT = 2, ID_GOG_IN = 3, ID_GOG_OUT = 4;
         if (steamAvailable()) {
             if (store.account() != null) menu.getMenu().add(0, ID_STEAM_OUT, 0, R.string.og_sign_out_steam);

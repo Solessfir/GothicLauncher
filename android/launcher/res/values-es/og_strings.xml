@@ -27,8 +27,8 @@
     <string name="og_updates_body">Gothic Launcher puede actualizarse cuando haya una nueva versión. Android te pedirá una sola vez permiso para instalar aplicaciones.</string>
     <string name="og_allow">Permitir</string>
     <string name="og_update_allow">Permite que Gothic Launcher instale actualizaciones y vuelve a pulsar Actualizar.</string>
-    <string name="og_backup">Crear copia de partidas y ajustes</string>
-    <string name="og_restore">Restaurar partidas y ajustes</string>
+    <string name="og_backup">Guardar copia de partidas</string>
+    <string name="og_restore">Restaurar partidas</string>
     <string name="og_nothing_to_back_up">Aún no hay nada que guardar en una copia. Las partidas y los ajustes aparecerán cuando juegues.</string>
     <string name="og_backup_done">Se ha creado una copia de %1$d archivos</string>
     <string name="og_restore_button">Restaurar</string>
@@ -225,6 +225,7 @@
     <string name="og_touch_diag_use_sub1">Arrastrar armado: Fijar objetivo</string>
     <string name="og_touch_diag_use_sub2">Mantener sin arma: Recoger</string>
     <string name="og_touch_diag_block_sub">Bloquear (visible en combate)</string>
+    <string name="og_touch_diag_double_tap">Doble toque izq. · Usar</string>
     <string name="og_touch_diag_g1">2 dedos ← / → · Pociones</string>
     <string name="og_touch_diag_g2">2 dedos izq. ↓ / ↑ · Sigilo</string>
     <string name="og_touch_diag_g3">2 dedos der. ↑ · 1.ª persona</string>
@@ -247,10 +248,7 @@
     <string name="og_edition">Versión del juego</string>
     <string name="og_edition_notr">La Noche del Cuervo</string>
     <string name="og_edition_classic">Gothic II sin la expansión</string>
-    <string name="og_voice_in_use">en uso</string>
-    <string name="og_voice_downloaded">descargado</string>
     <string name="og_voice_not_downloaded">sin descargar</string>
-    <string name="og_voice_use">Usar</string>
     <string name="og_voice_remove">Eliminar</string>
     <string name="og_voice_download_body">Steam comprobará %1$s y añadirá este doblaje, unos 4,5 GB. No se podrá jugar hasta que termine la descarga.</string>
 
@@ -270,7 +268,7 @@
     <string name="og_pad_diag_slot_wheels">Ruedas de categoría</string>
     <string name="og_pad_connected">Conectado: %1$s</string>
     <string name="og_pad_swap_sticks">Intercambiar sticks: moverse con el stick derecho</string>
-    <string name="og_pad_hint">A: cambiar X: quitar Y: predeterminado LB / RB: pestañas B: cerrar. Mantén pulsada una fila para quitarla con el dedo. Los cambios se aplican a todos los juegos la próxima vez que se inicien.</string>
+    <string name="og_pad_hint">A: cambiar · X: quitar · Y: predeterminado · LB / RB: pestañas · B: cerrar. Mantén pulsada una fila para quitarla con el dedo. Los cambios se aplican a todos los juegos la próxima vez que se inicien.</string>
     <string name="og_pad_press">Pulsa un botón o una combinación, o mantén un botón para una pulsación larga</string>
     <string name="og_pad_unbound">Ninguno</string>
     <string name="og_pad_hold">Mantener %1$s</string>

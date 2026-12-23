@@ -10,6 +10,7 @@ import android.graphics.Typeface;
 import android.view.View;
 
 import androidx.core.content.ContextCompat;
+import androidx.core.content.res.ResourcesCompat;
 
 import org.opengothic.launcher.R;
 
@@ -25,6 +26,7 @@ final class TouchDiagramView extends View {
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dash = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Typeface font, fontBold;
     private final RectF rect = new RectF();
     private final Path path = new Path();
 
@@ -32,6 +34,8 @@ final class TouchDiagramView extends View {
 
     TouchDiagramView(Context context) {
         super(context);
+        font = ResourcesCompat.getFont(context, R.font.og_plex);
+        fontBold = Typeface.create(font, Typeface.BOLD);
         cGround = ContextCompat.getColor(context, R.color.og_ground);
         cSurface = ContextCompat.getColor(context, R.color.og_surface);
         cSelected = ContextCompat.getColor(context, R.color.og_selected);
@@ -190,18 +194,18 @@ final class TouchDiagramView extends View {
         stroke.setStrokeWidth(1.6f);
         c.drawCircle(704, 188, 18, fill);
         c.drawCircle(704, 188, 18, stroke);
-        drawFitText(c, ctx.getString(R.string.og_touch_diag_draw_short), 704, 192, 32, 9f, cText, true, Paint.Align.CENTER);
+        drawFitText(c, ctx.getString(R.string.og_touch_diag_draw_short), 704, 192, 35, 9f, cText, true, Paint.Align.CENTER);
 
         c.drawCircle(654, 218, 18, fill);
         c.drawCircle(654, 218, 18, stroke);
-        drawFitText(c, ctx.getString(R.string.og_pad_jump), 654, 222, 32, 9f, cText, true, Paint.Align.CENTER);
+        drawFitText(c, ctx.getString(R.string.og_pad_jump), 654, 222, 35, 9f, cText, true, Paint.Align.CENTER);
 
         fill.setColor(cSurface);
         c.drawCircle(628, 278, 18, fill);
         dash.setColor(cMuted);
         dash.setStrokeWidth(1.5f);
         c.drawCircle(628, 278, 18, dash);
-        drawFitText(c, ctx.getString(R.string.og_pad_block), 628, 282, 32, 8.5f, cSoft, true, Paint.Align.CENTER);
+        drawFitText(c, ctx.getString(R.string.og_pad_block), 628, 282, 35, 8.5f, cSoft, true, Paint.Align.CENTER);
 
         // Right external callouts
         stroke.setStrokeWidth(1.4f);
@@ -236,12 +240,13 @@ final class TouchDiagramView extends View {
 
         // Left external callout: multi-finger gestures
         drawFitText(c, ctx.getString(R.string.og_controls_gestures_title), 184, 84, 174, 12.5f, cText, true, Paint.Align.RIGHT);
-        drawFitText(c, ctx.getString(R.string.og_touch_diag_g1), 184, 108, 174, 11f, cSoft, false, Paint.Align.RIGHT);
-        drawFitText(c, ctx.getString(R.string.og_touch_diag_g2), 184, 128, 174, 11f, cSoft, false, Paint.Align.RIGHT);
-        drawFitText(c, ctx.getString(R.string.og_touch_diag_g3), 184, 148, 174, 11f, cSoft, false, Paint.Align.RIGHT);
-        drawFitText(c, ctx.getString(R.string.og_touch_diag_g4), 184, 168, 174, 11f, cSoft, false, Paint.Align.RIGHT);
-        drawFitText(c, ctx.getString(R.string.og_touch_diag_g5), 184, 194, 174, 11f, cMuted, false, Paint.Align.RIGHT);
-        drawFitText(c, ctx.getString(R.string.og_touch_diag_g6), 184, 214, 174, 11f, cMuted, false, Paint.Align.RIGHT);
+        drawFitText(c, ctx.getString(R.string.og_touch_diag_double_tap), 184, 108, 174, 11f, cSoft, false, Paint.Align.RIGHT);
+        drawFitText(c, ctx.getString(R.string.og_touch_diag_g1), 184, 128, 174, 11f, cSoft, false, Paint.Align.RIGHT);
+        drawFitText(c, ctx.getString(R.string.og_touch_diag_g2), 184, 148, 174, 11f, cSoft, false, Paint.Align.RIGHT);
+        drawFitText(c, ctx.getString(R.string.og_touch_diag_g3), 184, 168, 174, 11f, cSoft, false, Paint.Align.RIGHT);
+        drawFitText(c, ctx.getString(R.string.og_touch_diag_g4), 184, 188, 174, 11f, cSoft, false, Paint.Align.RIGHT);
+        drawFitText(c, ctx.getString(R.string.og_touch_diag_g5), 184, 214, 174, 11f, cMuted, false, Paint.Align.RIGHT);
+        drawFitText(c, ctx.getString(R.string.og_touch_diag_g6), 184, 234, 174, 11f, cMuted, false, Paint.Align.RIGHT);
 
         c.restore();
     }
@@ -258,12 +263,12 @@ final class TouchDiagramView extends View {
     private void drawFitText(Canvas c, String s, float x, float y, float maxW, float size, int color, boolean bold, Paint.Align align) {
         if (s == null || s.isEmpty()) return;
         text.setColor(color);
-        text.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        text.setTypeface(bold ? fontBold : font);
         text.setTextAlign(align);
         text.setTextSize(size);
         float measured = text.measureText(s);
         if (measured > maxW && measured > 0f) {
-            float scaled = Math.max(8.5f, size * (maxW / measured));
+            float scaled = Math.max(6.5f, size * (maxW / measured));
             text.setTextSize(scaled);
             if (text.measureText(s) > maxW) {
                 int count = text.breakText(s, true, maxW - text.measureText("…"), null);

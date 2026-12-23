@@ -27,8 +27,8 @@
     <string name="og_updates_body">Gothic Launcher может обновляться сам, когда выходит новая версия. Android один раз попросит разрешить установку приложений.</string>
     <string name="og_allow">Разрешить</string>
     <string name="og_update_allow">Разрешите Gothic Launcher устанавливать обновления, затем снова нажмите «Обновить».</string>
-    <string name="og_backup">Резервная копия сохранений и настроек</string>
-    <string name="og_restore">Восстановить сохранения и настройки</string>
+    <string name="og_backup">Копия сохранений</string>
+    <string name="og_restore">Восстановить сохранения</string>
     <string name="og_nothing_to_back_up">Пока нечего сохранять. Сохранения и настройки появятся, когда вы начнёте играть.</string>
     <string name="og_backup_done">Сохранено файлов: %1$d</string>
     <string name="og_restore_button">Восстановить</string>
@@ -225,6 +225,7 @@
     <string name="og_touch_diag_use_sub1">С оружием сдвинуть: Захват цели</string>
     <string name="og_touch_diag_use_sub2">Без оружия удерж.: Подбор</string>
     <string name="og_touch_diag_block_sub">Блок (появляется в бою)</string>
+    <string name="og_touch_diag_double_tap">2 касания слева · Действие</string>
     <string name="og_touch_diag_g1">2 пальца ← / → · Зелья</string>
     <string name="og_touch_diag_g2">2 пальца слева ↓ / ↑ · Красться</string>
     <string name="og_touch_diag_g3">2 пальца справа ↑ · 1-е лицо</string>
@@ -247,10 +248,7 @@
     <string name="og_edition">Версия игры</string>
     <string name="og_edition_notr">Ночь Ворона</string>
     <string name="og_edition_classic">Gothic II без аддона</string>
-    <string name="og_voice_in_use">используется</string>
-    <string name="og_voice_downloaded">загружена</string>
     <string name="og_voice_not_downloaded">не загружена</string>
-    <string name="og_voice_use">Включить</string>
     <string name="og_voice_remove">Удалить</string>
     <string name="og_voice_download_body">Steam проверит %1$s и загрузит эту озвучку, около 4,5 ГБ. Пока загрузка не закончится, играть нельзя.</string>
 
@@ -270,7 +268,7 @@
     <string name="og_pad_diag_slot_wheels">Колёса категорий</string>
     <string name="og_pad_connected">Подключён: %1$s</string>
     <string name="og_pad_swap_sticks">Поменять стики: движение правым стиком</string>
-    <string name="og_pad_hint">A: изменить X: убрать Y: по умолчанию LB / RB: вкладки B: закрыть. Удерживайте строку, чтобы убрать назначение касанием. Изменения действуют во всех играх со следующего запуска.</string>
+    <string name="og_pad_hint">A: изменить · X: убрать · Y: по умолчанию · LB / RB: вкладки · B: закрыть. Удерживайте строку, чтобы убрать назначение касанием. Изменения действуют во всех играх со следующего запуска.</string>
     <string name="og_pad_press">Нажмите кнопку или сочетание либо удерживайте одну кнопку для долгого нажатия</string>
     <string name="og_pad_unbound">Нет</string>
     <string name="og_pad_hold">Удерживать %1$s</string>

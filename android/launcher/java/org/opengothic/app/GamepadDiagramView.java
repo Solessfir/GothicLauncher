@@ -9,6 +9,7 @@ import android.graphics.Typeface;
 import android.view.View;
 
 import androidx.core.content.ContextCompat;
+import androidx.core.content.res.ResourcesCompat;
 
 import org.opengothic.launcher.R;
 
@@ -36,6 +37,7 @@ final class GamepadDiagramView extends View {
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Typeface font, fontBold;
     private final RectF rect = new RectF();
     private final Path path = new Path();
 
@@ -49,6 +51,8 @@ final class GamepadDiagramView extends View {
 
     GamepadDiagramView(Context context) {
         super(context);
+        font = ResourcesCompat.getFont(context, R.font.og_plex);
+        fontBold = Typeface.create(font, Typeface.BOLD);
         cGround = ContextCompat.getColor(context, R.color.og_ground);
         cSurface = ContextCompat.getColor(context, R.color.og_surface);
         cSelected = ContextCompat.getColor(context, R.color.og_selected);
@@ -598,7 +602,7 @@ final class GamepadDiagramView extends View {
     private void drawFitText(Canvas c, String s, float x, float y, float maxW, float size, int color, boolean bold, Paint.Align align) {
         if (s == null || s.isEmpty()) return;
         text.setColor(color);
-        text.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        text.setTypeface(bold ? fontBold : font);
         text.setTextAlign(align);
         text.setTextSize(size);
         float measured = text.measureText(s);

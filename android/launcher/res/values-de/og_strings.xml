@@ -27,8 +27,8 @@
     <string name="og_updates_body">Gothic Launcher kann sich selbst aktualisieren, wenn eine neue Version erscheint. Android fragt einmal, ob die App Apps installieren darf.</string>
     <string name="og_allow">Erlauben</string>
     <string name="og_update_allow">Erlaube Gothic Launcher, Updates zu installieren, und tippe dann erneut auf Aktualisieren.</string>
-    <string name="og_backup">Spielstände und Einstellungen sichern</string>
-    <string name="og_restore">Spielstände und Einstellungen wiederherstellen</string>
+    <string name="og_backup">Spielstände sichern</string>
+    <string name="og_restore">Spielstände wiederherstellen</string>
     <string name="og_nothing_to_back_up">Noch nichts zu sichern. Spielstände und Einstellungen entstehen beim Spielen.</string>
     <string name="og_backup_done">%1$d Dateien gesichert</string>
     <string name="og_restore_button">Wiederherstellen</string>
@@ -225,6 +225,7 @@
     <string name="og_touch_diag_use_sub1">Mit Waffe ziehen: Ziel fixieren</string>
     <string name="og_touch_diag_use_sub2">Ohne Waffe halten: Aufheben</string>
     <string name="og_touch_diag_block_sub">Blocken (im Kampf sichtbar)</string>
+    <string name="og_touch_diag_double_tap">Links doppelt tippen · Benutzen</string>
     <string name="og_touch_diag_g1">2 Finger ← / → · Tränke</string>
     <string name="og_touch_diag_g2">2 Finger links ↓ / ↑ · Schleichen</string>
     <string name="og_touch_diag_g3">2 Finger rechts ↑ · Ego-Sicht</string>
@@ -247,10 +248,7 @@
     <string name="og_edition">Spielversion</string>
     <string name="og_edition_notr">Die Nacht des Raben</string>
     <string name="og_edition_classic">Gothic II ohne Addon</string>
-    <string name="og_voice_in_use">aktiv</string>
-    <string name="og_voice_downloaded">heruntergeladen</string>
     <string name="og_voice_not_downloaded">nicht heruntergeladen</string>
-    <string name="og_voice_use">Verwenden</string>
     <string name="og_voice_remove">Entfernen</string>
     <string name="og_voice_download_body">Steam prüft %1$s und lädt diese Sprachausgabe herunter, etwa 4,5 GB. Bis zum Ende des Downloads ist das Spiel nicht spielbar.</string>
 
@@ -270,7 +268,7 @@
     <string name="og_pad_diag_slot_wheels">Kategorieräder</string>
     <string name="og_pad_connected">Verbunden: %1$s</string>
     <string name="og_pad_swap_sticks">Sticks tauschen: mit dem rechten Stick bewegen</string>
-    <string name="og_pad_hint">A: ändern X: entfernen Y: Standard LB / RB: Reiter B: schließen. Halte eine Zeile gedrückt, um sie per Touch zu entfernen. Änderungen gelten für alle Spiele beim nächsten Start.</string>
+    <string name="og_pad_hint">A: ändern · X: entfernen · Y: Standard · LB / RB: Reiter · B: schließen. Halte eine Zeile gedrückt, um sie per Touch zu entfernen. Änderungen gelten für alle Spiele beim nächsten Start.</string>
     <string name="og_pad_press">Drücke eine Taste oder Kombination, oder halte eine Taste für langes Drücken</string>
     <string name="og_pad_unbound">Keine</string>
     <string name="og_pad_hold">%1$s halten</string>

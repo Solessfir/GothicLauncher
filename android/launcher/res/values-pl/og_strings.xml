@@ -27,8 +27,8 @@
     <string name="og_updates_body">Gothic Launcher może sam się aktualizować, gdy pojawi się nowa wersja. Android raz poprosi o zgodę na instalowanie aplikacji.</string>
     <string name="og_allow">Zezwól</string>
     <string name="og_update_allow">Zezwól aplikacji Gothic Launcher na instalowanie aktualizacji, a potem ponownie dotknij Aktualizuj.</string>
-    <string name="og_backup">Kopia zapasowa zapisów i ustawień</string>
-    <string name="og_restore">Przywróć zapisy i ustawienia</string>
+    <string name="og_backup">Kopia zapasowa zapisów</string>
+    <string name="og_restore">Przywróć zapisy</string>
     <string name="og_nothing_to_back_up">Na razie nie ma czego kopiować. Zapisy i ustawienia pojawią się, gdy zaczniesz grać.</string>
     <string name="og_backup_done">Skopiowano plików: %1$d</string>
     <string name="og_restore_button">Przywróć</string>
@@ -225,6 +225,7 @@
     <string name="og_touch_diag_use_sub1">Przesuń z bronią: Namierz cel</string>
     <string name="og_touch_diag_use_sub2">Przytrzymaj bez broni: Podnoś</string>
     <string name="og_touch_diag_block_sub">Blok (widoczny w walce)</string>
+    <string name="og_touch_diag_double_tap">2× dotknij po lewej · Użyj</string>
     <string name="og_touch_diag_g1">2 palce ← / → · Mikstury</string>
     <string name="og_touch_diag_g2">2 palce lewo ↓ / ↑ · Skradanie</string>
     <string name="og_touch_diag_g3">2 palce prawo ↑ · 1. osoba</string>
@@ -247,10 +248,7 @@
     <string name="og_edition">Wersja gry</string>
     <string name="og_edition_notr">Noc Kruka</string>
     <string name="og_edition_classic">Gothic II bez dodatku</string>
-    <string name="og_voice_in_use">używane</string>
-    <string name="og_voice_downloaded">pobrane</string>
     <string name="og_voice_not_downloaded">nie pobrane</string>
-    <string name="og_voice_use">Użyj</string>
     <string name="og_voice_remove">Usuń</string>
     <string name="og_voice_download_body">Steam sprawdzi %1$s i pobierze ten dubbing, około 4,5 GB. Do końca pobierania nie można grać.</string>
 
@@ -270,7 +268,7 @@
     <string name="og_pad_diag_slot_wheels">Koła kategorii</string>
     <string name="og_pad_connected">Połączono: %1$s</string>
     <string name="og_pad_swap_sticks">Zamień gałki: ruch prawą gałką</string>
-    <string name="og_pad_hint">A: zmień X: usuń Y: domyślne LB / RB: karty B: zamknij. Przytrzymaj wiersz, aby usunąć przypisanie dotykiem. Zmiany obowiązują we wszystkich grach od następnego uruchomienia.</string>
+    <string name="og_pad_hint">A: zmień · X: usuń · Y: domyślne · LB / RB: karty · B: zamknij. Przytrzymaj wiersz, aby usunąć przypisanie dotykiem. Zmiany obowiązują we wszystkich grach od następnego uruchomienia.</string>
     <string name="og_pad_press">Naciśnij przycisk lub kombinację albo przytrzymaj jeden przycisk, by przypisać długie naciśnięcie</string>
     <string name="og_pad_unbound">Brak</string>
     <string name="og_pad_hold">Przytrzymaj %1$s</string>

@@ -52,6 +52,14 @@
 
     <style name="Launcher.PopupMenu" parent="Widget.AppCompat.PopupMenu">
         <item name="android:popupBackground">@drawable/og_menu</item>
+        <item name="android:popupAnimationStyle">@style/Launcher.PopupAnimation</item>
+        <item name="android:popupEnterTransition" tools:targetApi="24">@null</item>
+        <item name="android:popupExitTransition" tools:targetApi="24">@null</item>
+    </style>
+
+    <style name="Launcher.PopupAnimation" parent="">
+        <item name="android:windowEnterAnimation">@anim/og_popup_enter</item>
+        <item name="android:windowExitAnimation">@anim/og_popup_exit</item>
     </style>
 
     <style name="Launcher.PopupText" parent="TextAppearance.AppCompat.Widget.PopupMenu.Large">
@@ -130,6 +138,10 @@
         <item name="android:textColorSecondary">@color/og_muted</item>
         <item name="colorAccent">@color/og_text</item>
         <item name="fontFamily">@font/og_plex_regular</item>
+        <item name="android:windowAnimationStyle">@style/Launcher.PopupAnimation</item>
+        <item name="popupMenuStyle">@style/Launcher.PopupMenu</item>
+        <item name="textAppearanceLargePopupMenu">@style/Launcher.PopupText</item>
+        <item name="textAppearanceSmallPopupMenu">@style/Launcher.PopupText</item>
         <item name="buttonBarButtonStyle">@style/Launcher.DialogButton</item>
         <item name="android:defaultFocusHighlightEnabled" tools:targetApi="26">false</item>
     </style>
