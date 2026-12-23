@@ -1135,9 +1135,29 @@ void MoveAlgo::rayMain(const Tempest::Vec3& pos) const {
       dy = 0; // whole world
     const auto  spos = Tempest::Vec3(pos.x, pos.y+threshold, pos.z);
     static_cast<DynamicWorld::RayLandResult&>(cache) = npc.world().physic()->landRay(spos,dy);
+    if(!cache.hasCol || pos.y-cache.v.y>=stepHeight())
+      bridgeGap(spos,pos.y);
     cache.x = pos.x;
     cache.y = pos.y;
     cache.z = pos.z;
+    }
+  }
+
+void MoveAlgo::bridgeGap(const Tempest::Vec3& from, float feetY) const {
+  // The ground ray has no width, so it slips between the planks of a bridge that still carry the body
+  static constexpr float reach = 8.f;
+  auto&       physic = *npc.world().physic();
+  const float step   = stepHeight();
+  const float maxDy  = from.y-feetY+step;
+  for(auto side:{Tempest::Vec3(reach,0,0), Tempest::Vec3(0,0,reach)}) {
+    const auto a = physic.landRay(from+side,maxDy);
+    if(!a.hasCol || std::fabs(a.v.y-feetY)>=step)
+      continue;
+    const auto b = physic.landRay(from-side,maxDy);
+    if(!b.hasCol || std::fabs(b.v.y-feetY)>=step || std::fabs(a.v.y-b.v.y)>2.f*reach)
+      continue;
+    static_cast<DynamicWorld::RayLandResult&>(cache) = a.v.y>b.v.y ? a : b;
+    return;
     }
   }
 

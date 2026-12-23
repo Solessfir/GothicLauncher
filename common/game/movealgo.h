@@ -129,6 +129,7 @@ class MoveAlgo final {
     void    emitWaterSplash(float y);
 
     void    rayMain  (const Tempest::Vec3& pos) const;
+    void    bridgeGap(const Tempest::Vec3& from, float feetY) const;
     float   dropRay  (const Tempest::Vec3& pos, bool& hasCol) const;
     float   waterRay (const Tempest::Vec3& pos) const;
     auto    normalRay(const Tempest::Vec3& pos) const -> Tempest::Vec3;
