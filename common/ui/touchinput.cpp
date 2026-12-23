@@ -222,7 +222,10 @@ void TouchInput::mouseDownEvent(Tempest::MouseEvent& e) {
     captureTap(e.mouseID,touch);
     return;
     }
-  if(wheelPointer>=0 || gestureActive())
+  if(wheelPointer>=0)
+    return;
+  // Looking back while running: the left thumb may let go and take the stick again
+  if(gestureActive() && (movePointer>=0 || button>=0 || e.x>=w()/2 || !gestureOnRight()))
     return;
   if(tryGesture(e.mouseID,touch))
     return;
@@ -418,6 +421,14 @@ void TouchInput::mouseUpEvent(Tempest::MouseEvent& e) {
     setDirection(Command::Left,false);
     setDirection(Command::Right,false);
     if(menuTap && onTap) onTap(e.pos());
+    // Tapping through a dialogue must not start it again when it closes
+    if(uiActive || canLock || touch.pressedAt<uiClosedAt+UiTapGuardMs || std::hypot(float(travel.x),float(travel.y))>=tapSlop() || touch.moved) {
+      doubleTap.reset();
+      }
+    else if(doubleTap.tap(float(e.x),float(e.y),touch.pressedAt,Application::tickCount(),3.f*tapSlop())) {
+      command(Command::Accept,true);
+      command(Command::Accept,false);
+      }
     }
   else if(touch.role==Role::Look) {
     lookPointer = -1;
@@ -524,6 +535,8 @@ void TouchInput::setDebugContext(bool classic, bool ui, bool lockAllowed, bool l
   classicCombat = classic;
   if(uiActive!=ui)
     for(auto& [id,touch]:touches) touch.pendingButton=false;
+  if(uiActive && !ui)
+    uiClosedAt = Application::tickCount();
   uiActive = ui;
   canLock = lockAllowed;
   targetLocked = locked;
@@ -583,6 +596,7 @@ TouchInput::ButtonShape TouchInput::buttonShape(size_t index) const {
     case Command::ManaPotion:   ret = {PointF(left+36.f*u,top+486.f*u),36.f*u}; break;
     case Command::StrafeLeft:   ret = {PointF(attack.x-500.f*u,attack.y),36.f*u}; break;
     case Command::StrafeRight:  ret = {PointF(attack.x-340.f*u,attack.y),36.f*u}; break;
+    case Command::LookBehind:   ret = {PointF(attack.x-340.f*u,attack.y-160.f*u),36.f*u}; break;
     default:                 ret = {attack,78.f*u};                           break;
     }
 
@@ -646,13 +660,13 @@ bool TouchInput::blockVisible() const {
 
 void TouchInput::drawControls(Painter& p) {
   enum Image : uint8_t { Attack, Use, Block, Jump, Draw, Sheathe, Menu, Inventory, Pressed, PressedSquare, Transform, TurnBack, Bow, QuickSave, QuickLoad,
-                         HealthPotion, ManaPotion, Stats, Journal, StrafeLeft, StrafeRight };
+                         HealthPotion, ManaPotion, Stats, Journal, StrafeLeft, StrafeRight, LookBack };
   if(textures.empty()) {
     for(auto name:{"touch_attack.png","touch_use.png","touch_block.png","touch_jump.png","touch_draw.png","touch_sheathe.png",
                    "touch_menu.png","touch_inventory.png","touch_pressed.png","touch_pressed_square.png",
                    "touch_transform.png","touch_turnback.png","touch_bow.png","touch_quicksave.png","touch_quickload.png",
                    "touch_health.png","touch_mana.png","touch_stats.png","touch_journal.png",
-                   "touch_strafe_left.png","touch_strafe_right.png"})
+                   "touch_strafe_left.png","touch_strafe_right.png","touch_lookback.png"})
       textures.push_back(Resources::loadTexturePm(TouchAsset::pixmap(name)));
     }
   // Nothing over game menus, videos and loading screens; dialogue keeps Back and Accept, documents keep Back
@@ -770,6 +784,10 @@ void TouchInput::drawControls(Painter& p) {
         image(StrafeRight,b.center,d/0.97f);
         below(b.center,b.radius,"Strafe right","");
         break;
+      case Command::LookBehind:
+        image(LookBack,b.center,d/0.97f);
+        below(b.center,b.radius,"Look back","");
+        break;
       default:
         if(armed && !uiActive && transformSpell) {
           image(Transform,b.center,d/0.97f);
@@ -798,7 +816,8 @@ bool TouchInput::hiddenByDefault(size_t index) {
   // Extra buttons the player turns on in the HUD editor
   const auto c = Buttons[index];
   return c==Command::QuickSave || c==Command::QuickLoad || c==Command::Bow || c==Command::HealthPotion || c==Command::ManaPotion ||
-         c==Command::Stats || c==Command::Journal || c==Command::StrafeLeft || c==Command::StrafeRight;
+         c==Command::Stats || c==Command::Journal || c==Command::StrafeLeft || c==Command::StrafeRight ||
+         c==Command::LookBehind;
   }
 
 void TouchInput::resetPlaces() {
@@ -1209,6 +1228,7 @@ void TouchInput::setInventoryNavigation(bool enabled) {
 
 void TouchInput::reset() {
   multiTap.reset();
+  doubleTap.reset();
   tapCaptured=false;
   releaseGesture();
   gestureFirst=-1;
@@ -1240,8 +1260,15 @@ void TouchInput::reset() {
   }
 
 bool TouchInput::tryGesture(int pointer, const Touch& second) {
-  if(!gesturesEnabled || uiActive || touches.size()!=1) return false;
-  auto& [firstId,first]=*touches.begin();
+  if(!gesturesEnabled || uiActive || touches.empty() || touches.size()>2) return false;
+  auto it=touches.begin();
+  if(touches.size()==2) {
+    // While the left thumb moves, only two free fingers on the right pair up, so buttons keep working
+    if(movePointer<0 || lookPointer<0 || second.anchor.x<w()/2 || buttonAt(second.anchor)>=0) return false;
+    it=touches.find(lookPointer);
+    }
+  const int firstId=it->first;
+  auto&     first  =it->second;
   if(first.role!=Role::Move && first.role!=Role::Look && first.role!=Role::Button) return false;
   const auto  travel     = first.last-first.anchor;
   const float slop       = tapSlop();
@@ -1265,12 +1292,15 @@ bool TouchInput::tryGesture(int pointer, const Touch& second) {
   first.role=Role::Gesture;
   auto touch=second;
   touch.role=Role::Gesture;
+  const bool moving=movePointer>=0 && movePointer!=firstId;
   touches[pointer]=touch;
-  movePointer=-1;
   lookPointer=-1;
-  moveAxis=PointF();
   lookDelta=Point();
-  for(size_t i=0;i<4;++i) setDirection(Command(i),false);
+  if(!moving) {
+    movePointer=-1;
+    moveAxis=PointF();
+    for(size_t i=0;i<4;++i) setDirection(Command(i),false);
+    }
   update();
   return true;
   }
@@ -1302,6 +1332,13 @@ void TouchInput::updateGesture() {
       }
     }
   else command(direction<0 ? Command::SneakOff : Command::SneakOn,true);
+  }
+
+bool TouchInput::gestureOnRight() const {
+  for(auto& [id,touch]:touches)
+    if(touch.role==Role::Gesture && touch.anchor.x<w()/2)
+      return false;
+  return true;
   }
 
 void TouchInput::releaseGesture() {

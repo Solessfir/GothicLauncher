@@ -22,6 +22,7 @@ An already-held stick or button cannot take control back until released and used
 A touch slightly outside a button still presses it, and a touch between two buttons goes to the nearer one.
 The buttons can be moved, resized and hidden in the [HUD editor](#hud-editor).
 In the inventory, tap an item to select it and tap it again to use, equip or take it. Hold a weapon, potion, food or a document in your own inventory to add it to the equipment wheel, or hold it again to remove it. Picking a potion, food or a document on the wheel uses it, with the weapon put away. By default the wheel shows only your equipped melee/ranged weapons, assigned spells, and items you added. Tap free space to close the inventory.
+Double-tap the left half with no weapon drawn to do the same as **Use**: pick up, talk, open or interact.
 Dialogue shows only Back (Menu) and Accept (the corner button); documents keep Back and close when you tap empty space outside the page. Game menus are tapped directly, and a tap outside a menu closes it, including the stats and journal screens. No controls are drawn while loading.
 In dialogue, tap a choice to pick it, or tap anywhere else to skip the current line. A tap also skips a video or the chapter screen.
 Guide text and FPS stay clear of the phone's camera cutout, and the buttons stay inside the safe area.
@@ -38,7 +39,7 @@ Hold **Menu** and pick **Edit HUD** to arrange the buttons. The game pauses and 
 - **Hold** a button to hide or show it. It switches as soon as the hold is long enough. Menu and Use cannot be hidden.
 - **Reset** puts every button back; **Done** saves. Opening the game menu leaves without saving.
 
-The editor also has buttons that start hidden: **Quicksave** and **Quickload** (the same as the three- and four-finger taps), **Bow**, which draws the bow or crossbow and puts it away again, **Health** and **Mana**, which drink a potion like the two-finger swipes, **Stats** and **Journal**, which open their screens directly, and **Strafe left** and **Strafe right**, which step sideways while held.
+The editor also has buttons that start hidden: **Quicksave** and **Quickload** (the same as the three- and four-finger taps), **Bow**, which draws the bow or crossbow and puts it away again, **Health** and **Mana**, which drink a potion like the two-finger swipes, **Stats** and **Journal**, which open their screens directly, **Strafe left** and **Strafe right**, which step sideways while held, and **Look back**, which looks behind while held, also while running.
 The layout is saved as `Gothic.ini` `[GAME] touchLayout`, separately for each game, with positions relative to the screen size.
 
 ## Combat and target lock
@@ -83,7 +84,7 @@ The world keeps running; other touch controls are suspended until the wheel clos
 | --- | --- |
 | Two fingers on the left: down / up | Sneak / stand |
 | Two fingers on the right: up | First person |
-| Two fingers on the right: down and hold | Look behind until released |
+| Two fingers on the right: down and hold | Look behind until released, also while running |
 | Two fingers anywhere: left / right | Health / mana potion |
 | Three-finger tap anywhere | Quicksave |
 | Four-finger tap anywhere | Quickload immediately, without confirmation |

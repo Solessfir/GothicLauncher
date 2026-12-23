@@ -38,6 +38,7 @@ const Entry entries[] = {
   {"Mana",            "Mana",              "Mana",                   "Мана"},
   {"Strafe left",     "Seitwärts links",   "Krok w lewo",            "Шаг влево"},
   {"Strafe right",    "Seitwärts rechts",  "Krok w prawo",           "Шаг вправо"},
+  {"Look back",       "Zurückschauen",     "Spójrz za siebie",       "Оглянуться"},
   {"Accept",          "Annehmen",          "Akceptuj",               "Принять"},
   {"Action",          "Aktion",            "Akcja",                  "Действие"},
   {"Attack",          "Angriff",           "Atak",                   "Атака"},

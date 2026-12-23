@@ -8,6 +8,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <vector>
+#include "utils/doubletap.h"
 #include "utils/multifingertap.h"
 #include "utils/touchadjustment.h"
 
@@ -140,6 +141,7 @@ class TouchInput : public Tempest::Widget {
     bool tryGesture(int pointer, const Touch& touch);
     void updateGesture();
     bool gestureActive() const { return gestureFirst>=0 || gestureSecond>=0; }
+    bool gestureOnRight() const;
     void releaseGesture();
     void captureTap(int pointer, const Touch& touch);
     float tapSlop() const;
@@ -161,7 +163,8 @@ class TouchInput : public Tempest::Widget {
 
     static constexpr Command Buttons[] = {Command::Back,Command::Inventory,Command::Jump,Command::Weapon,Command::Accept,Command::Block,
                                           Command::QuickSave,Command::QuickLoad,Command::Bow,Command::HealthPotion,Command::ManaPotion,
-                                          Command::Stats,Command::Journal,Command::StrafeLeft,Command::StrafeRight};
+                                          Command::Stats,Command::Journal,Command::StrafeLeft,Command::StrafeRight,
+                                          Command::LookBehind};
     static constexpr int     ButtonSizes[] = {70,85,100,120,140}; // percent, cycled by a tap
     static constexpr int     MinSize = 60;
     static constexpr int     MaxSize = 160;
@@ -187,6 +190,7 @@ class TouchInput : public Tempest::Widget {
     static constexpr uint64_t ActionHoldMs = 180;
     static constexpr uint64_t WheelHoldMs = 400;
     static constexpr uint64_t ItemHoldMs = 450;
+    static constexpr uint64_t UiTapGuardMs = 500;
 
     CommandHandler command;
     WheelHandler wheel;
@@ -209,6 +213,7 @@ class TouchInput : public Tempest::Widget {
     bool            gesturesEnabled = false;
     MultiFingerTap  multiTap;
     bool            tapCaptured = false;
+    DoubleTap       doubleTap;
     bool            saveDeleteEnabled = false;
     bool            menuKeyboardEnabled = false;
     bool            touchEnabled = true;
@@ -239,6 +244,7 @@ class TouchInput : public Tempest::Widget {
     bool            classicCombat = true;
     bool            classicAction = false;
     bool            uiActive = false;
+    uint64_t        uiClosedAt = 0;
     bool            lockPicking = false;
     bool            transformed = false;
     bool            transformSpell = false;
