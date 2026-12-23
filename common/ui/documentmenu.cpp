@@ -155,7 +155,9 @@ void DocumentMenu::paintEvent(PaintEvent &e) {
         break;
       auto&     fnt    = Resources::font(block.font, Resources::FontType::Normal, scale);
       const int blockH = fnt.textSize(textW,block.text).h;
-      fnt.drawText(p,x+mgr.left,textY+fnt.pixelSize(),textW,textH,block.text,Tempest::AlignLeft);
+      // Some letters are a few pixels taller than the page, the last line may reach into the bottom margin
+      const int drawH  = textH + fnt.pixelSize()/2;
+      fnt.drawText(p,x+mgr.left,textY+fnt.pixelSize(),textW,drawH,block.text,Tempest::AlignLeft);
       textY += blockH;
       textH -= blockH;
       }
