@@ -731,6 +731,10 @@ bool Shaders::isGi2Supported() {
   }
 
 bool Shaders::isGi3Supported() {
+#if defined(__ANDROID__)
+  // GI has no menu option on Android; building its pipelines crashes the Adreno 650 shader compiler
+  return false;
+#endif
   auto& gpu = Resources::device().properties();
   return gpu.compute.maxInvocations >= 256 && gpu.hasStorageFormat(R32U) && gpu.hasStorageFormat(RGBA8);
   }
