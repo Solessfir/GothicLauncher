@@ -1,7 +1,7 @@
 #!/bin/sh
 # usage: run.sh <Gothic2Notr executable> <test dir> [game args...]
 # Starts the game with cwd = test dir (Gothic.ini and saves are read from there). On Hyprland it goes to a hidden
-# workspace without focus. Prints the game pid once its window exists. The log goes to <test dir>/log.txt.
+# workspace without focus. OG_GAME_ENV="A=1 B=2" passes environment variables (the shell's own do not reach the game). Prints the game pid once its window exists. The log goes to <test dir>/log.txt.
 env="$(dirname "$0")/../../machine.local.env"
 [ -f "$env" ] && . "$env"
 ws=${OG_HIDDEN_WORKSPACE:-9}
@@ -24,10 +24,12 @@ fi
 
 launcher="$dir/.launch.sh"
 args=""
+vars=""
+for v in $OG_GAME_ENV; do vars="$vars '$v'"; done
 for a in "$@"; do args="$args '$a'"; done
 cat > "$launcher" <<EOF
 #!/bin/sh
-cd '$dir' && exec '$exe'$args > '$dir/log.txt' 2>&1
+cd '$dir' && exec env$vars '$exe'$args > '$dir/log.txt' 2>&1
 EOF
 chmod +x "$launcher"
 if [ $hypr = 1 ]; then
