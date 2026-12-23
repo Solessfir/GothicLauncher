@@ -24,22 +24,31 @@ void QuestLog::setStatus(std::string_view name, QuestLog::Status s) {
   q.status = s;
   }
 
-void QuestLog::addEntry(std::string_view name, std::string_view entry) {
-  if(auto m = find(name))
-    m->entry.emplace_back(entry);
+bool QuestLog::addEntry(std::string_view name, std::string_view entry) {
+  auto m = find(name);
+  if(m==nullptr)
+    return false;
+  m->entry.emplace_back(entry);
+  return true;
+  }
+
+bool QuestLog::hasUnknownTopics() const {
+  return std::any_of(quests.begin(),quests.end(),[](const Quest& q){ return q.unknownTopic; });
   }
 
 void QuestLog::moveToTop(std::string_view name) {
-  for(size_t i=0; i<quests.size(); ++i)
-    if(quests[i].name==name) {
-      std::rotate(quests.begin()+ptrdiff_t(i),quests.begin()+ptrdiff_t(i)+1,quests.end());
-      return;
-      }
+  if(auto m = find(name)) {
+    const auto at = quests.begin()+(m-quests.data());
+    std::rotate(at,at+1,quests.end());
+    }
   }
 
 QuestLog::Quest *QuestLog::find(std::string_view name) {
   for(auto& i:quests)
     if(i.name==name)
+      return &i;
+  for(auto& i:quests)
+    if(std::find(i.aliases.begin(),i.aliases.end(),name)!=i.aliases.end())
       return &i;
   return nullptr;
   }

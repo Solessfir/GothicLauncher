@@ -3,6 +3,7 @@
 #include <Tempest/Log>
 #include <Tempest/SoundEffect>
 
+#include <algorithm>
 #include <cctype>
 #include <unordered_map>
 
@@ -891,6 +892,20 @@ void GameScript::saveQuests(Serialize &fout) {
     }
 
   fout.write(gilAttitudes);
+
+  std::vector<std::vector<std::string>> topics;
+  for(size_t i=0; i<quests.questCount(); ++i) {
+    auto& q = quests.quest(i);
+    if(q.topics.empty() && !q.unknownTopic) {
+      q.topics = questTopics(q.name);
+      // no constant holds this title: keep it here, so that loading doesn't take it for another language
+      if(q.topics.empty())
+        q.topics.push_back(q.name);
+      }
+    topics.push_back(q.topics);
+    }
+  fout.setEntry("game/quest-topics");
+  fout.write(topics);
   }
 
 void GameScript::loadQuests(Serialize& fin) {
@@ -905,6 +920,55 @@ void GameScript::loadQuests(Serialize& fin) {
     }
 
   fin.read(gilAttitudes);
+
+  std::vector<std::vector<std::string>> topics;
+  if(fin.setEntry("game/quest-topics"))
+    fin.read(topics);
+  topics.resize(quests.questCount());
+  for(size_t i=0; i<topics.size(); ++i)
+    loadQuestTopics(quests.quest(i),std::move(topics[i]));
+  }
+
+std::vector<std::string> GameScript::questTopics(std::string_view title) const {
+  std::vector<std::string> ret;
+  for(auto& s:vm.symbols()) {
+    // the names of unnamed literals start with 0xFF and depend on the script build
+    if(s.type()==zenkit::DaedalusDataType::STRING && s.is_const() && !s.is_member() && s.count()==1 &&
+       !s.name().empty() && s.name()[0]!='\xFF' && s.get_string()==title) {
+      ret.push_back(s.name());
+      }
+    }
+  // Gothic 2 names all its topics this way; another text with the same words may be translated differently
+  auto isTopic = [](const std::string& name) { return name.starts_with("TOPIC_"); };
+  if(std::any_of(ret.begin(),ret.end(),isTopic))
+    std::erase_if(ret,[&](const std::string& name) { return !isTopic(name); });
+  return ret;
+  }
+
+bool GameScript::isScriptText(std::string_view text) const {
+  auto& sym = vm.symbols();
+  return std::any_of(sym.begin(),sym.end(),[text](const zenkit::DaedalusSymbol& s) {
+    return s.type()==zenkit::DaedalusDataType::STRING && s.is_const() && !s.is_member() && s.count()==1 && s.get_string()==text;
+    });
+  }
+
+void GameScript::loadQuestTopics(QuestLog::Quest& q, std::vector<std::string>&& topics) {
+  q.topics = topics.empty() ? questTopics(q.name) : std::move(topics);
+
+  // the save may come from another language of the game: scripts look the quest up by its translated title
+  std::vector<std::string> titles;
+  for(auto& i:q.topics) {
+    auto* s = vm.find_symbol_by_name(i);
+    if(s!=nullptr && s->type()==zenkit::DaedalusDataType::STRING && s->is_const() && !s->is_member() && s->count()==1)
+      titles.push_back(s->get_string());
+    }
+  q.unknownTopic = q.topics.empty() && !isScriptText(q.name);
+  if(titles.empty())
+    return;
+  if(std::find(titles.begin(),titles.end(),q.name)==titles.end())
+    q.name = titles.front();
+  std::erase(titles,q.name);
+  q.aliases = std::move(titles);
   }
 
 void GameScript::saveVar(Serialize &fout) {
@@ -3968,8 +4032,12 @@ void GameScript::ta_min(std::shared_ptr<zenkit::INpc> npcRef, int start_h, int s
   }
 
 void GameScript::log_createtopic(std::string_view topicName, int section) {
-  if(section==QuestLog::Mission || section==QuestLog::Note)
-    quests.add(topicName,QuestLog::Section(section));
+  if(section!=QuestLog::Mission && section!=QuestLog::Note)
+    return;
+  auto& q = quests.add(topicName,QuestLog::Section(section));
+  if(q.guessedSection)
+    q.section = QuestLog::Section(section);
+  q.guessedSection = false;
   }
 
 void GameScript::log_settopicstatus(std::string_view topicName, int status) {
@@ -3985,7 +4053,14 @@ void GameScript::logMoveToTop(std::string_view topic) {
   }
 
 void GameScript::log_addentry(std::string_view topicName, std::string_view entry) {
-  quests.addEntry(topicName,entry);
+  if(quests.addEntry(topicName,entry))
+    return;
+  // Older saves made in another language keep quests under titles these scripts don't know
+  if(quests.hasUnknownTopics() && !questTopics(topicName).empty()) {
+    auto& q = quests.add(topicName,QuestLog::Mission);
+    q.guessedSection = true;
+    q.entry.emplace_back(entry);
+    }
   }
 
 void GameScript::equipitem(std::shared_ptr<zenkit::INpc> npcRef, int cls) {

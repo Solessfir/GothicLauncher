@@ -287,6 +287,10 @@ class GameScript final {
 
 
   private:
+    auto questTopics(std::string_view title) const -> std::vector<std::string>;
+    bool isScriptText(std::string_view text) const;
+    void loadQuestTopics(QuestLog::Quest& q, std::vector<std::string>&& topics);
+
     void playerHotPotionG1(Npc& pl, bool mana);
 
     template<typename T>

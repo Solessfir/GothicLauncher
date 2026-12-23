@@ -28,11 +28,17 @@ class QuestLog final {
       Status      status =Status::Running;
 
       std::vector<std::string> entry;
+
+      /// script constants that hold the title: unlike the title they are the same in every language of the game
+      std::vector<std::string> topics;
+      std::vector<std::string> aliases;
+      bool                     unknownTopic = false;
+      bool                     guessedSection = false;
       };
 
     Quest& add      (std::string_view name, Section s);
     void   setStatus(std::string_view name, Status  s);
-    void   addEntry (std::string_view name, std::string_view entry);
+    bool   addEntry (std::string_view name, std::string_view entry);
     /// the journal shows the newest topic first: LOG_MoveToTop of the mods makes a topic the newest
     void   moveToTop(std::string_view name);
 
@@ -41,6 +47,8 @@ class QuestLog final {
 
     size_t questCount() const { return quests.size(); }
     auto   quest(size_t i) const -> const Quest& { return quests[i]; }
+    auto   quest(size_t i) -> Quest& { return quests[i]; }
+    bool   hasUnknownTopics() const;
 
 
   private:
