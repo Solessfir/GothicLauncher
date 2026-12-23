@@ -1440,18 +1440,20 @@ void Gothic::doc_setpages(int handle, int count) {
 
 void Gothic::doc_printline(int handle, int page, std::string_view text) {
   auto& doc = getDocument(handle);
-  if(doc!=nullptr && page>=0 && size_t(page)<doc->pages.size()){
-    doc->pages[size_t(page)].text += text;
-    doc->pages[size_t(page)].text += "\n";
-    }
+  if(doc==nullptr || page<0 || size_t(page)>=doc->pages.size())
+    return;
+
+  // The font can change within a page: headings are larger than the text below them
+  auto&       pg   = doc->pages[size_t(page)];
+  const auto& font = (pg.flg&DocumentMenu::F_Font) ? pg.font : doc->font;
+  if(pg.text.empty() || pg.text.back().font!=font)
+    pg.text.push_back({font,""});
+  pg.text.back().text += text;
+  pg.text.back().text += "\n";
   }
 
 void Gothic::doc_printlines(int handle, int page, std::string_view text) {
-  auto& doc = getDocument(handle);
-  if(doc!=nullptr && page>=0 && size_t(page)<doc->pages.size()){
-    doc->pages[size_t(page)].text += text;
-    doc->pages[size_t(page)].text += "\n";
-    }
+  doc_printline(handle, page, text);
   }
 
 void Gothic::doc_setmargins(int handle, int page, int left, int top, int right, int bottom, int mul) {

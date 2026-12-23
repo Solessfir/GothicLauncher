@@ -128,12 +128,6 @@ void DocumentMenu::paintEvent(PaintEvent &e) {
 
   Painter p(e);
   for(auto& i:document.pages) {
-    const GthFont* fnt = nullptr;
-    if(i.flg&F_Font)
-      fnt = &Resources::font(i.font, Resources::FontType::Normal, scale); else
-      fnt = &Resources::font(document.font, Resources::FontType::Normal, scale);
-    if(fnt==nullptr)
-      fnt = &Resources::font(scale);
     auto back = Resources::loadTexture((i.flg&F_Backgr) ? i.img : document.img);
     if(!back)
       continue;
@@ -153,11 +147,18 @@ void DocumentMenu::paintEvent(PaintEvent &e) {
 
     p.setBrush(Color(0.04f,0.04f,0.04f,1));
 
-    fnt->drawText(p,x+mgr.left,
-                  y+mgr.top+fnt->pixelSize(),
-                  w - mgr.xMargin(),
-                  h - mgr.yMargin(),
-                  i.text, Tempest::AlignLeft);
+    const int textW = w - mgr.xMargin();
+    int       textY = y + mgr.top;
+    int       textH = h - mgr.yMargin();
+    for(auto& block:i.text) {
+      if(textH<=0)
+        break;
+      auto&     fnt    = Resources::font(block.font, Resources::FontType::Normal, scale);
+      const int blockH = fnt.textSize(textW,block.text).h;
+      fnt.drawText(p,x+mgr.left,textY+fnt.pixelSize(),textW,textH,block.text,Tempest::AlignLeft);
+      textY += blockH;
+      textH -= blockH;
+      }
 
     if(document.showPlayer && cursor!=nullptr && pl!=nullptr) {
       auto  pos = pl->position();

@@ -17,12 +17,17 @@ class DocumentMenu : public Tempest::Widget {
       F_Font  =4
       };
 
-    struct Page {
-      std::string     img;
-      std::string     text;
+    struct TextBlock {
       std::string     font;
-      Tempest::Margin margins;
-      Flags           flg=F_None;
+      std::string     text;
+      };
+
+    struct Page {
+      std::string            img;
+      std::vector<TextBlock> text;
+      std::string            font;
+      Tempest::Margin        margins;
+      Flags                  flg=F_None;
       };
 
     // TODO: set default values for these
