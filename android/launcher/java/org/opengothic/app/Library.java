@@ -17,21 +17,25 @@ final class Library {
         final int gogId;
         /** Steam grants the license on request. */
         final boolean free;
+        /** The branch to download on Steam and GOG, null for the default one. */
+        final String branch;
 
-        Game(String folder, String name, String title, int appId, int gogId, boolean free) {
+        Game(String folder, String name, String title, int appId, int gogId, boolean free, String branch) {
             this.folder = folder;
             this.name = name;
             this.title = title;
             this.appId = appId;
             this.gogId = gogId;
             this.free = free;
+            this.branch = branch;
         }
     }
 
     static final Game[] GAMES = {
-        new Game("Gothic1", "Gothic", "Gothic", 65540, 1207658682, false),
-        new Game("Gothic2", "Gothic II", "Gothic II: Gold Edition", 39510, 1207658718, false),
-        new Game("Archolos", "Archolos", "The Chronicles of Myrtana: Archolos", 1467450, 1565201708, true),
+        new Game("Gothic1", "Gothic", "Gothic", 65540, 1207658682, false, null),
+        new Game("Gothic2", "Gothic II", "Gothic II: Gold Edition", 39510, 1207658718, false, null),
+        // The last version before 2.0: the engine does not run 2.0 yet, and 2.0 does not load older saves
+        new Game("Archolos", "Archolos", "The Chronicles of Myrtana: Archolos", 1467450, 1565201708, true, "v1.2.11"),
     };
 
     private Library() {

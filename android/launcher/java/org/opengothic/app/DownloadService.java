@@ -155,6 +155,8 @@ public final class DownloadService extends Service {
             s.status = App.text(R.string.og_connecting);
             update(s);
             if (root == null) throw new SteamSession.Failure(App.text(R.string.og_storage_unavailable), false);
+            // Files of 2.0 from an earlier attempt would override the ones of the version downloaded now
+            if (GameFiles.isArcholos2(staging)) GameFiles.delete(staging);
             String voices = "";
             if ("gog".equals(s.source)) {
                 GogStore gogStore = new GogStore(this);
@@ -192,7 +194,7 @@ public final class DownloadService extends Service {
                     steam.claimFree(game.appId);
                 }
                 voices = getSharedPreferences("launcher", MODE_PRIVATE).getString("voices_" + game.appId, "");
-                steam.download(game.appId, staging, s.language, voices, new SteamSession.Progress() {
+                steam.download(game, staging, s.language, voices, new SteamSession.Progress() {
                     @Override
                     public void status(String text) {
                         s.status = text;

@@ -290,6 +290,11 @@ final class GameFiles {
         return null;
     }
 
+    /** Archolos 2.0 keeps its Union patches in an archive that older versions do not have. */
+    static boolean isArcholos2(File root) {
+        return child(child(root, "Data"), "KM_Patches.mod") != null;
+    }
+
     /** World names from a VDF catalog. */
     static Set<String> worldNames(File vdf) throws IOException {
         return catalog(vdf, ".ZEN");

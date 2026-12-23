@@ -173,7 +173,7 @@
     <string name="og_err_open_archive">Das Archiv konnte nicht geöffnet werden.</string>
     <string name="og_err_damaged_archive">Die Spieldatei ist beschädigt, unvollständig oder hat ein nicht unterstütztes Format. Kopiere oder lade sie erneut herunter oder erstelle ein neues, normales ZIP ohne Passwort.</string>
     <string name="og_err_open_folder">Der Ordner konnte nicht geöffnet werden.</string>
-    <string name="og_err_no_game">Keine Installation von Gothic, Gothic II oder Archolos gefunden.</string>
+    <string name="og_err_no_game">Keine Installation von Gothic, Gothic II oder Archolos gefunden. Archolos 2.0 wird noch nicht unterstützt, Version 1.2.11 schon.</string>
     <string name="og_err_no_picker">Dieses Gerät hat keine Dateiauswahl.</string>
     <string name="og_err_store_update">Das Update konnte nicht gespeichert werden.</string>
     <string name="og_err_reports_unavailable">Berichte können noch nicht gesendet werden. Versuche es später erneut.</string>

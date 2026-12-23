@@ -199,7 +199,7 @@ final class GogSession {
 
             for (Library.Game g : Library.GAMES) {
                 if (g.gogId != 0 && supported.contains(g.gogId)) {
-                    Map<String, Long> sizes = fetchLanguages(g.gogId);
+                    Map<String, Long> sizes = fetchLanguages(g);
                     if (!sizes.isEmpty()) store.saveLanguages(g.gogId, sizes);
                 }
             }
@@ -221,7 +221,7 @@ final class GogSession {
             }
 
             progress.status(App.text(R.string.og_connecting));
-            JSONObject manifest = fetchBuildManifest(game.gogId);
+            JSONObject manifest = fetchBuildManifest(game);
             JSONArray depots = manifest.optJSONArray("depots");
             if (depots == null || depots.length() == 0) {
                 throw new Failure("No Windows build found on GOG.", false);
@@ -410,25 +410,26 @@ final class GogSession {
         }
     }
 
-    private JSONObject fetchBuildManifest(int gogId) throws IOException, JSONException, Failure {
-        JSONObject builds = getJson("https://content-system.gog.com/products/" + gogId + "/os/windows/builds?generation=2", accessToken);
+    private JSONObject fetchBuildManifest(Library.Game game) throws IOException, JSONException, Failure {
+        JSONObject builds = getJson("https://content-system.gog.com/products/" + game.gogId + "/os/windows/builds?generation=2", accessToken);
         JSONArray items = builds.optJSONArray("items");
-        if (items == null || items.length() == 0) throw new IOException("No Gen 2 builds for " + gogId);
+        if (items == null || items.length() == 0) throw new IOException("No Gen 2 builds for " + game.gogId);
         JSONObject chosen = null;
         for (int i = 0; i < items.length(); ++i) {
             JSONObject b = items.optJSONObject(i);
-            if (b != null && b.isNull("branch")) {
+            if (b != null && (game.branch == null ? b.isNull("branch") : game.branch.equals(b.optString("branch")))) {
                 chosen = b;
                 break;
             }
         }
+        if (chosen == null && game.branch != null) throw new IOException("No build " + game.branch + " for " + game.gogId);
         if (chosen == null) chosen = items.optJSONObject(0);
         String link = chosen.getString("link");
         return getZlibJson(link);
     }
 
-    private Map<String, Long> fetchLanguages(int gogId) throws IOException, JSONException, Failure {
-        JSONObject manifest = fetchBuildManifest(gogId);
+    private Map<String, Long> fetchLanguages(Library.Game game) throws IOException, JSONException, Failure {
+        JSONObject manifest = fetchBuildManifest(game);
         JSONArray depots = manifest.optJSONArray("depots");
         Map<String, Long> sizes = new LinkedHashMap<>();
         if (depots == null) return sizes;

@@ -71,6 +71,11 @@ public class GameFilesTest {
         check("Gothic2".equals(GameFiles.detect(notr.toFile())), "The addon world is Gothic II");
         file(notr.resolve("system/TheChroniclesOfMyrtana.ini"), new byte[] {1});
         check("Archolos".equals(GameFiles.detect(notr.toFile())), "The Archolos ini wins over the worlds");
+        check(!GameFiles.isArcholos2(notr.toFile()), "Archolos before 2.0");
+        Path archolos2 = root.resolve("archolos2");
+        file(archolos2.resolve("Data/KM_Patches.mod"), new byte[] {1});
+        check(GameFiles.isArcholos2(archolos2.toFile()), "Archolos 2.0 has patches");
+        check(GameFiles.detect(archolos2.toFile()) == null, "Archolos 2.0 is not playable yet");
 
         file(notr.resolve("Data/ModVDF/g2_classic.mod"), new byte[] {1});
         file(notr.resolve("Data/ModVDF/g2_classic_en.mod"), new byte[] {1});

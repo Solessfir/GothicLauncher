@@ -447,7 +447,7 @@ final class SteamSession implements Closeable {
         ids.add(RUSSIAN_VOICES);
         Set<Integer> mine = owned(ids);
         for (Library.Game g : Library.GAMES) {
-            Map<String, Long> sizes = languages(g.appId);
+            Map<String, Long> sizes = languages(g);
             Log.i(TAG, "library: " + g.folder + " " + sizes);
             store.saveLanguages(g.appId, sizes);
         }
@@ -496,10 +496,10 @@ final class SteamSession implements Closeable {
      * Download size per language of the Windows version: shared depots plus the language's own.
      * The key is "" when the game has no language depots.
      */
-    Map<String, Long> languages(int appId) throws Failure {
+    Map<String, Long> languages(Library.Game game) throws Failure {
         long shared = 0;
         Map<String, Long> own = new LinkedHashMap<>();
-        for (Depot d : depots(appId)) {
+        for (Depot d : depots(game)) {
             if (d.fromApp || d.optional || !downloads(d)) continue;
             if (d.language.isEmpty()) {
                 shared += d.size;
@@ -514,7 +514,7 @@ final class SteamSession implements Closeable {
         else if (!own.containsKey("english")) ret.put("english", shared);
         for (Map.Entry<String, Long> e : own.entrySet()) ret.put(e.getKey(), shared + e.getValue());
         Long polishVoices = null;
-        for (Depot d : depots(appId)) if (d.id == POLISH_VOICES) polishVoices = d.size;
+        for (Depot d : depots(game)) if (d.id == POLISH_VOICES) polishVoices = d.size;
         if (polishVoices != null) {
             for (Map.Entry<String, Long> e : ret.entrySet()) if (!hasOwnVoices(e.getKey())) e.setValue(e.getValue() + polishVoices);
         }
@@ -579,9 +579,9 @@ final class SteamSession implements Closeable {
     }
 
     /** Windows depots of the app as DepotDownloader would consider them. */
-    private List<Depot> depots(int appId) throws Failure {
+    private List<Depot> depots(Library.Game game) throws Failure {
         List<Depot> ret = new ArrayList<>();
-        PICSProductInfo info = appInfo(appId);
+        PICSProductInfo info = appInfo(game.appId);
         if (info == null) return ret;
         boolean free = info.getKeyValues().get("common").get("FreeToDownload").asBoolean(false);
         for (KeyValue depot : info.getKeyValues().get("depots").getChildren()) {
@@ -591,9 +591,13 @@ final class SteamSession implements Closeable {
             String language = config.get("language").getValue();
             if (os != null && !os.isEmpty() && !os.contains("windows")) continue;
             if ("1".equals(config.get("lowviolence").getValue())) continue;
+            boolean fromApp = depot.get("depotfromapp").getValue() != null;
+            KeyValue manifest = depot.get("manifests").get(game.branch != null ? game.branch : "public");
+            // DepotDownloader would take the default branch's files for a depot the branch does not have
+            if (game.branch != null && !fromApp && manifest.get("gid").getValue() == null) continue;
             ret.add(new Depot(Integer.parseInt(depot.getName()), language == null ? "" : language,
-                    depot.get("manifests").get("public").get("size").asLong(0), depot.get("dlcappid").getValue() != null, free,
-                    config.get("optionaldlc").getValue() != null, depot.get("depotfromapp").getValue() != null));
+                    manifest.get("size").asLong(0), depot.get("dlcappid").getValue() != null, free,
+                    config.get("optionaldlc").getValue() != null, fromApp));
         }
         return ret;
     }
@@ -612,7 +616,7 @@ final class SteamSession implements Closeable {
      * Downloads the Windows version in the chosen language into the folder. An interrupted download continues
      * from the files already there.
      */
-    void download(int appId, File dir, String language, String voices, final Progress progress) throws Failure {
+    void download(Library.Game game, File dir, String language, String voices, final Progress progress) throws Failure {
         List<License> list = await(licenses, 30, App.text(R.string.og_err_no_games_list));
         final boolean resume = dir.exists();
         // DepotDownloader can record a depot as finished before all of its chunks are written, and its verify option does nothing.
@@ -627,7 +631,7 @@ final class SteamSession implements Closeable {
         final Map<Integer, Long> depotSizes = new HashMap<>();
         final Set<Integer> counted = new HashSet<>();
         final List<Integer> picked = new ArrayList<>();
-        for (Depot d : depots(appId)) {
+        for (Depot d : depots(game)) {
             if (!wanted(d, language, voices)) continue;
             picked.add(d.id);
             // Another app's files count once they arrive, as before
@@ -720,7 +724,7 @@ final class SteamSession implements Closeable {
             d.addListener(listener);
             // Windows files for every architecture in the chosen language; depots without a language come along.
             // The list is explicit so voice packs that do not fit the language stay out.
-            d.add(new AppItem(appId, false, dir.getAbsolutePath(), null, null, false, "windows", true, null,
+            d.add(new AppItem(game.appId, false, dir.getAbsolutePath(), game.branch, null, false, "windows", true, null,
                     false, language.isEmpty() ? null : language, false,
                     picked, Collections.<Long>emptyList(), resume, false));
             d.finishAdding();
