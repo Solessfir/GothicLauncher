@@ -129,7 +129,7 @@ const zenkit::VfsNode* VdfsIndex::find(std::string_view name) const {
 // Text ZEN archives (common in mods) take seconds to parse, so a binary copy is kept next to the saves.
 // Bump the format when the cached data or ZenKit's archive output changes.
 static std::filesystem::path worldCachePath(std::string_view name, const zenkit::VfsNode& source, size_t bytes, zenkit::GameVersion version) {
-  constexpr int format = 1;
+  constexpr int format = 2;
   std::string file(name);
   file += "."+std::to_string(int64_t(source.time()))+"-"+std::to_string(bytes)+"-"+std::to_string(int(version))+"-"+std::to_string(format)+".bin";
   return std::filesystem::path("cache") / file;
