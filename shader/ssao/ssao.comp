@@ -132,7 +132,14 @@ void calcOcclussion(const vec3 at0, const vec3 pos0, const float f0, uint seed, 
     vec3  h      = sampleHemisphereCos(i,numSamples,f0);
 
     vec3  v      = tangent * h;
-    vec3  at1    = project(pos0 + v*sphereLen*r);
+    vec3  smp    = pos0 + v*sphereLen*r;
+    // Projecting a sample behind the camera mirrors it through the screen center, onto an unrelated occluder.
+    if(smp.z*proj[2][3] + proj[3][3] <= 0.0) {
+      addMis(h);
+      continue;
+      }
+
+    vec3  at1    = project(smp);
     if(abs(at1.x)>1.0 || abs(at1.y)>1.0) {
       continue;
       }
