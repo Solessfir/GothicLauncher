@@ -49,6 +49,9 @@ cmake --build build/android-launcher --target OpenGothic-apk
 - `$P shot out.png` saves a 50% copy to read; a full-size phone shot costs about 4x the tokens. Crop `out.full.png` to read small text.
 - Tap and swipe coordinates are screencap pixels in landscape. They are device-specific and listed in `machine.local.md`. Check them with a screenshot before tapping, and fix the list when something moved.
 
+- Several fingers at once: `scripts/MultiTouch.java` (sendevent is denied by SELinux). Compile it with `javac --release 11 -cp <android.jar>`, turn it into a jar with `d8 --output mt.jar MultiTouch.class`, push it, then `CLASSPATH=/data/local/tmp/mt.jar app_process / MultiTouch d 0 500 800 w 60 m 0 500 560 w 900 s /data/local/tmp/a.png u 0`. Delete the jar afterwards.
+- `goto vob <NPC> 1` puts the hero inside the NPC with nothing in focus: walk back about a second before testing Use. A working NPC takes 2-3 s to start talking. The first tap after a console command only closes the console.
+
 ## Profiling
 
 See `android/tools/README.md`: the Perfetto config, the capture, and `trace_processor` with `android/tools/performance.sql`.
