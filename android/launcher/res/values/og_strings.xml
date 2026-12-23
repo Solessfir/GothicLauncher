@@ -173,6 +173,7 @@
     <string name="og_err_write_backup">Cannot write the backup.</string>
     <string name="og_err_open_backup">Cannot open the backup.</string>
     <string name="og_err_open_archive">Cannot open the archive.</string>
+    <string name="og_err_damaged_archive">The game file is damaged, incomplete or in an unsupported format. Copy or download it again, or make a new ordinary ZIP without a password.</string>
     <string name="og_err_open_folder">Cannot open the folder.</string>
     <string name="og_err_no_game">Found no Gothic, Gothic II or Archolos installation.</string>
     <string name="og_err_no_picker">This device has no file picker.</string>

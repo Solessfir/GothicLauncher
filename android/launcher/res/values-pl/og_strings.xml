@@ -171,6 +171,7 @@
     <string name="og_err_write_backup">Nie udało się zapisać kopii zapasowej.</string>
     <string name="og_err_open_backup">Nie udało się otworzyć kopii zapasowej.</string>
     <string name="og_err_open_archive">Nie udało się otworzyć archiwum.</string>
+    <string name="og_err_damaged_archive">Plik gry jest uszkodzony, niekompletny lub ma nieobsługiwany format. Skopiuj lub pobierz go ponownie albo utwórz nowy, zwykły ZIP bez hasła.</string>
     <string name="og_err_open_folder">Nie udało się otworzyć folderu.</string>
     <string name="og_err_no_game">Nie znaleziono instalacji Gothic, Gothic II ani Archolos.</string>
     <string name="og_err_no_picker">To urządzenie nie ma wyboru plików.</string>

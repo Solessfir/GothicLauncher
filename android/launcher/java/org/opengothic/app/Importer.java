@@ -8,8 +8,10 @@ import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 
 import org.opengothic.launcher.R;
+import org.tukaani.xz.CorruptedInputException;
 
 import java.io.BufferedInputStream;
+import java.io.EOFException;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -24,6 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipException;
 import java.util.zip.ZipInputStream;
 
 /**
@@ -105,6 +108,10 @@ final class Importer {
         new Thread(() -> {
             try {
                 imported = run(app, uri, folder, installer);
+            } catch (ZipException | EOFException | CorruptedInputException e) {
+                // The decoders only report internals such as "invalid distance code"
+                String detail = e.getMessage();
+                error = App.text(R.string.og_err_damaged_archive) + (detail == null ? "" : "\n\n(" + detail + ")");
             } catch (IOException | RuntimeException e) {
                 error = String.valueOf(e.getMessage());
             } finally {

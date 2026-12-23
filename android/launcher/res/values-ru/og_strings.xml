@@ -171,6 +171,7 @@
     <string name="og_err_write_backup">Не удалось записать резервную копию.</string>
     <string name="og_err_open_backup">Не удалось открыть резервную копию.</string>
     <string name="og_err_open_archive">Не удалось открыть архив.</string>
+    <string name="og_err_damaged_archive">Файл игры повреждён, неполон или имеет неподдерживаемый формат. Скопируйте или скачайте его ещё раз либо создайте новый обычный ZIP без пароля.</string>
     <string name="og_err_open_folder">Не удалось открыть папку.</string>
     <string name="og_err_no_game">Не найдена установка Gothic, Gothic II или Archolos.</string>
     <string name="og_err_no_picker">На этом устройстве нет выбора файлов.</string>
