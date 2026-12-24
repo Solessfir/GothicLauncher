@@ -1541,7 +1541,8 @@ void DirectMemory::setupMemoryFunctions() {
       }
     });
   vm.override_function("MEM_ReadStatArr",      [this](zenkit::DaedalusVm& vm){ return mem_readstatarr(vm); });
-  vm.override_function("MEM_ReadStatStringArr",[this](zenkit::DaedalusVm& vm){ return mem_readstatstringarr(vm); });
+  if(vm.find_symbol_by_name("MEM_ReadStatStringArr")!=nullptr)
+    vm.override_function("MEM_ReadStatStringArr",[this](zenkit::DaedalusVm& vm){ return mem_readstatstringarr(vm); });
   vm.override_function("MEM_WriteStatArr",     [this](zenkit::DaedalusVm& vm){ return mem_writestatarr(vm); });
 
   // ## MEM_Alloc and MEM_Free ##

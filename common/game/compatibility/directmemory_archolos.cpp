@@ -353,7 +353,9 @@ void DirectMemory::createDialogObjects(Npc& npc, const std::vector<GameScript::D
     prev = node;
     dialogObjects.titles.push_back(c.title);
     }
+  dialogObjects.manager = manager->get_instance();
   mem_assigninst(int(manager->index()),int(man));
+  dialogObjects.assigned = true;
   }
 
 /// Archolos 2.0 follows the choice under the cursor: it shows the beard or the part of a house, and moves the pieces of the
@@ -381,6 +383,8 @@ void DirectMemory::eventDialogSelection(Npc& npc, const std::vector<GameScript::
   }
 
 void DirectMemory::eventDialogSelectionEnd() {
+  if(dialogObjects.assigned)
+    vm.find_symbol_by_name("MEM_INFORMATIONMAN")->set_instance(dialogObjects.manager);
   for(auto ptr:dialogObjects.texts)
     mem32.free(ptr);
   for(auto ptr:dialogObjects.blocks)

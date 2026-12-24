@@ -178,6 +178,8 @@ class DirectMemory {
       std::vector<std::string> titles;
       ptr32_t                  view = 0; // zCViewDialogChoice
       int                      nr   = 0;
+      std::shared_ptr<zenkit::DaedalusInstance> manager; // what MEM_INFORMATIONMAN was before the dialog
+      bool                     assigned = false;
       };
     DialogObjects             dialogObjects;
     std::vector<std::string>  journalTitles;

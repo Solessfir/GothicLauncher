@@ -888,6 +888,9 @@ final class ControllerSetup {
                 // A game not started yet starts from the shared layout, not from this one section
                 seed(activity, root, game, from);
                 write(file(game), section, values, whole);
+                File other = Library.otherUser(root, game);
+                File otherLayout = other == null ? null : new File(other, "Gamepad.ini");
+                if (otherLayout != null && otherLayout.isFile()) write(otherLayout, section, values, whole);
             } catch (IOException e) {
                 if (!writeFailed) Toast.makeText(activity, e.getMessage(), Toast.LENGTH_LONG).show();
                 writeFailed = true;

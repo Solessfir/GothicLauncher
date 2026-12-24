@@ -132,6 +132,13 @@ final class Library {
         return classic(root, game) ? "Gothic2Classic" : game.folder;
     }
 
+    /** The save folder of the version of the game that is not chosen, or null for a game with only one. */
+    static File otherUser(File root, Game game) {
+        String other = "Gothic2".equals(game.folder) ? "Gothic2Classic" : game == ARCHOLOS2 ? "Archolos2Hardcore" : null;
+        if (other == null) return null;
+        return new File(new File(root, "User"), other.equals(userFolder(root, game)) ? game.folder : other);
+    }
+
     /** What a folder from userFolder() belongs to. */
     static String userTitle(String userFolder) {
         if ("Gothic2Classic".equals(userFolder)) return App.text(R.string.og_edition_classic);

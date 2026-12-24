@@ -1298,7 +1298,7 @@ void GameMenu::journalInput(KeyCodec::Action key) {
   const int32_t dy=key==KeyCodec::Forward ? -1 : 1;
   if(journalContent!=nullptr) {
     for(auto& i:hItems)
-      if(isJournalEntry(i) && !i.name.ends_with("_TITLE"))
+      if(isJournalEntry(i) && !i.name.ends_with("_TITLE") && (i.handle->flags & zenkit::MenuItemFlag::MULTILINE))
         i.scroll=std::max(0,i.scroll+dy);
     }
   else {
