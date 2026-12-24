@@ -36,7 +36,8 @@ cmake --build build/android-launcher --target OpenGothic-apk
 
 ## Launching
 
-- Game folders: `Gothic1`, `Gothic2`, `Gothic2Classic`, `Archolos`.
+- Game folders: `Gothic1`, `Gothic2`, `Archolos` (1.x), `Archolos2`. Save folders under `User/` are the same, plus `Gothic2Classic` and `Archolos2Hardcore`.
+- The `am start` options are ignored while the launcher is already on screen: `$P stop` first. Naming `Archolos` or `Archolos2` also switches the version the player had chosen, so put it back afterwards.
 - `$P play Gothic2 "-save 1"` loads `save_slot_1.sav`, and `-save q3` loads `save_quick_3.sav`. Pick an existing save with `$P saves Gothic2`.
 - Data lives in `/sdcard/Android/data/org.opengothic.launcher/files/`. Game files are in `<Game>/`, while saves, `Gothic.ini` and `log.txt` are in `User/<Game>/`.
 - Read the game log with `$P log <Game>`.
