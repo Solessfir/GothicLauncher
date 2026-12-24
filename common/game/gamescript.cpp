@@ -303,6 +303,24 @@ void GameScript::dmaShoot(Npc& npc) {
     dma->eventShoot(npc);
   }
 
+void GameScript::dmaDialogSelection(Npc& npc, const std::vector<DlgChoice>& choices, size_t selected) {
+  if(dma!=nullptr)
+    dma->eventDialogSelection(npc,choices,selected);
+  }
+
+void GameScript::dmaDialogSelectionEnd() {
+  if(dma!=nullptr)
+    dma->eventDialogSelectionEnd();
+  }
+
+auto GameScript::dmaJournalPage(std::string_view page) -> JournalPage {
+  return dma==nullptr ? JournalPage() : dma->journalPage(page);
+  }
+
+auto GameScript::dmaJournalEntry(std::string_view page, int index) -> JournalEntry {
+  return dma==nullptr ? JournalEntry() : dma->journalEntry(page,index);
+  }
+
 void GameScript::dmaTradeBegin() {
   if(dma!=nullptr)
     dma->eventTradeBegin();

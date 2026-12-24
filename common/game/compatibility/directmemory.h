@@ -100,6 +100,10 @@ class DirectMemory {
     uint32_t    lockPickBreakRange(uint32_t fallback);
     void        eventShoot(Npc& npc);
     void        eventTradeBegin();
+    void        eventDialogSelection(Npc& npc, const std::vector<GameScript::DlgChoice>& choices, size_t selected);
+    void        eventDialogSelectionEnd();
+    auto        journalPage(std::string_view page) -> GameScript::JournalPage;
+    auto        journalEntry(std::string_view page, int index) -> GameScript::JournalEntry;
     bool        dialogCameraDisabled() const { return dialogCameraOff; }
     bool        saveDisabled() const { return saveOff; }
     bool        loadDisabled() const { return loadOff; }
@@ -162,6 +166,23 @@ class DirectMemory {
       zenkit::DaedalusSymbol* worldName        = nullptr;
       };
     ArcholosCallbacks archolos;
+
+    /// The objects of the engine that a hook of the dialogs reads: oCInformationManager and what it points to
+    struct DialogObjects {
+      std::vector<ptr32_t>     blocks;
+      std::vector<ptr32_t>     texts;
+      std::vector<std::string> titles;
+      ptr32_t                  view = 0; // zCViewDialogChoice
+      int                      nr   = 0;
+      };
+    DialogObjects             dialogObjects;
+    std::vector<std::string>  journalTitles;
+    GameScript::JournalEntry  journalValues;
+    void        writeMember(ptr32_t obj, std::string_view member, int32_t value);
+    auto        allocObject(std::string_view cls) -> ptr32_t;
+    void        createDialogObjects(Npc& npc, const std::vector<GameScript::DlgChoice>& choices);
+    void        setupJournalPages();
+    void        callArcholos(std::string_view func);
     void        setupArcholos();
     void        tickArcholos();
     bool        askArcholos(zenkit::DaedalusSymbol* func, bool fallback, Npc* self = nullptr, Npc* other = nullptr);
@@ -301,6 +322,7 @@ class DirectMemory {
     std::bitset<1100>                keysReleaseLater;
     int                              lastSpellFocus = -1;
     auto        mobPointer(Interactive& mob) -> ptr32_t;
+    auto        mobAt(ptr32_t ptr) const -> Interactive*;
     void        setupFocusMagic();
     void        setupQuiverFunctions();
     void        setupTrialogFunctions();

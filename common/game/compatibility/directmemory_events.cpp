@@ -203,6 +203,13 @@ auto DirectMemory::mobPointer(Interactive& mob) -> ptr32_t {
   return mobBase + i*uint32_t(sizeof(Compatibility::MobSlot));
   }
 
+auto DirectMemory::mobAt(ptr32_t ptr) const -> Interactive* {
+  if(mobBase==0 || ptr<mobBase)
+    return nullptr;
+  const size_t i = (ptr-mobBase)/uint32_t(sizeof(Compatibility::MobSlot));
+  return i<mobs.size() ? mobs[i] : nullptr;
+  }
+
 void DirectMemory::clearMobs() {
   std::fill(mobs.begin(),mobs.end(),nullptr);
   mobIndex.clear();

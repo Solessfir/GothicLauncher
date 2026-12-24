@@ -200,6 +200,7 @@ GameMenu::GameMenu(MenuRoot &owner, KeyCodec& keyCodec, zenkit::DaedalusVm& vm, 
   for(auto& i:hItems)
     if(i.handle!=nullptr && i.handle->type==zenkit::MenuItemType::LISTBOX)
       journalMenu = true;
+  initJournalPages();
   float infoX = 1000.0f/scriptDiv;
   float infoY = 7500.0f/scriptDiv;
 
@@ -292,14 +293,48 @@ bool GameMenu::isCompatible(const QuestLog::Quest& q, QuestStat st) {
   return (uint8_t(q.status)==uint8_t(st) && q.section!=QuestLog::Section::Note);
   }
 
-int32_t GameMenu::numQuests(const QuestLog* ql, QuestStat st) {
-  if(ql==nullptr)
-    return 0;
-  int32_t num = 0;
-  for(size_t i=0; i<ql->questCount(); ++i)
-    if(isCompatible(ql->quest(i),st))
-      ++num;
-  return num;
+std::vector<std::string_view> GameMenu::journalTitles(const Item& list) const {
+  std::vector<std::string_view> ret;
+  for(auto& page:journalPages)
+    if(page.name==list.handle->user_string[0]) {
+      ret.assign(page.titles.begin(),page.titles.end());
+      return ret;
+      }
+  auto* log = Gothic::inst().questLog();
+  if(log==nullptr)
+    return ret;
+  const auto st = toStatus(list.handle->user_string[0]);
+  for(size_t i=log->questCount(); i>0; --i)
+    if(auto& quest = log->quest(i-1); isCompatible(quest,st))
+      ret.push_back(quest.name);
+  return ret;
+  }
+
+GameMenu::JournalPage* GameMenu::journalPage(const Item& list) {
+  for(auto& page:journalPages)
+    if(page.name==list.handle->user_string[0])
+      return &page;
+  return nullptr;
+  }
+
+/// The bestiary and the wanted posters of Archolos 2.0. Their items lie over the whole journal and show only with an open entry.
+void GameMenu::initJournalPages() {
+  auto* world = Gothic::inst().world();
+  for(std::string_view name:{"BESTIARY","BOUNTYLOG"}) {
+    const std::string category = "MENU_ITEM_SEL_"  + std::string(name);
+    const std::string viewer   = "MENU_ITEM_"      + std::string(name) + "_";
+    auto it = std::find_if(std::begin(hItems),std::end(hItems),[&](const Item& i) { return i.name==category; });
+    if(it==std::end(hItems))
+      continue;
+    auto page = world==nullptr ? GameScript::JournalPage() : world->script().dmaJournalPage(name);
+    const auto drop = page.unlocked ? zenkit::MenuItemFlag::DISABLED : zenkit::MenuItemFlag::SELECTABLE;
+    it->handle->flags = zenkit::MenuItemFlag(uint32_t(it->handle->flags) & ~uint32_t(drop));
+    for(auto& i:hItems)
+      if(i.name.starts_with(viewer))
+        i.visible = false;
+    set(viewer+"COMPLETED_INFO",page.summary);
+    journalPages.push_back({std::string(name),std::move(page.summary),std::move(page.titles)});
+    }
   }
 
 void GameMenu::initItems() {
@@ -830,8 +865,14 @@ void GameMenu::paintEvent(PaintEvent &e) {
                0,0,back->w(),back->h());
     }
 
+  // The open entry covers the whole journal, also the categories that follow it in the menu of Archolos 2.0
   for(auto& hItem:hItems)
-    drawItem(p,hItem);
+    if(!isJournalEntry(hItem))
+      drawItem(p,hItem);
+  if(journalContent!=nullptr)
+    for(auto& hItem:hItems)
+      if(isJournalEntry(hItem))
+        drawItem(p,hItem);
 
   if(menu->flags & zenkit::MenuFlag::SHOW_INFO) {
     if(auto sel=selectedItem()) {
@@ -939,8 +980,13 @@ void GameMenu::drawItem(Painter& p, Item& hItem) {
      std::min(tw,th)>100*2+fnt.pixelSize()) {
     padd = 100; // TODO: find out exact padding formula
     }
-  auto tRect   = Rect(x+padd,y+fnt.pixelSize()+padd,
-                      tw-2*padd, th-2*padd);
+  int paddX = padd, paddY = padd;
+  if(isJournalEntry(hItem) && journalPage(*journalList)!=nullptr && !hItem.name.ends_with("_TITLE")) {
+    paddX = int(float(w()*std::max(item->frame_sizex,0))/scriptDiv);
+    paddY = int(float(h()*std::max(item->frame_sizey,0))/scriptDiv);
+    }
+  auto tRect   = Rect(x+paddX,y+fnt.pixelSize()+paddY,
+                      tw-2*paddX, th-2*paddY);
 
   if(flags & zenkit::MenuItemFlag::MULTILINE) {
     int lineCnt     = fnt.lineCount(tRect.w,textBuf.data());
@@ -950,12 +996,12 @@ void GameMenu::drawItem(Painter& p, Item& hItem) {
     hItem.scroll = std::max(hItem.scroll, 0);
     if(lineCnt>linesInView+hItem.scroll) {
       p.setBrush(*down);
-      p.drawRect(x+(tw-down->w())/2, y+th-padd,
+      p.drawRect(x+(tw-down->w())/2, y+th-std::max(paddY,int(down->h())),
                  down->w(), down->h());
       }
     if(hItem.scroll>0) {
       p.setBrush(*up);
-      p.drawRect(x+(tw-up->w())/2, y+padd-up->h(),
+      p.drawRect(x+(tw-up->w())/2, y+std::max(paddY-int(up->h()),0),
                  up->w(), up->h());
       }
     } else {
@@ -970,13 +1016,9 @@ void GameMenu::drawItem(Painter& p, Item& hItem) {
     drawSlider(p,hItem,x,y,szX,szY);
     }
   else if(item->type==zenkit::MenuItemType::LISTBOX) {
-    if(auto ql = Gothic::inst().questLog()) {
-      const int px = int(float(w()*item->frame_sizex)/scriptDiv);
-      const int py = int(float(h()*item->frame_sizey)/scriptDiv);
-
-      auto st = toStatus(item->user_string[0]);
-      drawQuestList(p, hItem, x+px,y+py, szX-2*px,szY-2*py, *ql,st);
-      }
+    const int px = int(float(w()*item->frame_sizex)/scriptDiv);
+    const int py = int(float(h()*item->frame_sizey)/scriptDiv);
+    drawQuestList(p, hItem, x+px,y+py, szX-2*px,szY-2*py);
     }
   else if(item->type==zenkit::MenuItemType::INPUT) {
     string_frm textBuf;
@@ -1043,19 +1085,16 @@ void GameMenu::drawSlider(Painter& p, Item& it, int x, int y, int sw, int sh) {
              0,0,p.brush().w(),p.brush().h());
   }
 
-void GameMenu::drawQuestList(Painter& p, Item& it, int x, int y, int w, int h,
-                             const QuestLog& log, QuestStat st) {
+void GameMenu::drawQuestList(Painter& p, Item& it, int x, int y, int w, int h) {
+  const auto titles = journalTitles(it);
   int     itY       = y;
   int32_t listId    = -1;
-  int32_t listLen   = numQuests(&log,st);
+  int32_t listLen   = int32_t(titles.size());
   int32_t listBegin = it.scroll;
   int32_t listEnd   = listLen;
 
   const float scale = Gothic::interfaceScale(this)*journalScale();
-  for(size_t i=0; i<log.questCount(); i++) {
-    auto& quest = log.quest(log.questCount()-i-1);
-    if(!isCompatible(quest,st))
-      continue;
+  for(auto title:titles) {
     ++listId;
     if(listId<listBegin)
       continue;
@@ -1065,13 +1104,13 @@ void GameMenu::drawQuestList(Painter& p, Item& it, int x, int y, int w, int h,
       ft = Resources::FontType::Hi;
 
     auto& fnt = Resources::font(it.handle->fontname,ft,scale);
-    auto sz  = fnt.textSize(w,quest.name);
+    auto sz  = fnt.textSize(w,title);
     if(itY+sz.h>h+y) {
       listEnd = listId;
       break;
       }
 
-    fnt.drawText(p,x,itY+int(fnt.pixelSize()),w,sz.h,quest.name,Tempest::AlignLeft);
+    fnt.drawText(p,x,itY+int(fnt.pixelSize()),w,sz.h,title,Tempest::AlignLeft);
     itY+=sz.h;
     }
 
@@ -1115,6 +1154,7 @@ bool GameMenu::closeNestedView() {
     pendingDelete=nullptr;
     }
   else if(journalContent!=nullptr) {
+    hideJournalEntry();
     journalContent->visible=journalContentWasVisible;
     journalContent=nullptr;
     curItem=uint32_t(journalList-hItems);
@@ -1130,7 +1170,82 @@ bool GameMenu::closeNestedView() {
   return true;
   }
 
+void GameMenu::showJournalEntry(JournalPage& page) {
+  auto* world = Gothic::inst().world();
+  if(world==nullptr || journalList->value<0 || size_t(journalList->value)>=page.titles.size())
+    return;
+  const std::string prefix  = "MENU_ITEM_"+page.name+"_";
+  const std::string viewer  = prefix+"CONTENT_VIEWER";
+  Item*             content = nullptr;
+  for(auto& i:hItems) {
+    if(!i.name.starts_with(prefix) || i.name.ends_with("_COMPLETED_INFO"))
+      continue;
+    if(i.name==viewer) {
+      content = &i;
+      continue;
+      }
+    i.visible = true;
+    i.scroll  = 0;
+    }
+  if(content==nullptr)
+    return;
+
+  const auto entry = world->script().dmaJournalEntry(page.name,journalList->value);
+  for(auto& [name,text]:entry.texts)
+    set(name,text);
+  for(auto& [name,image]:entry.images)
+    set(name,Resources::loadTexture(image));
+  if(journalContent==nullptr)
+    journalContentWasVisible = false;
+  journalContent  = content;
+  content->visible = true;
+  content->scroll  = 0;
+  curItem          = uint32_t(content-hItems);
+  Feedback::play(Feedback::Effect::Confirm);
+  update();
+  }
+
+bool GameMenu::isJournalEntry(const Item& item) {
+  if(journalContent==nullptr || journalList==nullptr)
+    return false;
+  if(&item==journalContent)
+    return true;
+  auto* page = journalPage(*journalList);
+  return page!=nullptr && item.name.starts_with("MENU_ITEM_"+page->name+"_") && !item.name.ends_with("_COMPLETED_INFO");
+  }
+
+void GameMenu::hideJournalEntry() {
+  for(auto& i:hItems)
+    if(&i!=journalContent && isJournalEntry(i))
+      i.visible = false;
+  }
+
+/// The step of the arrow at the top of an open entry, zero elsewhere
+int GameMenu::journalArrowAt(Point pos) {
+  for(auto& i:hItems)
+    if(i.visible && i.handle!=nullptr && itemRect(i).contains(pos)) {
+      if(i.name.ends_with("_NAV_LEFT"))
+        return -1;
+      if(i.name.ends_with("_NAV_RIGHT"))
+        return 1;
+      }
+  return 0;
+  }
+
+void GameMenu::stepJournalEntry(int step) {
+  auto* page = journalPage(*journalList);
+  if(page==nullptr || page->titles.empty())
+    return;
+  const int count = int(page->titles.size());
+  journalList->value = (journalList->value+step+count)%count;
+  showJournalEntry(*page);
+  }
+
 void GameMenu::showQuest() {
+  if(auto* page = journalPage(*journalList)) {
+    showJournalEntry(*page);
+    return;
+    }
   auto* log=Gothic::inst().questLog();
   auto* content=selectedContentItem(journalList);
   if(log==nullptr || content==nullptr) return;
@@ -1167,13 +1282,23 @@ void GameMenu::journalInput(KeyCodec::Action key) {
     showQuest();
     return;
     }
+  if(journalContent!=nullptr && (key==KeyCodec::Left || key==KeyCodec::RotateL)) {
+    stepJournalEntry(-1);
+    return;
+    }
+  if(journalContent!=nullptr && (key==KeyCodec::Right || key==KeyCodec::RotateR)) {
+    stepJournalEntry(1);
+    return;
+    }
   if(key!=KeyCodec::Forward && key!=KeyCodec::Back) return;
   const int32_t dy=key==KeyCodec::Forward ? -1 : 1;
   if(journalContent!=nullptr) {
-    journalContent->scroll=std::max(0,journalContent->scroll+dy);
+    for(auto& i:hItems)
+      if(isJournalEntry(i) && !i.name.ends_with("_TITLE"))
+        i.scroll=std::max(0,i.scroll+dy);
     }
   else {
-    const int32_t count=numQuests(Gothic::inst().questLog(),toStatus(journalList->handle->user_string[0]));
+    const int32_t count=int32_t(journalTitles(*journalList).size());
     journalList->value=std::clamp(journalList->value+dy,0,std::max(0,count-1));
     }
   update();
@@ -1449,9 +1574,6 @@ GameMenu::Item* GameMenu::itemAt(Point pos, int& index, bool textOnly) {
   }
 
 int32_t GameMenu::questAt(const Item& list, Point pos) {
-  auto* log = Gothic::inst().questLog();
-  if(log==nullptr)
-    return -1;
   // Same layout as drawItem and drawQuestList.
   const auto& item = *list.handle;
   const auto  rect = itemRect(list);
@@ -1461,18 +1583,14 @@ int32_t GameMenu::questAt(const Item& list, Point pos) {
   if(pos.x<x || pos.x>=x+lw || pos.y<y)
     return -1;
 
-  const auto  st    = toStatus(item.user_string[0]);
   const float scale = Gothic::interfaceScale(this)*journalScale();
   auto&       fnt   = Resources::font(item.fontname,Resources::FontType::Normal,scale);
   int32_t     id    = -1;
   int         top   = y;
-  for(size_t i=0; i<log->questCount(); ++i) {
-    auto& quest = log->quest(log->questCount()-i-1);
-    if(!isCompatible(quest,st))
-      continue;
+  for(auto title:journalTitles(list)) {
     if(++id<list.scroll)
       continue;
-    const int rowH = fnt.textSize(lw,quest.name).h;
+    const int rowH = fnt.textSize(lw,title).h;
     if(top+rowH>y+lh)
       break;
     if(pos.y<top+rowH)
@@ -1532,8 +1650,13 @@ bool GameMenu::pressMouse(Point pos) {
   if(ctrlInput!=nullptr || pendingDelete!=nullptr)
     return false;
   hoverMouse(pos);
+  if(journalContent!=nullptr) {
+    if(const int step = journalArrowAt(pos))
+      stepJournalEntry(step);
+    return false;
+    }
   if(journalList!=nullptr)
-    return journalContent==nullptr && questAt(*journalList,pos)>=0;
+    return questAt(*journalList,pos)>=0;
   int  index = 0;
   auto hit   = itemAt(pos,index);
   if(hit==nullptr)
@@ -1697,7 +1820,7 @@ const GthFont& GameMenu::getTextFont(const GameMenu::Item &it) {
   if(journalMenu)
     scale *= journalScale();
   GthFont ret;
-  if(!isEnabled(it.handle))
+  if(!isEnabled(it.handle) || (journalMenu && (it.handle->flags & zenkit::MenuItemFlag::DISABLED)))
     return Resources::font(it.handle->fontname, Resources::FontType::Disabled, scale);
   if(selectionIncludes(it))
     return Resources::font(it.handle->fontname, Resources::FontType::Hi, scale);
@@ -2005,8 +2128,12 @@ void GameMenu::execCommands(std::string str, bool isClick, KeyCodec::Action hint
       auto& i = hItems[id];
       if(i.handle != nullptr && i.handle->type==zenkit::MenuItemType::LISTBOX) {
         i.visible = (i.name==arg0);
+        if(auto* page = journalPage(i))
+          for(auto& info:hItems)
+            if(info.name=="MENU_ITEM_"+page->name+"_COMPLETED_INFO")
+              info.visible = i.visible;
         if(i.visible && isClick) {
-          const int32_t count=numQuests(Gothic::inst().questLog(),toStatus(i.handle->user_string[0]));
+          const int32_t count=int32_t(journalTitles(i).size());
           if(count==0) continue;
           journalCategory=curItem;
           journalList=&i;

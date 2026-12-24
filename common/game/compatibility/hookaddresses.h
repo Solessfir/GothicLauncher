@@ -49,6 +49,7 @@ namespace HookAdr {
   constexpr uint32_t DropUnconscious        = 0x735FAB; // oCNpc::DropUnconscious: esi = oCNpc*, CoM keeps the weapons of the hero in some scenes
   constexpr uint32_t LockPickBreak          = 0x724001; // oCMobLockable::PickLock: ecx = the range of the random number, also at 0x724D41
   // Archolos 2.0
+  constexpr uint32_t InfoManagerUpdate      = 0x660BB0; // oCInformationManager::OnUpdate, every frame of a dialog
   constexpr uint32_t DoShootArrow           = 0x7446B0; // oCNpc::DoShootArrow: ecx = oCNpc*
   constexpr uint32_t ArrowCollision         = 0x6A1A0A; // ebp = oCAIArrow*, [esp+24] = the chance of a hit, [esp+28] = oCNpc* of the target
   constexpr uint32_t TradeBegin             = 0x662E60; // the trade with a character begins

@@ -61,6 +61,13 @@ class GameMenu : public Tempest::Widget {
       Log       = uint8_t(5),
       };
 
+    /// A list of the journal that the scripts fill in themselves
+    struct JournalPage final {
+      std::string              name;
+      std::string              summary;
+      std::vector<std::string> titles;
+      };
+
     struct KeyEditDialog;
     struct SavNameDialog;
     bool                                  statusMenu = false;   // the status screen of the player
@@ -98,6 +105,7 @@ class GameMenu : public Tempest::Widget {
     std::vector<size_t>                    quickLoadSlots;
     Item*                                 journalList = nullptr;
     Item*                                 journalContent = nullptr;
+    std::vector<JournalPage>              journalPages;
     uint32_t                              journalCategory = 0;
     bool                                  journalContentWasVisible = false;
     bool                                  journalMenu = false; // has the quest lists, so its text follows the journal size
@@ -113,8 +121,15 @@ class GameMenu : public Tempest::Widget {
 
     void                                  drawItem(Tempest::Painter& p, Item& it);
     void                                  drawSlider(Tempest::Painter& p, Item& it, int x, int y, int w, int h);
-    void                                  drawQuestList(Tempest::Painter& p, Item& it, int x, int y, int w, int h,
-                                                        const QuestLog& log, QuestStat st);
+    void                                  drawQuestList(Tempest::Painter& p, Item& it, int x, int y, int w, int h);
+    std::vector<std::string_view>         journalTitles(const Item& list) const;
+    JournalPage*                          journalPage(const Item& list);
+    void                                  initJournalPages();
+    void                                  showJournalEntry(JournalPage& page);
+    void                                  hideJournalEntry();
+    bool                                  isJournalEntry(const Item& item);
+    int                                   journalArrowAt(Tempest::Point pos);
+    void                                  stepJournalEntry(int step);
     void                                  showQuest();
     void                                  journalInput(KeyCodec::Action key);
 
@@ -167,7 +182,6 @@ class GameMenu : public Tempest::Widget {
 
     static QuestStat                      toStatus(std::string_view str);
     static bool                           isCompatible(const QuestLog::Quest& q, QuestStat st);
-    static int32_t                        numQuests(const QuestLog* q, QuestStat st);
 
     void                                  set(std::string_view item, const Tempest::Texture2d* value);
     void                                  set(std::string_view item, const uint32_t value);

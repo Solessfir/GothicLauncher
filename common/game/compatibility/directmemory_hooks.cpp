@@ -60,6 +60,7 @@ bool DirectMemory::isHookAnswered(uint32_t address) {
     HookAdr::DropUnconscious,
     HookAdr::LockPickBreak,
     HookAdr::DoShootArrow,
+    HookAdr::InfoManagerUpdate,
     HookAdr::ArrowCollision,
     HookAdr::TradeBegin,
     };

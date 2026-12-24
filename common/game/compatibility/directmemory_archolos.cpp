@@ -2,11 +2,13 @@
 
 #include <Tempest/Log>
 
+#include <algorithm>
 #include <exception>
 
 #include "commandline.h"
 #include "hookaddresses.h"
 #include "logbudget.h"
+#include "utils/string_frm.h"
 #include "world/objects/item.h"
 #include "world/objects/npc.h"
 #include "world/world.h"
@@ -40,6 +42,17 @@ void DirectMemory::setupArcholos() {
   archolos.canJumpBack      = function("C_CANPARADEJUMP");
   archolos.isUnlootable     = function("C_ISUNLOOTABLE");
   archolos.worldName        = function("GETWORLDNAME");
+
+  setupJournalPages();
+
+  // the scripts read the mob from the memory of the character, which only knows the mob of the player
+  if(function("NPC_GETCURRENTMOB")!=nullptr) {
+    vm.override_function("NPC_GETCURRENTMOB",[this](std::shared_ptr<zenkit::INpc> ref) -> int32_t {
+      auto* npc = ref==nullptr ? nullptr : reinterpret_cast<Npc*>(ref->user_ptr);
+      auto* mob = npc==nullptr ? nullptr : npc->interactive();
+      return mob==nullptr ? 0 : int32_t(mobPointer(*mob));
+      });
+    }
 
   // They hide the items of a body that must not be looted by changing the engine's list of the items. canLoot() decides that here.
   for(auto name:{"B_FUCKITEMFLAGS","B_UNFUCKITEMFLAGS"})
@@ -174,4 +187,161 @@ bool DirectMemory::canArrowHit(Npc& shooter, Npc& target) {
   fireHook(HookAdr::ArrowCollision,r);
   mem32.free(arrow);
   return r.args[HitChance]!=0;
+  }
+
+void DirectMemory::callArcholos(std::string_view func) {
+  auto* sym = vm.find_symbol_by_name(func);
+  if(sym==nullptr || sym->type()!=zenkit::DaedalusDataType::FUNCTION)
+    return;
+  try {
+    vm.call_function(sym);
+    }
+  catch(const std::exception& e) {
+    if(logBudget("archolos-callback"))
+      Log::e("DMA: ",func," has failed: ",e.what());
+    }
+  }
+
+/// The scripts fill the pages through functions that change zCMenuItem of the engine. The menus of OpenGothic are not in the
+/// memory of the layer, so these functions only collect the values here.
+void DirectMemory::setupJournalPages() {
+  auto collect = [this](const char* name, auto hook) {
+    auto* sym = vm.find_symbol_by_name(name);
+    if(sym!=nullptr && sym->type()==zenkit::DaedalusDataType::FUNCTION)
+      vm.override_function(name,hook);
+    };
+  collect("ZCMENUITEMLIST__DELETECONTENT",[this](std::string_view) { journalTitles.clear(); });
+  collect("ZCMENUITEMLIST__INSERTEND",[this](std::string_view title, std::string_view, std::string_view, std::string_view) {
+    journalTitles.emplace_back(title);
+    });
+  collect("ZCMENUITEMTEXT_SETTEXT",[this](std::string_view item, std::string_view text) {
+    journalValues.texts.emplace_back(item,text);
+    });
+  collect("ZCMENUITEM_INSERTBACK",[this](std::string_view item, std::string_view image) {
+    journalValues.images.emplace_back(item,image);
+    });
+  collect("ZCMENUITEMTEXT_SETTOPLINE",[](std::string_view, int) {});
+  }
+
+auto DirectMemory::journalPage(std::string_view page) -> GameScript::JournalPage {
+  GameScript::JournalPage ret;
+  auto* unlocked = vm.find_symbol_by_name(string_frm(page,"UNLOCKED"));
+  if(!CommandLine::inst().isArcholos2() || unlocked==nullptr || unlocked->get_int()==0)
+    return ret;
+  ret.unlocked = true;
+  callArcholos(string_frm(page,"_SETTOPICS"));
+  callArcholos(string_frm(page,"_CLEARTMP"));
+  ret.titles = std::move(journalTitles);
+  journalTitles.clear();
+
+  auto* count = vm.find_symbol_by_name(string_frm(page,"COMPLETEDCOUNT"));
+  auto* title = vm.find_symbol_by_name("PRINT_KMCOMPLETEDBOUNTIES");
+  if(count!=nullptr && title!=nullptr)
+    ret.summary = title->get_string()+std::to_string(count->get_int());
+  return ret;
+  }
+
+auto DirectMemory::journalEntry(std::string_view page, int index) -> GameScript::JournalEntry {
+  auto* selected = vm.find_symbol_by_name(string_frm(page,"_SELECTEDITEMID"));
+  if(!CommandLine::inst().isArcholos2() || selected==nullptr)
+    return {};
+  journalValues = {};
+  callArcholos(string_frm(page,"_SETTOPICS"));
+  selected->set_int(index);
+  callArcholos(string_frm(page,"_UPDATESELECTEDITEM"));
+  // the sorted copies of the entries would get into the saves
+  callArcholos(string_frm(page,"_CLEARTMP"));
+  journalTitles.clear();
+  return std::move(journalValues);
+  }
+
+auto DirectMemory::allocObject(std::string_view cls) -> ptr32_t {
+  auto* sym = vm.find_symbol_by_name(cls);
+  if(sym==nullptr || sym->type()!=zenkit::DaedalusDataType::CLASS)
+    return 0;
+  const ptr32_t ptr = mem32.alloc(uint32_t(sym->class_size()),"object of a dialog");
+  if(ptr!=0)
+    dialogObjects.blocks.push_back(ptr);
+  return ptr;
+  }
+
+void DirectMemory::writeMember(ptr32_t obj, std::string_view member, int32_t value) {
+  auto* sym = vm.find_symbol_by_name(member);
+  if(obj!=0 && sym!=nullptr && sym->is_member())
+    mem32.writeInt(obj+ptr32_t(sym->offset_as_member()),value);
+  }
+
+void DirectMemory::createDialogObjects(Npc& npc, const std::vector<GameScript::DlgChoice>& choices) {
+  constexpr int ModeChoice = 2;
+  eventDialogSelectionEnd();
+  auto* manager = vm.find_symbol_by_name("MEM_INFORMATIONMAN");
+  auto* text    = vm.find_symbol_by_name("OCINFOCHOICE.TEXT");
+  const ptr32_t man  = allocObject("OCINFORMATIONMANAGER");
+  const ptr32_t info = allocObject("OCINFO");
+  const ptr32_t view = allocObject("ZCVIEWDIALOGCHOICE");
+  if(manager==nullptr || text==nullptr || man==0 || info==0 || view==0)
+    return;
+
+  dialogObjects.view = view;
+  dialogObjects.nr   = choices[0].handle->nr;
+  writeMember(man, "OCINFORMATIONMANAGER.DLGCHOICE",       int32_t(view));
+  writeMember(man, "OCINFORMATIONMANAGER.NPC",             int32_t(ptrOf(npc)));
+  writeMember(man, "OCINFORMATIONMANAGER.INFO",            int32_t(info));
+  writeMember(man, "OCINFORMATIONMANAGER.MODE",            ModeChoice);
+  writeMember(info,"OCINFO.NR",                            dialogObjects.nr);
+  writeMember(view,"ZCVIEWDIALOGCHOICE.ISACTIVATED",       1);
+  writeMember(view,"ZCVIEWDIALOGCHOICE.CHOICES",           int32_t(choices.size()));
+  // the hooks only check that the lines exist
+  writeMember(view,"ZCVIEWDIALOGCHOICE.M_LISTLINES_ARRAY", int32_t(view));
+
+  ptr32_t prev = 0;
+  for(auto& c:choices) {
+    const ptr32_t item = allocObject("OCINFOCHOICE");
+    const ptr32_t node = allocObject("ZCLIST");
+    if(item==0 || node==0)
+      break;
+    if(auto* str = mem32.deref<zString>(item+ptr32_t(text->offset_as_member()))) {
+      memAssignString(*str,c.title);
+      dialogObjects.texts.push_back(str->ptr);
+      }
+    writeMember(node,"ZCLIST.DATA",int32_t(item));
+    if(prev==0)
+      writeMember(info,"OCINFO.LISTCHOICES_NEXT",int32_t(node)); else
+      writeMember(prev,"ZCLIST.NEXT",int32_t(node));
+    prev = node;
+    dialogObjects.titles.push_back(c.title);
+    }
+  mem_assigninst(int(manager->index()),int(man));
+  }
+
+/// Archolos 2.0 follows the choice under the cursor: it shows the beard or the part of a house, and moves the pieces of the
+/// board games. The other hooks of this place are replaced, see isHookReplaced().
+void DirectMemory::eventDialogSelection(Npc& npc, const std::vector<GameScript::DlgChoice>& choices, size_t selected) {
+  auto it = hooks.find(HookAdr::InfoManagerUpdate);
+  if(!CommandLine::inst().isArcholos2() || it==hooks.end() || selected>=choices.size() || !choices[selected].isSubChoice ||
+     choices[0].handle==nullptr) {
+    eventDialogSelectionEnd();
+    return;
+    }
+
+  auto sameTitle = [](const GameScript::DlgChoice& c, const std::string& title) { return c.title==title; };
+  if(dialogObjects.view==0 || dialogObjects.nr!=choices[0].handle->nr ||
+     !std::equal(choices.begin(),choices.end(),dialogObjects.titles.begin(),dialogObjects.titles.end(),sameTitle))
+    createDialogObjects(npc,choices);
+  if(dialogObjects.view==0)
+    return;
+  writeMember(dialogObjects.view,"ZCVIEWDIALOGCHOICE.CHOICESELECTED",int32_t(selected));
+
+  const auto funcs = it->second;
+  for(auto idx:funcs)
+    if(auto* sym = vm.find_symbol_by_index(idx); sym!=nullptr && !isHookReplaced(sym->name()))
+      callArcholos(sym->name());
+  }
+
+void DirectMemory::eventDialogSelectionEnd() {
+  for(auto ptr:dialogObjects.texts)
+    mem32.free(ptr);
+  for(auto ptr:dialogObjects.blocks)
+    mem32.free(ptr);
+  dialogObjects = {};
   }

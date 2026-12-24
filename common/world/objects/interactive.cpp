@@ -512,6 +512,15 @@ bool Interactive::setMobState(std::string_view scheme, int32_t st) {
   return false;
   }
 
+bool Interactive::startAnim(std::string_view name) {
+  if(visual.startAnimAndGet(name,world.tickCount(),true)==nullptr)
+    return false;
+  // an animation of one frame would end before a slow frame of the game shows it
+  if(visual.updateAnimation(nullptr,this,world,0,true))
+    animChanged = true;
+  return true;
+  }
+
 void Interactive::invokeStateFunc(Npc& npc) {
   if(onStateFunc.empty() || state<0)
     return;

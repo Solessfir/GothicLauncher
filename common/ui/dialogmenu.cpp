@@ -88,6 +88,9 @@ void DialogMenu::tick(uint64_t dt) {
     const auto* entry = isChoiceMenuActive() && !prompt.active && dlgSel<choice.size() ? &choice[dlgSel] : nullptr;
     const bool subChoice = entry!=nullptr && entry->isSubChoice;
     pl->world().script().dmaDialogChoice(entry,subChoice,int(dlgSel));
+    if(entry!=nullptr && other!=nullptr)
+      pl->world().script().dmaDialogSelection(*other,choice,dlgSel); else
+      pl->world().script().dmaDialogSelectionEnd();
     }
 
   if(state==State::PreStart) {
@@ -432,8 +435,10 @@ void DialogMenu::close() {
   auto prevPl  = pl;
   auto prevNpc = other;
 
-  if(pl!=nullptr)
+  if(pl!=nullptr) {
     pl->world().script().dmaDialogChoice(nullptr,false,-1);
+    pl->world().script().dmaDialogSelectionEnd();
+    }
 
   if(pl!=nullptr) {
     // the guests of a trialog go back to the speech that is not a dialog
@@ -535,6 +540,7 @@ void DialogMenu::onEntry(const GameScript::DlgChoice &e) {
     }
   if(pl && other) {
     pl->world().script().dmaDialogChoice(nullptr,false,-1);
+    pl->world().script().dmaDialogSelectionEnd();
     selected = e;
     depth    = 1;
     dlgTrade = e.isTrade;

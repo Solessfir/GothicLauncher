@@ -22,6 +22,7 @@
 #include "world/world.h"
 #include "gothic.h"
 #include "commandline.h"
+#include "utils/string_frm.h"
 
 using namespace Tempest;
 using namespace Compatibility;
@@ -108,6 +109,41 @@ const std::string& DirectMemory::memory_instance::get_string(const zenkit::Daeda
   return empty;
   }
 
+
+/// The scripts find the class of an object through its table of virtual functions in the engine, which is not in the memory of the layer.
+static bool isInherited(const zenkit::DaedalusVm& vm, int32_t vtbl, int32_t classDef) {
+  static constexpr std::pair<std::string_view,std::string_view> Classes[] = {
+    {"OCNPC",          ""},
+    {"OCITEM",         ""},
+    {"ZCMOVER",        ""},
+    {"ZCVOBLIGHT",     ""},
+    {"OCMOB",          ""},
+    {"OCMOBINTER",     "OCMOB"},
+    {"OCMOBFIRE",      "OCMOBINTER"},
+    {"OCMOBBED",       "OCMOBINTER"},
+    {"OCMOBSWITCH",    "OCMOBINTER"},
+    {"OCMOBWHEEL",     "OCMOBINTER"},
+    {"OCMOBLADDER",    "OCMOBINTER"},
+    {"OCMOBLOCKABLE",  "OCMOBINTER"},
+    {"OCMOBCONTAINER", "OCMOBLOCKABLE"},
+    {"OCMOBDOOR",      "OCMOBLOCKABLE"},
+    };
+  auto isConstant = [&vm](std::string_view cls, std::string_view suffix, int32_t value) {
+    auto* sym = vm.find_symbol_by_name(string_frm(cls,suffix));
+    return sym!=nullptr && sym->type()==zenkit::DaedalusDataType::INT && sym->get_int()==value;
+    };
+
+  std::string_view cls;
+  for(auto& c:Classes)
+    if(isConstant(c.first,"_VTBL",vtbl))
+      cls = c.first;
+  while(!cls.empty()) {
+    if(isConstant(cls,"_CLASSDEF",classDef))
+      return true;
+    cls = std::find_if(std::begin(Classes),std::end(Classes),[cls](auto& c) { return c.first==cls; })->second;
+    }
+  return false;
+  }
 
 DirectMemory::DirectMemory(GameScript& owner, zenkit::DaedalusVm& vm) : gameScript(owner), vm(vm), cpu(*this, mem32), handles(mem32) {
   if(auto v = vm.find_symbol_by_name("Ikarus_Version")) {
@@ -1443,6 +1479,11 @@ void DirectMemory::setupMemoryFunctions() {
     if(!ownedStrings.empty())
       syncOwnedStrings(ptr32_t(address),1);
     });
+  if(vm.find_symbol_by_name("MEM_CheckInheritance")!=nullptr) {
+    vm.override_function("MEM_CheckInheritance",[this](int object, int classDef) -> int32_t {
+      return object!=0 && classDef!=0 && isInherited(vm,mem32.readInt(ptr32_t(object)),classDef);
+      });
+    }
   vm.override_function("MEM_CompareBytes",[this](int first, int second, int count) -> int32_t {
     if(count<0)
       return 0;

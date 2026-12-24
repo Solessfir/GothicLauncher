@@ -11,6 +11,7 @@
 #include "world/aiqueue.h"
 #include "utils/keycodec.h"
 #include "logbudget.h"
+#include "world/objects/interactive.h"
 #include "world/objects/item.h"
 #include "world/objects/npc.h"
 #include "world/world.h"
@@ -28,6 +29,7 @@ static constexpr uint32_t OCGAME__TRIGGERCHANGELEVEL = 7109360;
 static constexpr uint32_t ZCVOB__SETPOSITIONWORLD    = 6404976;
 static constexpr uint32_t OCNPC__GETMODEL            = 7571232;
 static constexpr uint32_t ZCMODEL__STARTANIMATION    = 5746544;
+static constexpr uint32_t OCMOB__GETMODEL            = 7454432; // 0x71BEE0
 static constexpr uint32_t ZCMODEL__ISANIMATIONACTIVE  = 5727888;
 static constexpr uint32_t OCINFOMANAGER__GETINFORMATION = 7350544;
 static constexpr uint32_t ZCSNDSYS_MSS__REMOVEALLACTIVESOUNDS = 5167008;
@@ -410,7 +412,12 @@ void DirectMemory::setupEngineCalls() {
     return 0;
     });
 
+  // The model of a mob stands for the mob itself: the scripts only start animations of it (the pieces of the board games)
+  cpu.register_thiscall(OCMOB__GETMODEL,[](ptr32_t self) { return int32_t(self); });
+
   cpu.register_thiscall(ZCMODEL__STARTANIMATION,[this](ptr32_t self, std::string name, int) -> int32_t {
+    if(auto* mob = mobAt(self))
+      return mob->startAnim(name) ? 1 : 0;
     auto* npc = npcOf(handles.instanceAt(self));
     if(npc==nullptr)
       return 0;

@@ -63,6 +63,18 @@ class GameScript final {
       zenkit::IInfo*   handle   = nullptr;
       };
 
+    /// A page of the journal that the scripts fill in themselves: the bestiary and the wanted posters of Archolos 2.0
+    struct JournalPage final {
+      using Values = std::vector<std::pair<std::string,std::string>>;
+      bool                     unlocked = false;
+      std::vector<std::string> titles;
+      std::string              summary;   // the line under the list
+      };
+    struct JournalEntry final {
+      JournalPage::Values texts;          // the item of the menu and its text
+      JournalPage::Values images;         // the item of the menu and its picture
+      };
+
     struct PerDist {
       PerDist();
       int32_t range[PERC_Count] = {};
@@ -153,6 +165,10 @@ class GameScript final {
     uint32_t     dmaLockPickBreakRange(uint32_t fallback) const;
     void         dmaShoot(Npc& npc);
     void         dmaTradeBegin();
+    void         dmaDialogSelection(Npc& npc, const std::vector<DlgChoice>& choices, size_t selected);
+    void         dmaDialogSelectionEnd();
+    auto         dmaJournalPage(std::string_view page) -> JournalPage;
+    auto         dmaJournalEntry(std::string_view page, int index) -> JournalEntry;
     bool         dmaInFinalBoards() const;
     void         dmaInventoryOpen(Npc& npc);
     void         dmaItemInfo(const Item& item);
