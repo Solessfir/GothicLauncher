@@ -20,6 +20,10 @@ First read `.claude/skills/machine.local.md` (machine-specific: game dirs, prepa
 
 Hiding and capturing a hidden window need Hyprland (`hyprctl`, `grim -T`). On another compositor `run.sh` starts the game normally and `shot.sh` says capture is unsupported. Extend the scripts for that compositor and note it here.
 
+Sometimes Hyprland does not draw the hidden window from the start: the log stops before `Memory after load` and the game ignores keys. This is the test setup, not the game. Close it and start again if that line is missing after about 15 seconds (30 for a new game).
+
+Keep test directories with saves in `build/`, which git ignores. A reboot clears `/tmp`.
+
 Read screenshots at 40% or smaller. To read small text (console, HUD bars), crop the `.full.png` with `magick in.full.png -crop WxH+X+Y out.png`.
 
 ## Flow
