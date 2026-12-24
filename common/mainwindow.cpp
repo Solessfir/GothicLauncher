@@ -326,7 +326,10 @@ void MainWindow::paintEvent(PaintEvent& event) {
       p.setBrush(Color(1.0));
 
       drawMsg(p);
-      drawDmaOverlay(p);
+      // Archolos 2.0 puts its views on the bars
+      const bool overlayOnTop = CommandLine::inst().isArcholos2();
+      if(!overlayOnTop)
+        drawDmaOverlay(p);
 
       auto focus = world->validateFocus(player.focus());
       if(auto* pl = Gothic::inst().player())
@@ -359,8 +362,9 @@ void MainWindow::paintEvent(PaintEvent& event) {
           const int right  = w()-std::max(pad,margins().right);
           int       barY   = h()-std::max(pad,margins().bottom);
           if(showHealthBar) {
-            drawBar(p,barHp, centered ? w()/2 : left, barY, hp,
-                    (centered ? AlignHCenter : AlignLeft) | AlignBottom);
+            const auto place = drawBar(p,barHp, centered ? w()/2 : left, barY, hp,
+                                       (centered ? AlignHCenter : AlignLeft) | AlignBottom);
+            world->script().dmaHealthBarPlace(place);
             if(centered) barY-=row;
             }
           if(showManaBar) {
@@ -378,6 +382,8 @@ void MainWindow::paintEvent(PaintEvent& event) {
             }
           }
         }
+      if(overlayOnTop)
+        drawDmaOverlay(p);
       }
     }
 
@@ -1384,9 +1390,10 @@ Size MainWindow::playerBarSize() const {
   return Size(int(width),int(height));
   }
 
-void MainWindow::drawBar(Painter &p, const Tempest::Texture2d* bar, int x, int y, float v, AlignFlag flg) {
+/// Returns the place of the full bar without its frame
+auto MainWindow::drawBar(Painter &p, const Tempest::Texture2d* bar, int x, int y, float v, AlignFlag flg) -> Tempest::Rect {
   if(barBack==nullptr || bar==nullptr)
-    return;
+    return Rect();
   const float scale   = Gothic::interfaceScale(this);
   const float destW   = 200.f*scale*float(std::min(w(),800))/800.f;
   const float k       = float(destW)/float(std::max(barBack->w(),1));
@@ -1411,6 +1418,7 @@ void MainWindow::drawBar(Painter &p, const Tempest::Texture2d* bar, int x, int y
   p.setBrush(*bar);
   p.drawRect(x+int(pd),y+dy,int(float(destW-pd*2)*v),int(destHin),
              0,0,bar->w(),bar->h());
+  return Rect(x+int(pd),y+dy,int(destW-pd*2),int(destHin));
   }
 
 void MainWindow::drawMsg(Tempest::Painter& p) {

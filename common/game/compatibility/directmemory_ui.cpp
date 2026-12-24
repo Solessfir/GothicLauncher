@@ -527,6 +527,18 @@ uint32_t argb(int32_t c) {
   }
 }
 
+/// The scripts of Archolos 2.0 draw the additional health over the end of the bar
+void DirectMemory::setHealthBarPlace(const Tempest::Rect& place) {
+  auto* bar  = mem32.deref<oCViewStatusBar>(memGame.HPBAR);
+  auto* view = bar!=nullptr ? mem32.deref<zCView>(bar->RANGE_BAR) : nullptr;
+  if(view==nullptr)
+    return;
+  view->PPOSX  = place.x;
+  view->PPOSY  = place.y;
+  view->PSIZEX = place.w;
+  view->PSIZEY = place.h;
+  }
+
 void DirectMemory::collectOverlay(std::vector<GameScript::DmaOverlayItem>& out, int width, int height) {
   const bool resized = uiWidth!=std::max(width,1) || uiHeight!=std::max(height,1);
   uiWidth = std::max(width,1);

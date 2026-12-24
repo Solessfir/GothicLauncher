@@ -128,7 +128,10 @@ class GameScript final {
     void         dmaEquipItem(Npc& npc, Item& item, bool equip);
     bool         dmaEquipBestWeapons(Npc& npc);
     bool         dmaEnemyCandidate(Npc& npc, Npc& candidate);
-    bool         dmaDropUnconscious(Npc& npc);
+    bool         dmaDropWeapons(Npc& npc, bool death);
+    void         dmaUpdateItem(const Item& item);
+    void         dmaItemUsed(const Item& item);
+    bool         dmaUnreadDocument(const Item& item) const;
     bool         dmaDialogCameraOff() const;
     bool         dmaTrialogFinishPending() const;
     bool         dmaUnderwaterPickup() const;
@@ -197,6 +200,7 @@ class GameScript final {
       int         priority = 0;
       std::shared_ptr<zenkit::IItem> model;
       };
+    void         dmaHealthBarPlace(const Tempest::Rect& place);
     void         dmaOverlay(std::vector<DmaOverlayItem>& out, int width, int height);
     auto         dmaDamageBegin(Npc& victim, Npc& attacker, bool isSpell, int spellId, bool ranged, bool dontKill,
                                 const DamageCalculator::Damage& damage) -> DmaDamage;

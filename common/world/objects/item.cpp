@@ -19,6 +19,7 @@ Item::Item(World &owner, size_t itemInstance, Type type)
   hitem->user_ptr=this;
   owner.script().initializeInstanceItem(hitem, itemInstance);
   setCount(1);
+  owner.script().dmaUpdateItem(*this);
 
   if(type!=T_Inventory) {
     visual = world.addView(*hitem);

@@ -7,6 +7,7 @@
 
 #include "graphics/mesh/skeleton.h"
 #include "graphics/visualfx.h"
+#include "commandline.h"
 #include "game/damagecalculator.h"
 #include "game/globaleffects.h"
 #include "game/serialize.h"
@@ -692,8 +693,8 @@ void Npc::onNoHealth(bool death, HitSound sndMask) {
   // on a body, so the hearts Xardas asks for could not be taken
   if(death && isMonster())
     invent.unequipRunes(*this);
-  // CoM: in some scenes the hero keeps the weapon when he falls unconscious
-  if(death || !owner.script().dmaDropUnconscious(*this))
+  // CoM: in some scenes the hero keeps the weapon when he falls unconscious, Archolos 2.0 also when some characters die
+  if(!owner.script().dmaDropWeapons(*this,death))
     visual.dropWeapon(*this);
   visual.dropShield(*this);
   dropTorch();
@@ -3910,6 +3911,8 @@ Item* Npc::addItem(std::unique_ptr<Item>&& i) {
 
 /// Ikarus and LeGo mods hook oCNpcInventory::Insert, the quests of such mods wait for the items that the player takes
 void Npc::notifyItemTaken(Item* it) {
+  if(it!=nullptr)
+    owner.script().dmaUpdateItem(*it);
   if(it!=nullptr && isPlayer())
     owner.script().dmaItemTaken(*this,*it);
   }
@@ -3965,7 +3968,7 @@ Item* Npc::takeItem(Item& item, bool animate) {
 
   if(sq!=nullptr)
     implAniWait(uint64_t(sq->totalTime()));
-  if(it!=nullptr && animate && waterPickup && isPlayer()) {
+  if(it!=nullptr && animate && (waterPickup || CommandLine::inst().isArcholos2()) && isPlayer()) {
     auto* received = owner.script().getVm().find_symbol_by_name("PRINT_ADDON_ERHALTEN");
     if(received!=nullptr && received->type()==zenkit::DaedalusDataType::STRING)
       Gothic::inst().onPrint(std::string(it->displayName())+received->get_string());

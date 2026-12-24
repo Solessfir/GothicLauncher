@@ -80,7 +80,7 @@ class DirectMemory {
     void        eventEquipItem(Npc& npc, Item& item, bool equip);
     bool        eventEquipBestWeapons(Npc& npc);
     bool        eventEnemyCandidate(Npc& npc, Npc& candidate);
-    bool        eventDropUnconscious(Npc& npc);
+    bool        eventDropWeapons(Npc& npc, bool death);
     bool        eventFinishingMove(Npc& npc, Npc& target);
     void        noteAiPlayAni(Npc& npc, std::string_view name);
     size_t      eventPickLockLength(Interactive& mob, size_t length);
@@ -96,6 +96,10 @@ class DirectMemory {
     bool        canBlock(Npc& npc, Npc& attacker, bool fallback);
     bool        canJumpBack(Npc& npc, Npc& attacker);
     bool        canLoot(Npc& npc);
+    void        updateItem(const Item& item);
+    void        noteItemUsed(const Item& item);
+    void        setHealthBarPlace(const Tempest::Rect& place);
+    bool        isUnreadDocument(const Item& item) const;
     bool        canArrowHit(Npc& shooter, Npc& target);
     uint32_t    lockPickBreakRange(uint32_t fallback);
     void        eventShoot(Npc& npc);
@@ -370,6 +374,7 @@ class DirectMemory {
     void        mem_copybytes     (int src, int dst, int size);
     std::string mem_readstring    (int address);
     auto        mem_readstatarr   (zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall;
+    auto        mem_readstatstringarr(zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall;
     auto        mem_writestatarr  (zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall;
     // pointers: MEM_Alloc and MEM_Free ##
     int         mem_alloc  (int amount);

@@ -755,6 +755,7 @@ void DirectMemory::setupEngineMemory() {
   fontMan_Ptr = mem32.alloc(sizeof(zCFontMan));
 
   // ## UI data
+  memGame.SHOWPLAYERSTATUS = 1;
   memGame.HPBAR    = mem32.alloc(sizeof(oCViewStatusBar));
   memGame.MANABAR  = mem32.alloc(sizeof(oCViewStatusBar));
   memGame.FOCUSBAR = mem32.alloc(sizeof(oCViewStatusBar));
@@ -1540,6 +1541,7 @@ void DirectMemory::setupMemoryFunctions() {
       }
     });
   vm.override_function("MEM_ReadStatArr",      [this](zenkit::DaedalusVm& vm){ return mem_readstatarr(vm); });
+  vm.override_function("MEM_ReadStatStringArr",[this](zenkit::DaedalusVm& vm){ return mem_readstatstringarr(vm); });
   vm.override_function("MEM_WriteStatArr",     [this](zenkit::DaedalusVm& vm){ return mem_writestatarr(vm); });
 
   // ## MEM_Alloc and MEM_Free ##
@@ -1744,6 +1746,14 @@ zenkit::DaedalusNakedCall DirectMemory::mem_readstatarr(zenkit::DaedalusVm& vm) 
   return zenkit::DaedalusNakedCall();
   }
 
+auto DirectMemory::mem_readstatstringarr(zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall {
+  const int index = vm.pop_int();
+  auto [ref, idx, context] = vm.pop_reference();
+
+  vm.push_string(ref->get_string(uint16_t(idx+index), context.get()));
+  return zenkit::DaedalusNakedCall();
+  }
+
 auto DirectMemory::mem_writestatarr(zenkit::DaedalusVm& vm) -> zenkit::DaedalusNakedCall {
   const int  value = vm.pop_int();
   const int  index = vm.pop_int();
@@ -1838,6 +1848,17 @@ void DirectMemory::setupDirectFunctions() {
     vm.push_instance(symbol!=nullptr && symbol->type()==zenkit::DaedalusDataType::INSTANCE ? symbol->get_instance() : nullptr);
     return {};
     });
+  // They save the current instance of the original parser around MEM_GetFuncID. Here it does not change.
+  for(auto name:{"MEM_GETUSEINSTANCE","MEM_SETUSEINSTANCE"}) {
+    auto* f = vm.find_symbol_by_name(name);
+    if(f==nullptr || f->type()!=zenkit::DaedalusDataType::FUNCTION)
+      continue;
+    if(f->has_return())
+      vm.override_function(name,[]() { return 0; });
+    else
+      vm.override_function(name,[](int) {});
+    }
+
   vm.override_function("MEM_GetFuncIdByOffset", [this](int off) { return mem_getfuncidbyoffset(off); });
   vm.override_function("MEM_AssignInst",        [this](int index, int ptr) { mem_assigninst(index, ptr); });
 

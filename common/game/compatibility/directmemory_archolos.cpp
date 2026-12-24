@@ -168,6 +168,48 @@ void DirectMemory::eventTradeBegin() {
   }
 
 /// oCAIArrow::ReportCollisionToAI: the hook sets the chance of a hit to zero for the arrows of the player at the companions
+/// C_ITEM.MAGIC is a function of the item: it updates the description and the strength of the item for the current state of the hero.
+void DirectMemory::updateItem(const Item& item) {
+  const auto func = item.handle().magic;
+  if(!CommandLine::inst().isArcholos2() || func==0 || vm.global_hero()->get_instance()==nullptr)
+    return;
+  auto* sym = vm.find_symbol_by_index(uint32_t(func));
+  if(sym==nullptr || sym->type()!=zenkit::DaedalusDataType::FUNCTION)
+    return;
+
+  auto* global = vm.global_item();
+  auto  bak    = global->get_instance();
+  global->set_instance(item.handlePtr());
+  try {
+    vm.call_function(sym);
+    }
+  catch(const std::exception& e) {
+    if(logBudget("archolos-item"))
+      Log::e("DMA: ",sym->name()," has failed: ",e.what());
+    }
+  global->set_instance(bak);
+  }
+
+/// Documents have their number in C_ITEM.NUTRITION
+void DirectMemory::noteItemUsed(const Item& item) {
+  auto*         read = vm.find_symbol_by_name("DOCUMENTSREADSTATES");
+  const int32_t id   = item.handle().nutrition;
+  if(CommandLine::inst().isArcholos2() && read!=nullptr && 0<id && uint32_t(id)<read->count())
+    read->set_int(1,uint16_t(id));
+  }
+
+bool DirectMemory::isUnreadDocument(const Item& item) const {
+  auto&         h  = item.handle();
+  const int32_t id = h.nutrition;
+  if(!CommandLine::inst().isArcholos2() || (uint32_t(h.main_flag) & ITM_CAT_DOCS)==0 || id<=0)
+    return false;
+  auto* enabled = vm.find_symbol_by_name("UNREADDOCUMENTSLABELENABLED");
+  auto* read    = vm.find_symbol_by_name("DOCUMENTSREADSTATES");
+  if(enabled==nullptr || read==nullptr || enabled->get_int()==0)
+    return false;
+  return uint32_t(id)<read->count() && read->get_int(uint16_t(id))==0;
+  }
+
 bool DirectMemory::canArrowHit(Npc& shooter, Npc& target) {
   if(!hasHook(HookAdr::ArrowCollision))
     return true;

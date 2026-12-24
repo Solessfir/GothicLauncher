@@ -1,5 +1,6 @@
 #include "inventorymenu.h"
 #include "safearea.h"
+#include "commandline.h"
 #include "utils/feedback.h"
 #include "utils/radialinput.h"
 
@@ -92,6 +93,8 @@ InventoryMenu::InventoryMenu(const KeyCodec& key)
   slot = Resources::loadTexture("INV_SLOT.TGA");
   selT = Resources::loadTexture("INV_SLOT_HIGHLIGHTED.TGA");
   selU = Resources::loadTexture("INV_SLOT_EQUIPPED.TGA");
+  if(CommandLine::inst().isArcholos2())
+    unread = Resources::loadTexture("READ_DOCS_LABEL.TGA");
   tex  = Resources::loadTexture("INV_BACK.TGA"); // INV_TITEL.TGA
 
   int invMaxColumns = Gothic::settingsGetI("GAME","invMaxColumns");
@@ -885,6 +888,15 @@ void InventoryMenu::drawSlot(Painter &p, DrawPass pass, const Inventory::Iterato
       fnt.drawText(p,x,y+fnt.pixelSize(),slotSize().w,fnt.pixelSize(),label,AlignHCenter);
       }
 
+    if(unread!=nullptr && player!=nullptr && player->world().script().dmaUnreadDocument(*it)) {
+      // the place of the label in the slot is in the scripts: 250..2250 of 8192
+      const int size = slotSize().w*2000/8192;
+      const int padd = slotSize().w*250/8192;
+      p.setBrush(*unread);
+      p.drawRect(x+padd,y+padd,size,size,
+                 0,0,unread->w(),unread->h());
+      }
+
     if(it.count()>1) {
       string_frm vint(int(it.count()));
       auto sz = fnt.textSize(vint);
@@ -956,6 +968,8 @@ void InventoryMenu::drawInfo(Painter &p) {
     return;
 
   auto& r = *pg.get(sel.sel);
+  if(player!=nullptr)
+    player->world().script().dmaUpdateItem(r);
   if(tex) {
     p.setBrush(*tex);
     p.drawRect(x,y,dw,dh,

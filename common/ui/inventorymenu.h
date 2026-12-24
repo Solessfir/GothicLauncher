@@ -114,6 +114,7 @@ class InventoryMenu : public Tempest::Widget {
     const Tempest::Texture2d* slot=nullptr;
     const Tempest::Texture2d* selT=nullptr;
     const Tempest::Texture2d* selU=nullptr;
+    const Tempest::Texture2d* unread=nullptr;
 
     State                     state      =State::Closed;
     Npc*                      player     =nullptr;

@@ -424,8 +424,22 @@ bool GameScript::dmaUnderwaterPickup() const {
   return dma!=nullptr && dma->underwaterPickup();
   }
 
-bool GameScript::dmaDropUnconscious(Npc& npc) {
-  return dma!=nullptr && dma->eventDropUnconscious(npc);
+bool GameScript::dmaDropWeapons(Npc& npc, bool death) {
+  return dma!=nullptr && dma->eventDropWeapons(npc,death);
+  }
+
+void GameScript::dmaUpdateItem(const Item& item) {
+  if(dma!=nullptr)
+    dma->updateItem(item);
+  }
+
+void GameScript::dmaItemUsed(const Item& item) {
+  if(dma!=nullptr)
+    dma->noteItemUsed(item);
+  }
+
+bool GameScript::dmaUnreadDocument(const Item& item) const {
+  return dma!=nullptr && dma->isUnreadDocument(item);
   }
 
 void GameScript::dmaEquipItem(Npc& npc, Item& item, bool equip) {
@@ -478,6 +492,11 @@ const zenkit::IFocus& GameScript::focusMage() const {
   if(dma!=nullptr)
     dma->syncFocusMage(const_cast<zenkit::IFocus&>(cFocusMage));
   return cFocusMage;
+  }
+
+void GameScript::dmaHealthBarPlace(const Tempest::Rect& place) {
+  if(dma!=nullptr)
+    dma->setHealthBarPlace(place);
   }
 
 void GameScript::dmaOverlay(std::vector<DmaOverlayItem>& out, int width, int height) {

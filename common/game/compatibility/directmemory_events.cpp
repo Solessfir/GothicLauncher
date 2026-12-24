@@ -817,14 +817,15 @@ static bool equalsNoCase(std::string_view a, std::string_view b) {
 /// A character falls unconscious (oCNpc::DropUnconscious). OCNPC__DROPUNCONSCIOUS_HOOK of CoM (read from the DAT): in the
 /// fights of the arena, in Q205 and in Q306 the hero does not drop the weapon from his hands, the hook takes it out of the
 /// hands (RemoveFromSlot) and puts it back. True means that the weapon stays.
-bool DirectMemory::eventDropUnconscious(Npc& npc) {
-  if(!hasHook(HookAdr::DropUnconscious))
+bool DirectMemory::eventDropWeapons(Npc& npc, bool death) {
+  const uint32_t adr = death ? HookAdr::DoDie : HookAdr::DropUnconscious;
+  if(!hasHook(adr))
     return false;
   HookRegs r;
   r.esi = ptrOf(npc);
   inDropUnconscious = true;
   keepHandWeapons   = false;
-  fireHook(HookAdr::DropUnconscious,r);
+  fireHook(adr,r);
   inDropUnconscious = false;
   const bool keep = keepHandWeapons;
   keepHandWeapons = false;
