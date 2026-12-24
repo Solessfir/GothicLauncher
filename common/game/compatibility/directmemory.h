@@ -87,6 +87,19 @@ class DirectMemory {
     void        eventSpellBegin(Npc& caster);
     bool        spellKeepsItem(int spellId);
     bool        hidesPartyFocus() const;
+
+    // Archolos, see directmemory_archolos.cpp
+    bool        canProgressTime();
+    bool        canUntransform();
+    bool        canFocusNpc(Npc& player, Npc& npc);
+    bool        showsFocusBar(Npc& npc);
+    bool        canBlock(Npc& npc, Npc& attacker, bool fallback);
+    bool        canJumpBack(Npc& npc, Npc& attacker);
+    bool        canLoot(Npc& npc);
+    bool        canArrowHit(Npc& shooter, Npc& target);
+    uint32_t    lockPickBreakRange(uint32_t fallback);
+    void        eventShoot(Npc& npc);
+    void        eventTradeBegin();
     bool        dialogCameraDisabled() const { return dialogCameraOff; }
     bool        saveDisabled() const { return saveOff; }
     bool        loadDisabled() const { return loadOff; }
@@ -132,6 +145,26 @@ class DirectMemory {
       DirectMemory& owner;
       ptr32_t       address = 0;
       };
+
+    /// The functions that the engine patches of Archolos 2.0 call, all empty in the other games
+    struct ArcholosCallbacks {
+      zenkit::DaedalusSymbol* perFrame         = nullptr;
+      zenkit::DaedalusSymbol* keyEvent         = nullptr;
+      zenkit::DaedalusSymbol* canOpenInventory = nullptr;
+      zenkit::DaedalusSymbol* canProgressTime  = nullptr;
+      zenkit::DaedalusSymbol* canFocusNpc      = nullptr;
+      zenkit::DaedalusSymbol* showFocusBar     = nullptr;
+      zenkit::DaedalusSymbol* forceUntransform = nullptr;
+      zenkit::DaedalusSymbol* canUntransform   = nullptr;
+      zenkit::DaedalusSymbol* canBlock         = nullptr;
+      zenkit::DaedalusSymbol* canJumpBack      = nullptr;
+      zenkit::DaedalusSymbol* isUnlootable     = nullptr;
+      zenkit::DaedalusSymbol* worldName        = nullptr;
+      };
+    ArcholosCallbacks archolos;
+    void        setupArcholos();
+    void        tickArcholos();
+    bool        askArcholos(zenkit::DaedalusSymbol* func, bool fallback, Npc* self = nullptr, Npc* other = nullptr);
 
     struct ScriptVar {
       zString data = {};

@@ -156,6 +156,7 @@ DirectMemory::DirectMemory(GameScript& owner, zenkit::DaedalusVm& vm) : gameScri
   setupFontFunctions();
   setupNpcFunctions();
   setupWorldFunctions();
+  setupArcholos();
 
   // various
   vm.override_function("MEM_PrintStackTrace", [this](){ memPrintstacktraceImplementation(); });
@@ -283,6 +284,7 @@ void DirectMemory::tick(uint64_t dt) {
   tickUi(dt);
   tickQuivers();
   tickVobStates();
+  tickArcholos();
   }
 
 /// What the scripts wrote to the oCInfo objects (OCINFO.TOLD) goes to the dialogs of the game
@@ -637,7 +639,9 @@ void DirectMemory::setupEngineMemory() {
 
   const ptr32_t INGAME_MENU_INSTANCE = 8980576;
   mem32.pin(menuName, INGAME_MENU_INSTANCE, sizeof(menuName)-1, "MENU_NAME");
-  std::strncpy(menuName, ::menuMain.data(), std::min(sizeof(menuName), ::menuMain.size()));
+  // Archolos 2.0 opens another menu during the game, only that one can save
+  const std::string_view menu = CommandLine::inst().isArcholos2() ? "MENU_GAME" : ::menuMain;
+  std::strncpy(menuName, menu.data(), std::min(sizeof(menuName), menu.size()));
 
   const ptr32_t ZERRPTR = 9231568;
   mem32.alloc(ZERRPTR, sizeof(zError));

@@ -223,6 +223,10 @@ void DirectMemory::eventBeforeSaveGame() {
 /// (PATCHSAVEGAMEWORLD_HOOK), an empty answer of the scripts leaves the world of the engine.
 auto DirectMemory::saveWorldName(std::string_view fallback) -> std::string {
   std::string ret{fallback};
+  if(archolos.worldName!=nullptr) {
+    const std::string name = vm.call_function<std::string>(archolos.worldName);
+    return name.empty() ? ret : name;
+    }
   if(!hasHook(HookAdr::SaveWorldName))
     return ret;
 

@@ -54,6 +54,10 @@ int DirectMemory::eventChangeAttribute(Npc& npc, int attribute, int change) {
 
 /// A key that nobody in the game has taken: oCGame::HandleEvent, the default case
 void DirectMemory::eventKey(int key) {
+  if(archolos.keyEvent!=nullptr) {
+    vm.call_function(archolos.keyEvent,int32_t(key));
+    return;
+    }
   if(!hasHook(HookAdr::KeyEvent))
     return;
   HookRegs r;
@@ -479,6 +483,10 @@ bool DirectMemory::eventDropVob(Npc& npc, Item& item) {
 /// The player opens the inventory (oCNpc::OpenInventory). CoM hooks it to close the inventory again during a fistfight
 /// (the function that it queues calls oCNpc::CloseInventory, see takeInventoryClose).
 void DirectMemory::eventInventoryOpen(Npc& npc) {
+  if(!askArcholos(archolos.canOpenInventory,true)) {
+    inventoryClose = true;
+    return;
+    }
   if(!hasHook(HookAdr::InventoryOpen))
     return;
   HookRegs r;

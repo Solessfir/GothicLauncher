@@ -156,6 +156,7 @@ void InventoryMenu::trade(Npc &pl, Npc &tr) {
   adjustScroll();
   update();
   Gothic::inst().emitGlobalSound("TRADE_OPEN");
+  pl.world().script().dmaTradeBegin();
   }
 
 bool InventoryMenu::ransack(Npc &pl, Npc &tr) {

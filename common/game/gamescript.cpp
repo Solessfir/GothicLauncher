@@ -262,8 +262,50 @@ bool GameScript::dmaInFinalBoards() const {
   return dma!=nullptr && dma->inFinalBoards();
   }
 
-bool GameScript::dmaHidesPartyFocus() const {
-  return dma!=nullptr && dma->hidesPartyFocus();
+bool GameScript::dmaCanFocusNpc(Npc& player, Npc& npc) const {
+  return dma==nullptr || dma->canFocusNpc(player,npc);
+  }
+
+bool GameScript::dmaShowsFocusBar(Npc& npc) const {
+  return dma==nullptr || dma->showsFocusBar(npc);
+  }
+
+bool GameScript::dmaCanProgressTime() const {
+  return dma==nullptr || dma->canProgressTime();
+  }
+
+bool GameScript::dmaCanUntransform() const {
+  return dma==nullptr || dma->canUntransform();
+  }
+
+bool GameScript::dmaCanBlock(Npc& npc, Npc& attacker, bool fallback) const {
+  return dma==nullptr ? fallback : dma->canBlock(npc,attacker,fallback);
+  }
+
+bool GameScript::dmaCanJumpBack(Npc& npc, Npc& attacker) const {
+  return dma==nullptr || dma->canJumpBack(npc,attacker);
+  }
+
+bool GameScript::dmaCanLoot(Npc& npc) const {
+  return dma==nullptr || dma->canLoot(npc);
+  }
+
+bool GameScript::dmaCanArrowHit(Npc& shooter, Npc& target) const {
+  return dma==nullptr || dma->canArrowHit(shooter,target);
+  }
+
+uint32_t GameScript::dmaLockPickBreakRange(uint32_t fallback) const {
+  return dma==nullptr ? fallback : dma->lockPickBreakRange(fallback);
+  }
+
+void GameScript::dmaShoot(Npc& npc) {
+  if(dma!=nullptr)
+    dma->eventShoot(npc);
+  }
+
+void GameScript::dmaTradeBegin() {
+  if(dma!=nullptr)
+    dma->eventTradeBegin();
   }
 
 void GameScript::dmaSpellBegin(Npc& caster) {

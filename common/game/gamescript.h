@@ -141,8 +141,18 @@ class GameScript final {
     void         setInfoTold(size_t infoInstance, bool told);
     void         dmaSpellBegin(Npc& caster);
     bool         dmaSpellKeepsItem(int spellId);
-    /// The mods of Ikarus and LeGo (CoM) keep the party members out of the focus of a player with a weapon
-    bool         dmaHidesPartyFocus() const;
+    /// The mods of Ikarus and LeGo (CoM) keep the party members and some others out of the focus of the player
+    bool         dmaCanFocusNpc(Npc& player, Npc& npc) const;
+    bool         dmaShowsFocusBar(Npc& npc) const;
+    bool         dmaCanProgressTime() const;
+    bool         dmaCanUntransform() const;
+    bool         dmaCanBlock(Npc& npc, Npc& attacker, bool fallback) const;
+    bool         dmaCanJumpBack(Npc& npc, Npc& attacker) const;
+    bool         dmaCanLoot(Npc& npc) const;
+    bool         dmaCanArrowHit(Npc& shooter, Npc& target) const;
+    uint32_t     dmaLockPickBreakRange(uint32_t fallback) const;
+    void         dmaShoot(Npc& npc);
+    void         dmaTradeBegin();
     bool         dmaInFinalBoards() const;
     void         dmaInventoryOpen(Npc& npc);
     void         dmaItemInfo(const Item& item);

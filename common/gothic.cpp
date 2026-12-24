@@ -37,6 +37,63 @@
 using namespace Tempest;
 using namespace FileUtil;
 
+/// Sets the constants that the engine patches of Archolos 2.0 set in the scripts of the game and of the menu
+static void applyArcholosConstants(zenkit::DaedalusScript& script) {
+  if(auto* patched = script.find_symbol_by_name("ARCHOLOSPATCHESAPPLIED"))
+    patched->set_int(1);
+  if(!CommandLine::inst().isHardcore())
+    return;
+  if(auto* hardcore = script.find_symbol_by_name("HARDCORE"))
+    hardcore->set_int(1);
+  if(auto* version = script.find_symbol_by_name("SAVE_VERSION"))
+    version->set_int(version->get_int()+100);
+  }
+
+/// The scripts of Archolos 2.0 (INIT_MOD) fill in these values too, but only when a game starts, after the pages of the custom
+/// Hardcore difficulty have shown them
+static void applyHardcoreDefaults() {
+  static const std::pair<const char*,int> defaults[] = {
+    {"Hardcore_Difficulty",               0},
+    {"Hardcore_HPPerLevel",               5},
+    {"Hardcore_MPPerLevel",               1},
+    {"Hardcore_PNPerLevel",              10},
+    {"Hardcore_ExpForPartyMember",        2},
+    {"HardCore_BiggerPMDebts",            1},
+    {"HardCore_Enemy_BodyInterruptable",  0},
+    {"HardCore_Enemy_HP_Low",             1},
+    {"HardCore_Enemy_DMG_Low",            1},
+    {"HardCore_Enemy_ScaleCritChance",    1},
+    {"HardCore_Enemy_FellDown_Buff",      0},
+    {"HardCore_Enemy_AttackImmediately",  0},
+    {"HardCore_IFrames",                  0},
+    {"HardCore_Enemy_HealInWater",        1},
+    {"HardCore_FoodBonus",                1},
+    {"HardCore_RandomFAI",                1},
+    {"HardCore_HarderBosses",             1},
+    {"HardCore_DropFromMonsters",         1},
+    {"HardCore_LessXPFromAmbientNPC",     1},
+    {"HardCore_BuffWeakHumanNPC",         1},
+    {"HardCore_RandomEvents",             1},
+    {"HardCore_FollowInWater",            0},
+    {"HardCore_Healing",                  1},
+    {"HardCore_HarderBeginning",          1},
+    {"HardCore_HealingOnLoad",            1},
+    {"HardCore_Teaching",                 1},
+    {"HardCore_WeakPartyMember",          1},
+    };
+  for(auto& [name,value]:defaults)
+    if(!Gothic::settingsHas("HARDCORE",name))
+      Gothic::settingsSetI("HARDCORE",name,value);
+  }
+
+static zenkit::DaedalusScript readScript(zenkit::Read& read) {
+  zenkit::DaedalusScript script;
+  script.load(&read);
+  if(CommandLine::inst().isArcholos2())
+    applyArcholosConstants(script);
+  return script;
+  }
+
 GameModDescriptor::GameModDescriptor()
   : GameModDescriptor(CommandLine::inst().modPath(), CommandLine::inst().nestedPath({u"Data"},Dir::FT_Dir), u"") {
   }
@@ -46,7 +103,8 @@ GameModDescriptor::GameModDescriptor(std::u16string_view mod, std::u16string_vie
     modFile.reset(new IniFile(mod));
     }
 
-  bool modFilter = true;
+  // Archolos 2.0 has no list of its archives, all of them belong to the game
+  bool modFilter = !CommandLine::inst().isArcholos2();
   std::vector<std::u16string> modvdfs;
   if(modFile!=nullptr) {
     wrldDef = modFile->getS("SETTINGS","WORLD");
@@ -365,7 +423,9 @@ Gothic::Gothic(GameModDescriptor desc) {
   // Resources::loadVdfs(modvdfs, modFilter);
   Resources::mountVdfs(desc.vdf);
   //TODO: -vdfs:physicalfirst
-  Resources::mountWork(Gothic::nestedPath({u"_work"}, Dir::FT_Dir));
+  const auto work = Gothic::nestedPath({u"_work"}, Dir::FT_Dir);
+  if(!CommandLine::inst().isArcholos2() || FileUtil::exists(work))
+    Resources::mountWork(work);
   detectGothicVersion();
 
   if(wrldDef.empty()) {
@@ -388,6 +448,8 @@ Gothic::Gothic(GameModDescriptor desc) {
 
   sndFx.reset(new AsyncSoundFx());
 
+  if(CommandLine::inst().isHardcore())
+    applyHardcoreDefaults();
   onSettingsChanged.bind(this,&Gothic::setupSettings);
   setupSettings();
   }
@@ -912,17 +974,13 @@ std::unique_ptr<zenkit::DaedalusVm> Gothic::createPhoenixVm(std::string_view dat
 zenkit::DaedalusScript Gothic::loadScript(std::string_view datFile, const ScriptLang lang) {
   if(Resources::hasFile(datFile)) {
     auto buf = Resources::getFileBuffer(datFile);
-    zenkit::DaedalusScript script;
-    script.load(buf.get());
-    return script;
+    return readScript(*buf);
     }
 
   const size_t segment = datFile.find_last_of("\\/");
   if(segment!=std::string::npos && Resources::hasFile(datFile.substr(segment+1))) {
     auto buf = Resources::getFileBuffer(datFile.substr(segment+1));
-    zenkit::DaedalusScript script;
-    script.load(buf.get());
-    return script;
+    return readScript(*buf);
     }
 
   auto gscript = CommandLine::inst().scriptPath();
@@ -937,9 +995,7 @@ zenkit::DaedalusScript Gothic::loadScript(std::string_view datFile, const Script
     path    = caseInsensitiveSegment(gscript,datFile,Dir::FT_File);
     }
   auto buf = zenkit::Read::from(path);
-  zenkit::DaedalusScript script;
-  script.load(buf.get());
-  return script;
+  return readScript(*buf);
   }
 
 void Gothic::setupCommonScriptClasses(zenkit::DaedalusScript& sc) {

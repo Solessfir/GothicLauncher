@@ -281,7 +281,7 @@ void MainWindow::paintEvent(PaintEvent& event) {
   const auto area = clientRect();
 
   if(!Gothic::inst().isInGame() && st==Gothic::LoadState::Idle && background.isEmpty()) {
-    background = Resources::loadTextureUncached("STARTSCREEN.TGA");
+    background = Resources::loadTextureUncached(CommandLine::inst().isHardcore() ? "STARTSCREEN_HARDCORE.TGA" : "STARTSCREEN.TGA");
     }
 
   if(world==nullptr && !background.isEmpty()) {
@@ -1300,8 +1300,7 @@ void MainWindow::paintFocus(Painter& p, const Focus& focus, const Matrix4x4& vp)
     iy = h();
   fnt.drawText(p,ix,iy,name);
 
-  if(focus.npc!=nullptr && !focus.npc->isDead() &&
-     !(focus.npc->handle().aivar[15]!=0 && world->script().dmaHidesPartyFocus())) {   // CoM: no bar for the companions
+  if(focus.npc!=nullptr && !focus.npc->isDead() && world->script().dmaShowsFocusBar(*focus.npc)) {
     float hp = float(focus.npc->attribute(ATR_HITPOINTS))/float(focus.npc->attribute(ATR_HITPOINTSMAX));
     drawBar(p,barHp, w()/2,std::max(10,margins().top), hp, AlignHCenter|AlignTop);
     }
@@ -1882,7 +1881,8 @@ Camera::Mode MainWindow::solveCameraMode() const {
 
 void MainWindow::startGame(std::string_view slot) {
   // before the old game is dropped: the scripts of the mod choose the picture
-  const std::string banner = Gothic::loadingBannerName(Gothic::inst().world()!=nullptr ? &Gothic::inst().world()->script() : nullptr,"LOADING.TGA");
+  const std::string banner = Gothic::loadingBannerName(Gothic::inst().world()!=nullptr ? &Gothic::inst().world()->script() : nullptr,
+                                                        CommandLine::inst().isHardcore() ? "LOADING_HARDCORE.TGA" : "LOADING.TGA");
   // gothic.emitGlobalSound(gothic.loadSoundFx("NEWGAME"));
 
   if(Gothic::inst().checkLoading()==Gothic::LoadState::Idle){
@@ -1901,7 +1901,8 @@ void MainWindow::startGame(std::string_view slot) {
 
 void MainWindow::loadGame(std::string_view slot) {
   // before the old game is dropped: the scripts of the mod choose the picture
-  const std::string banner = Gothic::loadingBannerName(Gothic::inst().world()!=nullptr ? &Gothic::inst().world()->script() : nullptr,"LOADING.TGA");
+  const std::string banner = Gothic::loadingBannerName(Gothic::inst().world()!=nullptr ? &Gothic::inst().world()->script() : nullptr,
+                                                        CommandLine::inst().isHardcore() ? "LOADING_HARDCORE.TGA" : "LOADING.TGA");
   if(auto* w = Gothic::inst().world(); w!=nullptr && w->script().dmaLoadDisabled()) {
     Log::i("The scripts of the mod do not allow loading now (ENABLELOADGAME)");
     return;

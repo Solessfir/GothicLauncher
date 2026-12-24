@@ -69,6 +69,7 @@ static const char* helpText =
   "  -v, -validation        enable validation layers for the graphics API\n"
   "  -dx12                  use DirectX 12 instead of Vulkan (Windows only)\n"
   "  -g1, -g2c, -g2         assume a Gothic 1, Gothic 2 classic or Gothic 2 Night of the Raven installation\n"
+  "  -hardcore              Hardcore mode of Archolos 2.0\n"
   "  -rt <boolean>          enable or disable ray queries\n"
   "  -gi <number>           ray-traced global illumination method, 0 is off\n"
   "  -ms <boolean>          enable or disable meshlets\n"
@@ -227,6 +228,9 @@ CommandLine::CommandLine(int argc, const char** argv) {
     else if(arg=="-g2") {
       forceG2NR = true;
       }
+    else if(arg=="-hardcore") {
+      hardcore = true;
+      }
     else if(arg=="-dx12") {
       graphics = GraphicBackend::DirectX12;
       }
@@ -335,9 +339,17 @@ CommandLine::CommandLine(int argc, const char** argv) {
   gscript   = nestedPath({u"_work",u"Data",u"Scripts",   u"_compiled"},Dir::FT_Dir);
   gcutscene = nestedPath({u"_work",u"Data",u"Scripts",   u"content",u"CUTSCENE"},Dir::FT_Dir);
 
+  archolos2 = mod.empty() && FileUtil::exists(nestedPath({u"Data",u"KM_Patches.mod"},Dir::FT_File));
+  if(archolos2) {
+    if(wrldDef.empty())
+      wrldDef = "ARCHOLOS_MAINLAND.ZEN";
+    if(!forceG1 && !forceG2)
+      forceG2NR = true;
+    }
+
 #if defined(__ANDROID__)
-  // Archolos ships its starting world in a separate launcher INI and its scripts in .mod archives.
-  if(mod.empty() && FileUtil::exists(nestedPath({u"system",u"TheChroniclesOfMyrtana.ini"},Dir::FT_File))) {
+  // Archolos 1.x ships its starting world in a separate launcher INI and its scripts in .mod archives.
+  if(!archolos2 && mod.empty() && FileUtil::exists(nestedPath({u"system",u"TheChroniclesOfMyrtana.ini"},Dir::FT_File))) {
     mod = "TheChroniclesOfMyrtana.ini";
     if(!forceG1 && !forceG2)
       forceG2NR = true;
@@ -453,7 +465,7 @@ bool CommandLine::validateGothicPath() const {
     Log::e("Gothic path is empty");
     return false;
     }
-  if(!FileUtil::exists(gscript)) {
+  if(!archolos2 && !FileUtil::exists(gscript)) {
     Log::e("Missing scripts directory: \"",TextCodec::toUtf8(gscript),"\"");
     return false;
     }
@@ -462,6 +474,8 @@ bool CommandLine::validateGothicPath() const {
     Log::e("Missing Data directory: \"",TextCodec::toUtf8(dataPath),"\"");
     return false;
     }
+  if(archolos2)
+    return true;
   auto workDataPath = nestedPath({u"_work",u"Data"},Dir::FT_Dir);
   if(!FileUtil::exists(workDataPath)) {
     Log::e("Missing _work/Data directory: \"",TextCodec::toUtf8(workDataPath),"\"");

@@ -51,6 +51,9 @@ class CommandLine {
     bool                doForceG1()         const { return forceG1;      }
     bool                doForceG2()         const { return forceG2;      }
     bool                doForceG2NR()       const { return forceG2NR;    }
+    /// Archolos 2.0: everything is in the archives, and a list of engine patches calls functions of the scripts by name
+    bool                isArcholos2()       const { return archolos2;    }
+    bool                isHardcore()        const { return archolos2 && hardcore; }
     int32_t             aaPreset()          const { return aaPresetId;   }
     int32_t             taa()               const { return isTaa;        }
     int32_t             dlss()              const { return isDlss;       } // -1 when not given: the game setting decides
@@ -97,6 +100,8 @@ class CommandLine {
     bool                forceG1       = false;
     bool                forceG2       = false;
     bool                forceG2NR     = false;
+    bool                archolos2     = false;
+    bool                hardcore      = false;
     int32_t             aaPresetId    = -1; // -1: use the game settings
     int32_t             isTaa         = -1;
     int32_t             isDlss        = -1;

@@ -26,6 +26,7 @@
 #include "game/definitions/musicdefinitions.h"
 #include "game/serialize.h"
 #include "game/savegameheader.h"
+#include "commandline.h"
 #include "gothic.h"
 #include "resources.h"
 #include "build.h"
@@ -34,6 +35,15 @@
 using namespace Tempest;
 
 static const float scriptDiv=8192.0f;
+
+/// Archolos 2.0 lists two targets for the button that ends the choice of the Hardcore difficulty: the start of the game for
+/// the ready-made levels, and the pages with the single settings for the custom one.
+static std::string_view startMenuTarget(const zenkit::IMenuItem& item, std::string_view name, size_t action) {
+  constexpr int CustomDifficulty = 3;
+  if(action==0 && name=="MENUITEM_HARDCORE_LEVEL_START" && Gothic::settingsGetI("HARDCORE","Hardcore_Difficulty")==CustomDifficulty)
+    return item.on_sel_action_s[1];
+  return item.on_sel_action_s[action];
+  }
 
 // Top of the frame-rate slider: the display's highest refresh rate, stored as 0 (no game cap)
 static int maxFpsSetting() {
@@ -463,6 +473,8 @@ void GameMenu::initExtraOptions() {
         }
       }
 
+    // Archolos 2.0 has a button for the next page beside the back button
+    auto isFooter=[&, footerY=back->handle->pos_y](const Item& item) { return item.handle->pos_y>=footerY; };
     std::vector<int> rows;
     std::vector<std::pair<int,int>> positions;
     for(auto& item:hItems) {
@@ -475,7 +487,7 @@ void GameMenu::initExtraOptions() {
           }
         }
       positions.emplace_back(y,offset);
-      if(item.handle!=nullptr && !item.name.ends_with("_HEADLINE") && &item!=back)
+      if(item.handle!=nullptr && item.name.find("_HEADLINE")==std::string::npos && !isFooter(item))
         rows.push_back(y);
       }
     std::sort(rows.begin(),rows.end());
@@ -499,9 +511,10 @@ void GameMenu::initExtraOptions() {
 
     const int step=4500/int(order.size());
     for(auto& item:hItems) {
-      if(item.handle==nullptr || item.name.ends_with("_HEADLINE")) continue;
+      if(item.handle==nullptr || item.name.find("_HEADLINE")!=std::string::npos) continue;
+      const bool footer=isFooter(item);
       item.handle=std::make_shared<zenkit::IMenuItem>(*item.handle);
-      if(&item==back) item.handle->pos_y=7000;
+      if(footer) item.handle->pos_y=7000;
       else {
         const auto [y,offset]=positions[size_t(&item-hItems)];
         item.handle->pos_y=1700+slot(int(std::lower_bound(rows.begin(),rows.end(),y)-rows.begin()))*step+offset;
@@ -552,6 +565,8 @@ void GameMenu::initExtraOptions() {
      "Size of the dialogue choices, up to twice as large.", "GAME", "MENUITEM_GAME_SUB_TITLES"},
     {"ANDROID_JOURNAL_SIZE", "Journal text size", "journalScale", "",
      "Size of the journal text, quest names and entries up to twice as large.", "GAME", "MENUITEM_GAME_SUB_TITLES"},
+    };
+  std::vector<Row> touch={
 #if defined(__ANDROID__)
     {"ANDROID_TOUCH_LABELS", "Touch labels", "touchLabels", "Off|On",
      "Names and hints next to the touch buttons."},
@@ -565,7 +580,11 @@ void GameMenu::initExtraOptions() {
   if(Gothic::inst().version().game==1)
     extra.push_back({"OPENGOTHIC_G1_CONTROLS", "Gothic 1 controls", "useGothic1Controls", "Off|On",
                      "Off: Gothic 2 combat controls, with mouse attacks and blocking."});
+  // Archolos 2.0 has a second page
+  if(find("MENUITEM_GAME_NEXT")==nullptr)
+    extra.insert(extra.end(),touch.begin(),touch.end());
   addRows("MENUITEM_GAME_BACK","MENUITEM_GAME_SUB_TITLES",extra);
+  addRows("MENUITEM_GAME_BACK_2","MENUITEM_GAME_OLDCONTROLS",touch);
 #if !defined(__ANDROID__)
   addRows("MENUITEM_GRA_BACK","MENUITEM_GRA_SKY_EFFECTS",{
     {"OPENGOTHIC_SHOW_FPS", "Show FPS", "showFps", "Off|On",
@@ -881,7 +900,10 @@ void GameMenu::drawItem(Painter& p, Item& hItem) {
   auto flags = item->flags;
   getText(hItem,textBuf);
 
-  const int32_t dimx = (item->dim_x!=-1) ? item->dim_x : 8192;
+  int32_t dimx = (item->dim_x!=-1) ? item->dim_x : 8192;
+  // The Hardcore pages of Archolos 2.0 indent centered items without giving them a width
+  if(item->dim_x==-1 && item->pos_x>0 && item->pos_x<4096 && (flags & zenkit::MenuItemFlag::CENTERED) && CommandLine::inst().isArcholos2())
+    dimx = 8192-2*item->pos_x;
   const int32_t dimy = (item->dim_y!=-1) ? item->dim_y : 750;
 
   const int   x     = int(float(w()*item->pos_x)/scriptDiv);
@@ -1809,8 +1831,8 @@ void GameMenu::execSingle(Item &it, int slideDx, KeyCodec::Action hint) {
         exitFlag = true;
         break;
       case zenkit::MenuItemSelectAction::START_MENU:
-        if(vm->find_symbol_by_name(onSelAction_S[i]) != nullptr)
-          owner.pushMenu(new GameMenu(owner,keyCodec,*vm,onSelAction_S[i],keyClose()));
+        if(vm->find_symbol_by_name(startMenuTarget(*item,it.name,i)) != nullptr)
+          owner.pushMenu(new GameMenu(owner,keyCodec,*vm,startMenuTarget(*item,it.name,i),keyClose()));
         break;
       case zenkit::MenuItemSelectAction::START_ITEM:
         break;

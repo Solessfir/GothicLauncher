@@ -737,7 +737,7 @@ bool PlayerControl::interact(Npc &other) {
       return true;
     if(state!=BS_STAND && state!=BS_SNEAK && state!=BS_SWIM && state!=BS_DIVE)
       return false;
-    if(!inv.ransack(*w->player(),other))
+    if(!w->script().dmaCanLoot(other) || !inv.ransack(*w->player(),other))
       w->script().printNothingToGet();
     } else {
     if((state&BS_MAX)!=BS_NONE)
@@ -1316,7 +1316,8 @@ void PlayerControl::implMove(uint64_t dt) {
     }
 
   if(ctrl[Action::K_ENTER]) {
-    pl.transformBack();
+    if(w->script().dmaCanUntransform())
+      pl.transformBack();
     ctrl[Action::K_ENTER] = false;
     }
 
@@ -1732,7 +1733,7 @@ void PlayerControl::processPickLock(Npc& pl, Interactive& inter, KeyCodec::Actio
     Feedback::play(Feedback::Effect::Reject);
     pickLockProgress = 0;
     const int32_t dex = Gothic::inst().version().game==2 ? pl.attribute(ATR_DEXTERITY) : (100 - pl.talentValue(TALENT_PICKLOCK));
-    if(dex<=int32_t(script.rand(100)))  {
+    if(dex<=int32_t(script.rand(script.dmaLockPickBreakRange(100))))  {
       script.invokePickLock(pl,0,1);
       pl.delItem(ItKE_lockpick,1);
       if(pl.inventory().itemCount(ItKE_lockpick)==0) {
