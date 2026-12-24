@@ -1315,6 +1315,27 @@ bool GameMenu::adjustsHorizontally() {
   return isHorSelectable(sel->handle) || canAdjustValue();
   }
 
+// Buttons such as Back and Next can share one row
+bool GameMenu::selectNeighbour(bool right) {
+  if(journalList!=nullptr || pendingDelete!=nullptr || ctrlInput!=nullptr) return false;
+  const auto sel=selectedItem();
+  if(sel==nullptr) return false;
+  const auto& from=*sel->handle;
+  const Item* next=nullptr;
+  for(auto& i:hItems) {
+    if(!i.visible || !isSelectable(i.handle) || !isEnabled(i.handle) || isHidden(i.handle)) continue;
+    const auto& to=*i.handle;
+    if(to.pos_y!=from.pos_y || (right ? to.pos_x<=from.pos_x : to.pos_x>=from.pos_x)) continue;
+    if(next==nullptr || std::abs(to.pos_x-from.pos_x)<std::abs(next->handle->pos_x-from.pos_x)) next=&i;
+    }
+  if(next==nullptr) return false;
+  Gothic::inst().emitGlobalSound("MENU_BROWSE");
+  setSelection(int(next-hItems));
+  updateSavThumb(*selectedItem());
+  update();
+  return true;
+  }
+
 // The selected row is the quicksave row with several quicksaves to step through
 bool GameMenu::isBrowsingQuickLoad() {
   return quickLoadItem!=nullptr && selectedItem()==quickLoadItem && quickLoadSlots.size()>1 &&

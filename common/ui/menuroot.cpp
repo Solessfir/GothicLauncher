@@ -302,6 +302,7 @@ void MenuRoot::directionalInput(bool right, bool repeat, bool touchNavigation) {
     current->onKeyboard(right ? KeyCodec::Right : KeyCodec::Left);
     return;
     }
+  if(current->selectNeighbour(right)) return;
   // A held direction must not repeatedly enter or close several menu levels.
   if(repeat || !touchNavigation) return;
   if(right) current->onKeyboard(KeyCodec::ActionGeneric);

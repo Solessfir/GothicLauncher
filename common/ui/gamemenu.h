@@ -39,6 +39,7 @@ class GameMenu : public Tempest::Widget {
     bool isDeletingSave() const { return pendingDelete!=nullptr; }
     bool isReadingQuest() const { return journalContent!=nullptr; }
     bool closeNestedView();
+    bool selectNeighbour(bool right);
     bool overwriteSelectedSave();
     void renameSelectedSave();
 
