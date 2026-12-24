@@ -157,7 +157,7 @@ void DocumentMenu::paintEvent(PaintEvent &e) {
     int       textY = y + mgr.top;
     int       textH = h - mgr.yMargin();
     for(auto& block:i.text) {
-      if(textH<=0)
+      if(textH+mgr.bottom<=0)
         break;
       auto&     fnt    = Resources::font(block.font, Resources::FontType::Normal, scale);
       const int blockH = fnt.textSize(textW,block.text).h;
