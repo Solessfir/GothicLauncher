@@ -68,21 +68,21 @@ final class Downloads {
         }
     }
 
-    private static final Map<Integer, State> states = new ConcurrentHashMap<>();
+    private static final Map<String, State> states = new ConcurrentHashMap<>();
 
     private Downloads() {
     }
 
     static State get(Library.Game game) {
-        return states.get(game.appId);
+        return states.get(game.folder);
     }
 
     static void put(State s) {
-        states.put(s.game.appId, s);
+        states.put(s.game.folder, s);
     }
 
     static void forget(Library.Game game) {
-        states.remove(game.appId);
+        states.remove(game.folder);
     }
 
     static boolean anyActive() {

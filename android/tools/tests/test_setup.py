@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import struct
 import sys
 import tempfile
@@ -37,6 +38,13 @@ class SetupTests(unittest.TestCase):
         config.unlink()
         with self.assertRaisesRegex(ValueError, "TheChroniclesOfMyrtana.ini"):
             assets.game_edition(self.game)
+
+    def test_archolos_2_needs_no_work_folder_or_ini(self):
+        self.world_archive("KM_Worlds.mod", ["ARCHOLOS_MAINLAND.ZEN"])
+        (self.game / "Data/KM_Patches.mod").write_bytes(b"patches")
+        shutil.rmtree(self.game / "_work")
+        self.assertEqual(setup.select_game(self.game, "archolos"), self.game.resolve())
+        self.assertIn("Gothic2/Data/KM_Patches.mod", dict(assets.game_files(self.game)))
 
     def world_archive(self, name, worlds, signature=b"PSVDSC_V2.00\n\r\n\r"):
         entries = b"".join(world.encode().ljust(64, b" ") + struct.pack("<4I", 0, 0, 0x40000000, 0) for world in worlds)
@@ -177,7 +185,6 @@ class SetupTests(unittest.TestCase):
 
     def test_choose_game_before_installation(self):
         classic = self.base / "Classic"
-        import shutil
         shutil.copytree(self.game, classic)
         (classic / "Data/Worlds_Addon.vdf").unlink()
         with patch.object(setup, "discover_games", return_value=[self.game.resolve(), classic.resolve()]), patch("builtins.input", side_effect=["2", ""]):

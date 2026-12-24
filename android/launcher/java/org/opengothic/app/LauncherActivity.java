@@ -277,7 +277,7 @@ public final class LauncherActivity extends AppCompatActivity {
         if (args == null) return;
         intent.removeExtra("args");
         String folder = intent.getStringExtra("game");
-        if (folder != null) select(indexOf(folder));
+        if (folder != null) show(folder);
         launchArgs = args.replace('\n', ' ').trim();
         play();
     }
@@ -362,7 +362,7 @@ public final class LauncherActivity extends AppCompatActivity {
                 if (Importer.error != null) message(Importer.error);
                 else if (Importer.installers != null) chooseInstaller();
                 else if (Importer.imported != null) {
-                    select(indexOf(Importer.imported));
+                    show(Importer.imported);
                     offerDeleteArchive(Library.byFolder(Importer.imported), Importer.source);
                 }
             }
@@ -387,20 +387,35 @@ public final class LauncherActivity extends AppCompatActivity {
     };
 
     private Library.Game game() {
-        return Library.GAMES[selected];
+        return Library.version(Library.root(this), Library.GAMES[selected]);
     }
 
+    /** The cover of a game folder. */
     private static int indexOf(String folder) {
+        if (Library.ARCHOLOS2.folder.equals(folder)) return 2;
         for (int i = 0; i < Library.GAMES.length; ++i) {
             if (Library.GAMES[i].folder.equals(folder)) return i;
         }
         return 1;
     }
 
+    /** Selects the cover of a game folder and, for Archolos, the version in it. */
+    private void show(String folder) {
+        Library.Game before = game();
+        boolean two = Library.ARCHOLOS2.folder.equals(folder);
+        if (two || Library.GAMES[2].folder.equals(folder)) {
+            String version = Library.archolosVersion(Library.root(this));
+            if (two == Library.ARCHOLOS_1.equals(version)) Library.chooseArcholos(two ? Library.ARCHOLOS_2 : Library.ARCHOLOS_1);
+        }
+        int index = indexOf(folder);
+        if (index != selected) select(index);
+        else if (before != game()) showGame();
+    }
+
     private void select(int index) {
         if (index == selected) return;
         selected = index;
-        prefs.edit().putString("selected", game().folder).apply();
+        prefs.edit().putString("selected", Library.GAMES[selected].folder).apply();
         showGame();
     }
 
@@ -498,7 +513,10 @@ public final class LauncherActivity extends AppCompatActivity {
         status.setTextColor(ContextCompat.getColor(this, R.color.og_muted));
         progress.setVisibility(View.GONE);
         // Decided once per pass: hiding the focused button even briefly sends gamepad focus back to the first cover
-        boolean moreVisible = false;
+        // Archolos can switch versions before anything is installed
+        final String versionName = root == null ? null : Library.archolosVersionName(root, game);
+        final String version = versionName == null ? "" : versionName + " · ";
+        boolean moreVisible = versionName != null && !Importer.running;
         Downloads.State d = Downloads.get(game);
 
         if (root == null) {
@@ -510,7 +528,7 @@ public final class LauncherActivity extends AppCompatActivity {
             showProgress(Importer.percent / 100.f);
             actions(0, null, 0, null, 0, null);
         } else if (Library.installed(root, game)) {
-            setText(status, Library.classic(root, game) ? getString(R.string.og_installed) + " · " + getString(R.string.og_edition_classic) : getString(R.string.og_installed));
+            setText(status, Library.classic(root, game) ? getString(R.string.og_installed) + " · " + getString(R.string.og_edition_classic) : version + getString(R.string.og_installed));
             moreVisible = true;
             actions(R.string.og_play, this::play, 0, null, 0, null);
         } else if (d != null && d.active()) {
@@ -527,10 +545,10 @@ public final class LauncherActivity extends AppCompatActivity {
             boolean canRetry = "gog".equals(d.source) ? gogSignedIn : steamSignedIn;
             actions(canRetry ? R.string.og_retry : 0, () -> startDownload(game, d.language, d.source), 0, null, R.string.og_import, this::pickArchive);
         } else if (Library.staging(root, game).isDirectory()) {
-            setText(status, getString(R.string.og_paused));
-            String resumeSource = prefs.getString("source_" + game.appId, steamSignedIn ? "steam" : "gog");
+            setText(status, version + getString(R.string.og_paused));
+            String resumeSource = prefs.getString("source_" + game.steamKey(), steamSignedIn ? "steam" : "gog");
             boolean canResume = "gog".equals(resumeSource) ? gogSignedIn : steamSignedIn;
-            actions(canResume ? R.string.og_resume : 0, () -> startDownload(game, prefs.getString("language_" + game.appId, ""), resumeSource),
+            actions(canResume ? R.string.og_resume : 0, () -> startDownload(game, prefs.getString("language_" + game.steamKey(), ""), resumeSource),
                     0, null, R.string.og_cancel, () -> DownloadService.cancel(this, game));
         } else if (signedIn) {
             Set<Integer> steamOwned = steamSignedIn ? store.owned() : null;
@@ -543,11 +561,11 @@ public final class LauncherActivity extends AppCompatActivity {
                     || (gogSignedIn && gogOwned == null && gogLibraryFailed && !gogRefreshing);
             if (onSteam || onGog) {
                 if (onSteam && onGog) {
-                    setText(status, getString(R.string.og_in_both_libraries));
+                    setText(status, version + getString(R.string.og_in_both_libraries));
                 } else if (onGog) {
-                    setText(status, getString(R.string.og_in_gog_library));
+                    setText(status, version + getString(R.string.og_in_gog_library));
                 } else {
-                    setText(status, getString(steamOwned.contains(game.appId) ? R.string.og_in_library : R.string.og_free_on_steam));
+                    setText(status, version + getString(steamOwned.contains(game.appId) ? R.string.og_in_library : R.string.og_free_on_steam));
                 }
                 actions(R.string.og_download, this::download, 0, null, R.string.og_import, this::pickArchive);
             } else if (checking) {
@@ -568,7 +586,7 @@ public final class LauncherActivity extends AppCompatActivity {
                 actions(R.string.og_import, this::pickArchive, R.string.og_view_on_steam, this::openStore, 0, null);
             }
         } else {
-            setText(status, getString(R.string.og_not_on_device));
+            setText(status, version + getString(R.string.og_not_on_device));
             actions(R.string.og_import, this::pickArchive, R.string.og_sign_in, this::signInChoice, 0, null);
         }
         // Saves outlive the game files, so their backup stays reachable after uninstalling
@@ -673,6 +691,7 @@ public final class LauncherActivity extends AppCompatActivity {
                 return;
             }
         }
+        if (Library.hardcore(root, game())) args = ("-hardcore " + args).trim();
         try (FileOutputStream out = new FileOutputStream(new File(root, "game.txt"))) {
             out.write((game().folder + "\n" + args + "\n" + Library.userFolder(root, game()) + "\n").getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
@@ -693,7 +712,7 @@ public final class LauncherActivity extends AppCompatActivity {
         final Library.Game game = game();
         final String key = "no_music_ok_" + game.folder;
         File root = Library.root(this);
-        if (game.folder.equals("Archolos") || root == null || prefs.getBoolean(key, false) ||
+        if (game.folder.startsWith("Archolos") || root == null || prefs.getBoolean(key, false) ||
                 GameFiles.musicFiles(new File(root, game.folder)) > 0) return false;
         new FocusDialog(this)
                 .setTitle(getString(R.string.og_no_music_title, game.title))
@@ -719,7 +738,7 @@ public final class LauncherActivity extends AppCompatActivity {
     }
 
     private String repairSource(Library.Game game) {
-        String saved = prefs.getString("source_" + game.appId, "");
+        String saved = prefs.getString("source_" + game.steamKey(), "");
         if ("gog".equals(saved) && gogStore.account() != null) return "gog";
         if ("steam".equals(saved) && steamAvailable() && store.account() != null) return "steam";
         if (steamAvailable() && store.account() != null) return "steam";
@@ -739,7 +758,7 @@ public final class LauncherActivity extends AppCompatActivity {
             return;
         }
         String defaultLang = "gog".equals(source) ? Library.gogPhoneLanguage() : "english";
-        startDownload(game, prefs.getString("language_" + game.appId, defaultLang), source);
+        startDownload(game, prefs.getString("language_" + game.steamKey(), defaultLang), source);
     }
 
     private void pickArchive() {
@@ -843,7 +862,7 @@ public final class LauncherActivity extends AppCompatActivity {
         pending = game();
         String date = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date());
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip")
-                .putExtra(Intent.EXTRA_TITLE, "OpenGothic " + (Library.classic(root, pending) ? "Gothic II Classic" : pending.name) + " saves " + date + ".zip");
+                .putExtra(Intent.EXTRA_TITLE, "OpenGothic " + (Library.classic(root, pending) ? "Gothic II Classic" : pending.name + (Library.hardcore(root, pending) ? " Hardcore" : "")) + " saves " + date + ".zip");
         startActivityForResult(intent, BACKUP);
     }
 
@@ -899,9 +918,9 @@ public final class LauncherActivity extends AppCompatActivity {
                 .show();
     }
 
-    /** The game the saves belong to; Gothic II without the addon keeps its own saves. */
+    /** The game the saves belong to; some versions of a game keep their own. */
     private String savesTitle(File root, Library.Game game) {
-        return Library.classic(root, game) ? getString(R.string.og_edition_classic) : game.title;
+        return Library.userTitle(Library.userFolder(root, game));
     }
 
     private void confirmRestore(final Library.Game game, final Uri uri) {
@@ -917,8 +936,7 @@ public final class LauncherActivity extends AppCompatActivity {
                             int count = Backups.restore(in, Library.user(root, game), Library.userFolder(root, game));
                             handler.post(() -> Toast.makeText(this, getString(R.string.og_restore_done, count), Toast.LENGTH_LONG).show());
                         } catch (Backups.OtherGame e) {
-                            Library.Game owner = Library.byFolder(e.folder);
-                            String from = "Gothic2Classic".equals(e.folder) ? getString(R.string.og_edition_classic) : owner != null ? owner.title : e.folder;
+                            String from = Library.userTitle(e.folder);
                             handler.post(() -> message(getString(R.string.og_backup_other_game, from, savesTitle(root, game))));
                         } catch (IOException | RuntimeException e) {
                             handler.post(() -> message(e.getMessage()));
@@ -961,7 +979,7 @@ public final class LauncherActivity extends AppCompatActivity {
     }
 
     private Map<String, Long> languageSizes(Library.Game game, String source) {
-        return "gog".equals(source) ? gogStore.languages(game.gogId) : store.languages(game.appId);
+        return "gog".equals(source) ? gogStore.languages(game) : store.languages(game);
     }
 
     private void startDownload(Library.Game game, String language, String source) {
@@ -970,8 +988,8 @@ public final class LauncherActivity extends AppCompatActivity {
             requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 3);
         }
         prefs.edit()
-                .putString("language_" + game.appId, language)
-                .putString("source_" + game.appId, source)
+                .putString("language_" + game.steamKey(), language)
+                .putString("source_" + game.steamKey(), source)
                 .apply();
         DownloadService.start(this, game, language, source);
         render();
@@ -1161,6 +1179,8 @@ public final class LauncherActivity extends AppCompatActivity {
             addMenuRow(group, popup, R.drawable.og_ic_voice, R.string.og_voices, R.color.og_muted, R.color.og_text, this::showVoices);
         if (Library.installed(root, game()) && "Gothic2".equals(game().folder) && !GameFiles.classicMods(new File(root, game().folder)).isEmpty())
             addMenuRow(group, popup, R.drawable.og_ic_edition, R.string.og_edition, R.color.og_muted, R.color.og_text, this::showEdition);
+        if (Library.archolosVersionName(root, game()) != null)
+            addMenuRow(group, popup, R.drawable.og_ic_edition, R.string.og_edition, R.color.og_muted, R.color.og_text, this::showArcholosVersions);
         group = menuGroup(groups);
         addMenuRow(group, popup, R.drawable.og_ic_backup, R.string.og_backup, R.color.og_muted, R.color.og_text, this::backup);
         addMenuRow(group, popup, R.drawable.og_ic_restore, R.string.og_restore, R.color.og_muted, R.color.og_text, this::restore);
@@ -1735,6 +1755,62 @@ public final class LauncherActivity extends AppCompatActivity {
                 .show();
     }
 
+    /** Archolos 1.x and 2.0 install side by side; Hardcore is a mode of 2.0. Each has its own saves and settings. */
+    private void showArcholosVersions() {
+        final File root = Library.root(this);
+        if (root == null) return;
+        final String[] versions = {Library.ARCHOLOS_1, Library.ARCHOLOS_2, Library.ARCHOLOS_HARDCORE};
+        final int current = java.util.Arrays.asList(versions).indexOf(Library.archolosVersion(root));
+        final String installed = " · " + getString(R.string.og_installed);
+        final boolean two = Library.installed(root, Library.ARCHOLOS2);
+        final boolean hardcore = hasHardcore(root);
+        final String[] rows = {
+                "Archolos 1.x" + (Library.installed(root, Library.GAMES[2]) ? installed : ""),
+                "Archolos 2.0" + (two ? installed : ""),
+                "Archolos 2.0 Hardcore" + (!hardcore ? " · " + getString(R.string.og_free_dlc) : two ? installed : "")};
+        new FocusDialog(this)
+                .setTitle(R.string.og_edition)
+                .setSingleChoiceItems(rows, current, (d, which) -> {
+                    d.dismiss();
+                    if (which == current) return;
+                    if (which == 2 && !hardcore) {
+                        offerHardcore();
+                        return;
+                    }
+                    File from = Library.user(root, game());
+                    Library.chooseArcholos(versions[which]);
+                    // The first start of the other version keeps the graphics and the controls
+                    GameFiles.copyMissing(from, Library.user(root, game()), "Gothic.ini", "Gamepad.ini");
+                    showGame();
+                })
+                .setNegativeButton(R.string.og_cancel, null)
+                .show();
+    }
+
+    /** The stores offer the mode only to accounts that added the free DLC; an imported copy brings it along. */
+    private boolean hasHardcore(File root) {
+        Set<Integer> steam = store.owned(), gog = gogStore.owned();
+        return GameFiles.hasHardcore(new File(root, Library.ARCHOLOS2.folder)) || (steam != null && steam.contains(Library.HARDCORE_APP))
+                || (gog != null && gog.contains(Library.HARDCORE_GOG));
+    }
+
+    private void offerHardcore() {
+        new FocusDialog(this)
+                .setTitle("Archolos 2.0 Hardcore")
+                .setMessage(R.string.og_hardcore_get)
+                .setPositiveButton("Steam", (d, which) -> openHardcorePage("https://store.steampowered.com/app/" + Library.HARDCORE_APP + "/"))
+                .setNeutralButton("GOG", (d, which) -> openHardcorePage("https://www.gog.com/game/the_chronicles_of_myrtana_archolos_hardcore_mode"))
+                .setNegativeButton(R.string.og_cancel, null)
+                .show();
+    }
+
+    private void openHardcorePage(String url) {
+        // The library is read again on the way back
+        refreshed = 0;
+        gogRefreshed = 0;
+        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+    }
+
     private void showVoices() {
         final Library.Game game = game();
         File root = Library.root(this);
@@ -1788,7 +1864,7 @@ public final class LauncherActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 GameFiles.selectVoice(dir, GameFiles.voiceCode(language));
-                prefs.edit().putString("voices_" + game.appId, language).apply();
+                prefs.edit().putString("voices_" + game.steamKey(), language).apply();
             } catch (IOException e) {
                 handler.post(() -> message(e.getMessage()));
             }
@@ -1805,7 +1881,7 @@ public final class LauncherActivity extends AppCompatActivity {
                         signIn();
                         return;
                     }
-                    prefs.edit().putString("voices_" + game.appId, language).apply();
+                    prefs.edit().putString("voices_" + game.steamKey(), language).apply();
                     repair(game);
                 })
                 .setNegativeButton(R.string.og_cancel, null)
@@ -1827,7 +1903,7 @@ public final class LauncherActivity extends AppCompatActivity {
                             GameFiles.selectVoice(dir, other);
                             break;
                         }
-                        if (language.equals(prefs.getString("voices_" + game.appId, ""))) prefs.edit().remove("voices_" + game.appId).apply();
+                        if (language.equals(prefs.getString("voices_" + game.steamKey(), ""))) prefs.edit().remove("voices_" + game.steamKey()).apply();
                     } catch (IOException e) {
                         handler.post(() -> message(e.getMessage()));
                     }

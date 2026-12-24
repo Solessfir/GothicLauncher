@@ -115,15 +115,15 @@ final class SteamStore {
     }
 
     /** Download size per Steam language; "" when the game has no language choice. */
-    void saveLanguages(int appId, Map<String, Long> sizes) {
+    void saveLanguages(Library.Game game, Map<String, Long> sizes) {
         StringBuilder s = new StringBuilder();
         for (Map.Entry<String, Long> e : sizes.entrySet()) s.append(s.length() > 0 ? "," : "").append(e.getKey()).append(':').append(e.getValue());
-        prefs.edit().putString("languages_" + appId, s.toString()).apply();
+        prefs.edit().putString("languages_" + game.steamKey(), s.toString()).apply();
     }
 
-    Map<String, Long> languages(int appId) {
+    Map<String, Long> languages(Library.Game game) {
         Map<String, Long> ret = new LinkedHashMap<>();
-        String s = prefs.getString("languages_" + appId, "");
+        String s = prefs.getString("languages_" + game.steamKey(), "");
         for (String part : s.split(",")) {
             int colon = part.lastIndexOf(':');
             if (colon < 0) continue;

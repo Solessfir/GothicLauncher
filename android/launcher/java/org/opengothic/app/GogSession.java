@@ -185,22 +185,18 @@ final class GogSession {
             String[] profile = fetchProfile(userId);
             store.saveProfile(profile[0], profile[1]);
 
-            JSONObject data = getJson("https://embed.gog.com/user/data/games", accessToken);
-            JSONArray ownedArr = data.optJSONArray("owned");
-            Set<Integer> allOwned = new HashSet<>();
-            if (ownedArr != null) {
-                for (int i = 0; i < ownedArr.length(); ++i) allOwned.add(ownedArr.optInt(i, 0));
-            }
+            Set<Integer> allOwned = ownedProducts();
             Set<Integer> supported = new HashSet<>();
             for (Library.Game g : Library.GAMES) {
                 if (g.gogId != 0 && allOwned.contains(g.gogId)) supported.add(g.gogId);
             }
+            if (allOwned.contains(Library.HARDCORE_GOG)) supported.add(Library.HARDCORE_GOG);
             store.saveOwned(supported);
 
-            for (Library.Game g : Library.GAMES) {
+            for (Library.Game g : Library.ALL) {
                 if (g.gogId != 0 && supported.contains(g.gogId)) {
                     Map<String, Long> sizes = fetchLanguages(g);
-                    if (!sizes.isEmpty()) store.saveLanguages(g.gogId, sizes);
+                    if (!sizes.isEmpty()) store.saveLanguages(g, sizes);
                 }
             }
         } catch (Failure e) {
@@ -209,6 +205,14 @@ final class GogSession {
             Log.w("OpenGothic/GOG", "readLibrary failed", e);
             throw new Failure(App.text(R.string.og_gog_connection_failed), false);
         }
+    }
+
+    /** Games and DLC of the account by product ID. */
+    private Set<Integer> ownedProducts() throws IOException, JSONException, Failure {
+        JSONArray owned = getJson("https://embed.gog.com/user/data/games", accessToken).optJSONArray("owned");
+        Set<Integer> ret = new HashSet<>();
+        for (int i = 0; owned != null && i < owned.length(); ++i) ret.add(owned.optInt(i, 0));
+        return ret;
     }
 
     /** Downloads the game's GOG Gen 2 depot files directly into staging (only Data, _work, System ini files). */
@@ -276,11 +280,19 @@ final class GogSession {
             }
 
             // Fetch secure CDN links per productId
+            Set<String> missing = new HashSet<>();
             for (DepotFile df : files) {
-                if (!links.containsKey(df.productId)) {
+                if (links.containsKey(df.productId) || missing.contains(df.productId)) continue;
+                try {
                     links.put(df.productId, fetchSecureLink(df.productId));
+                } catch (IOException | Failure e) {
+                    // A build lists the files of every DLC, also of the ones the account does not have
+                    if (df.productId.equals(String.valueOf(game.gogId)) || ownedProducts().contains(Integer.parseInt(df.productId))) throw e;
+                    missing.add(df.productId);
                 }
             }
+            for (DepotFile df : files) if (missing.contains(df.productId)) totalSize -= df.size;
+            files.removeIf(df -> missing.contains(df.productId));
 
             final long totalBytes = Math.max(1, totalSize);
             final AtomicLong doneBytes = new AtomicLong();

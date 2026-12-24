@@ -421,7 +421,7 @@ final class Reports {
         if (root != null) {
             File user = Library.user(root, game);
             // Archolos plays its own OGG music
-            if (!game.folder.equals("Archolos")) b.append("Music segments: ").append(GameFiles.musicFiles(new File(root, game.folder))).append("\n\n");
+            if (!game.folder.startsWith("Archolos")) b.append("Music segments: ").append(GameFiles.musicFiles(new File(root, game.folder))).append("\n\n");
             section(b, written("crash.log", new File(user, "crash.log")), tail(new File(user, "crash.log"), 8000));
             section(b, "Performance and memory", ReportLog.diagnostics(new File(user, "log.txt")));
             section(b, "Shader statistics", ReportLog.shaderStats(new File(user, "log.txt")));
@@ -466,7 +466,7 @@ final class Reports {
         c.getSystemService(ActivityManager.class).getMemoryInfo(memory);
         String soc = Build.VERSION.SDK_INT >= 31 ? ", " + Build.SOC_MANUFACTURER + " " + Build.SOC_MODEL : "";
         return String.format(Locale.ROOT, "OpenGothic %s, %s on %s %s%s, Android %s, %.1f GB RAM, install %s",
-                Updates.installedVersion(c), game.title, Build.MANUFACTURER, Build.MODEL, soc, Build.VERSION.RELEASE, memory.totalMem / 1e9,
+                Updates.installedVersion(c), Library.userTitle(Library.userFolder(Library.root(c), game)), Build.MANUFACTURER, Build.MODEL, soc, Build.VERSION.RELEASE, memory.totalMem / 1e9,
                 Updates.installId(c));
     }
 

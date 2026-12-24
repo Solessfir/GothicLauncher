@@ -37,7 +37,8 @@ def validate_game(root):
     if not root.is_dir():
         raise ValueError(f"Game directory does not exist: {root}")
     data, work = child_ci(root, "Data"), child_ci(root, "_work")
-    if not data or not data.is_dir() or not work or not work.is_dir():
+    # Archolos 2.0 has no _work folder
+    if not data or not data.is_dir() or not ((work and work.is_dir()) or child_ci(data, "KM_Patches.mod")):
         raise ValueError("Select the installation root containing Data and _work, not its System folder.")
     game_edition(root)
     return root
@@ -74,6 +75,8 @@ def game_edition(root):
     if archolos and archolos.is_file():
         if b"ARCHOLOS_MAINLAND.ZEN" not in world_names(archolos):
             raise ValueError("Archolos is missing its starting world. Verify the installation in Steam.")
+        if child_ci(data, "KM_Patches.mod"):
+            return "The Chronicles of Myrtana: Archolos"
         system = child_ci(root, "System")
         config = child_ci(system, "TheChroniclesOfMyrtana.ini") if system and system.is_dir() else None
         if not config or not config.is_file():
@@ -118,6 +121,8 @@ def game_files(root):
     result = []
     for name in ("Data", "_work"):
         folder = child_ci(root, name)
+        if not folder:
+            continue
         for path in sorted(folder.rglob("*")):
             if path.is_symlink():
                 raise ValueError(f"Resolve symlinks before packaging: {path}")

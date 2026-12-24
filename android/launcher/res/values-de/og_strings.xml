@@ -173,7 +173,7 @@
     <string name="og_err_open_archive">Das Archiv konnte nicht geöffnet werden.</string>
     <string name="og_err_damaged_archive">Die Spieldatei ist beschädigt, unvollständig oder hat ein nicht unterstütztes Format. Kopiere oder lade sie erneut herunter oder erstelle ein neues, normales ZIP ohne Passwort.</string>
     <string name="og_err_open_folder">Der Ordner konnte nicht geöffnet werden.</string>
-    <string name="og_err_no_game">Keine Installation von Gothic, Gothic II oder Archolos gefunden. Archolos 2.0 wird noch nicht unterstützt, Version 1.2.11 schon.</string>
+    <string name="og_err_no_game">Keine Installation von Gothic, Gothic II oder Archolos gefunden.</string>
     <string name="og_err_no_picker">Dieses Gerät hat keine Dateiauswahl.</string>
     <string name="og_err_store_update">Das Update konnte nicht gespeichert werden.</string>
     <string name="og_err_reports_unavailable">Berichte können noch nicht gesendet werden. Versuche es später erneut.</string>
@@ -248,6 +248,8 @@
     <string name="og_edition">Spielversion</string>
     <string name="og_edition_notr">Die Nacht des Raben</string>
     <string name="og_edition_classic">Gothic II ohne Addon</string>
+    <string name="og_free_dlc">Kostenloser DLC</string>
+    <string name="og_hardcore_get">Hardcore ist ein kostenloser DLC für Archolos 2.0. Füge ihn auf Steam oder GOG deiner Bibliothek hinzu, komm hierher zurück und wähle diese Version noch einmal.</string>
     <string name="og_voice_not_downloaded">nicht heruntergeladen</string>
     <string name="og_voice_remove">Entfernen</string>
     <string name="og_voice_download_body">Steam prüft %1$s und lädt diese Sprachausgabe herunter, etwa 4,5 GB. Bis zum Ende des Downloads ist das Spiel nicht spielbar.</string>

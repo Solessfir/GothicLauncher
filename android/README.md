@@ -10,7 +10,7 @@ The default build is **Gothic Launcher** (`org.opengothic.launcher`): one app fo
 
 1. Download `GothicLauncher-arm64.apk` from the [latest release](https://github.com/Solessfir/GothicLauncher/releases/latest), install it and open it.
 2. Sign in with Steam: your password, then approve the sign-in in the Steam app (or type the Steam Guard code). A QR code for the Steam app on another device works too. You can sign in with GOG as well, or instead.
-3. Pick a game on the left and tap **Download**. Gothic and Gothic II need to be in your Steam or GOG library; Archolos is free on Steam and is added to that library when you download. The launcher downloads Archolos 1.2.11: version 2.0 is not supported yet and does not load older saves.
+3. Pick a game on the left and tap **Download**. Gothic and Gothic II need to be in your Steam or GOG library; Archolos is free on Steam and is added to that library when you download. Archolos comes in two versions, 1.2.11 and 2.0, which install side by side: switch with **Game version** in the **⋯** menu. Version 2.0 does not load older saves. Its Hardcore mode is a free DLC to add on Steam or GOG first.
 
 Downloads continue in the background with a notification and can be paused. Only the files the engine reads are kept: `Data`, `_work` and the game's own ini files, never executables or Windows plugins.
 Without an account, **Import game files** takes the game folder as it is on Windows, either copied to the phone or as a ZIP, GOG's offline installer, or a `game-data.zip` from the setup scripts (see below); the launcher keeps only what the engine reads and detects which game it holds.
@@ -34,7 +34,7 @@ The launcher also reads [`launcher-config.json`](launcher-config.json) from the 
 - `unsupported`: phones that get a warning with **Try anyway** before Play or Download. `match` is a case-insensitive regular expression searched in "manufacturer model hardware chip" (for example `SM-M346` or `s5e8825`), `reason` is what the player reads.
 - `reports`: the address of the report relay in [`tools/report-relay`](tools/report-relay). It files each report as an issue in the private `Solessfir/opengothic-reports` repository and keeps the GitHub token out of the app. A save the player attaches goes to that repository's `saves` release and is linked from the issue. To set it up, create a fine-grained token with only **Issues: Read and write** and **Contents: Read and write** on that repository, create a release with the tag `saves` there, then in `tools/report-relay` run `npx wrangler login`, `npx wrangler secret put GITHUB_TOKEN` and `npx wrangler deploy`. `node check.mjs` tests the Worker.
 
-Each game has its own folder in `Android/data/org.opengothic.launcher/files`: game data in `Gothic1`, `Gothic2` or `Archolos`, and saves, settings and logs in `User/<game>`. Uninstalling a game from the **⋯** menu keeps its saves.
+Each game has its own folder in `Android/data/org.opengothic.launcher/files`: game data in `Gothic1`, `Gothic2`, `Archolos` (1.x) or `Archolos2`, and saves, settings and logs in `User/<game>`. Gothic II without the addon and the Hardcore mode of Archolos keep theirs in `User/Gothic2Classic` and `User/Archolos2Hardcore`. Uninstalling a game from the **⋯** menu keeps its saves.
 The Steam sign-in is kept as a token encrypted with an Android Keystore key; the password is never stored.
 
 ## Single-game apps

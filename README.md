@@ -35,7 +35,7 @@ On top of upstream OpenGothic:
 ## Android features
 
 - **One app for three games:** Gothic, Gothic II: Gold Edition and Archolos side by side, each with its own saves and settings.
-- **Steam and GOG downloads:** sign in with Steam or GOG and download the games you own. Archolos is free on Steam and is added to your library there.
+- **Steam and GOG downloads:** sign in with Steam or GOG and download the games you own. Archolos is free on Steam and is added to your library there; versions 1.x and 2.0, with its Hardcore mode, install side by side with separate saves.
 - **Import your own copy:** a game folder, a ZIP or GOG's offline installer.
 - **Touch controls:** an invisible movement stick, gestures for potions, sneaking, first person, quicksave and quickload, target lock by dragging Attack, and a HUD editor.
 - **Gamepads:** full controller support with rebinding and equipment, character and system wheels.

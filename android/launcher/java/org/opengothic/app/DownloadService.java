@@ -33,7 +33,7 @@ public final class DownloadService extends Service {
     private static final String ACTION_START = "org.opengothic.app.DOWNLOAD";
     private static final String ACTION_PAUSE = "org.opengothic.app.PAUSE";
     private static final String ACTION_CANCEL = "org.opengothic.app.CANCEL";
-    private static final String EXTRA_APP = "app";
+    private static final String EXTRA_GAME = "game";
     private static final String EXTRA_LANGUAGE = "language";
     private static final String EXTRA_SOURCE = "source";
     private static final String CHANNEL = "downloads";
@@ -63,7 +63,7 @@ public final class DownloadService extends Service {
     }
 
     private static Intent intent(Context c, String action, Library.Game game) {
-        return new Intent(c, DownloadService.class).setAction(action).putExtra(EXTRA_APP, game.appId);
+        return new Intent(c, DownloadService.class).setAction(action).putExtra(EXTRA_GAME, game.folder);
     }
 
     @Override
@@ -73,7 +73,7 @@ public final class DownloadService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        Library.Game game = intent == null ? null : Library.byApp(intent.getIntExtra(EXTRA_APP, 0));
+        Library.Game game = intent == null ? null : Library.byFolder(intent.getStringExtra(EXTRA_GAME));
         if (game == null) {
             if (worker == null) stopSelf();
             return START_NOT_STICKY;
@@ -156,7 +156,7 @@ public final class DownloadService extends Service {
             update(s);
             if (root == null) throw new SteamSession.Failure(App.text(R.string.og_storage_unavailable), false);
             // Files of 2.0 from an earlier attempt would override the ones of the version downloaded now
-            if (GameFiles.isArcholos2(staging)) GameFiles.delete(staging);
+            if (game != Library.ARCHOLOS2 && GameFiles.isArcholos2(staging)) GameFiles.delete(staging);
             String voices = "";
             if ("gog".equals(s.source)) {
                 GogStore gogStore = new GogStore(this);
@@ -193,7 +193,7 @@ public final class DownloadService extends Service {
                     update(s);
                     steam.claimFree(game.appId);
                 }
-                voices = getSharedPreferences("launcher", MODE_PRIVATE).getString("voices_" + game.appId, "");
+                voices = getSharedPreferences("launcher", MODE_PRIVATE).getString("voices_" + game.steamKey(), "");
                 steam.download(game, staging, s.language, voices, new SteamSession.Progress() {
                     @Override
                     public void status(String text) {
@@ -221,7 +221,7 @@ public final class DownloadService extends Service {
             if (target.exists()) GameFiles.delete(target);
             if (!staging.renameTo(target)) throw new SteamSession.Failure(App.text(R.string.og_err_move_game), false);
             if (!voices.isEmpty()) GameFiles.selectVoice(target, GameFiles.voiceCode(voices));
-            getSharedPreferences("launcher", MODE_PRIVATE).edit().putString("source_" + game.appId, s.source).apply();
+            getSharedPreferences("launcher", MODE_PRIVATE).edit().putString("source_" + game.steamKey(), s.source).apply();
             s.done = true;
         } catch (GogSession.Failure e) {
             if (e.signIn) new GogStore(this).clear();
@@ -331,7 +331,7 @@ public final class DownloadService extends Service {
     }
 
     private Notification notification(String title, String text, int percent, Library.Game game) {
-        PendingIntent pause = PendingIntent.getService(this, game.appId, intent(this, ACTION_PAUSE, game),
+        PendingIntent pause = PendingIntent.getService(this, game.folder.hashCode(), intent(this, ACTION_PAUSE, game),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder b = builder()
                 .setContentTitle(title)

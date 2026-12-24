@@ -15,12 +15,14 @@ final class Library {
         final String title;
         final int appId;
         final int gogId;
+        /** Tells the versions of a game apart where its downloads and settings are kept by store ID. */
+        final String suffix;
         /** Steam grants the license on request. */
         final boolean free;
         /** The branch to download on Steam and GOG, null for the default one. */
         final String branch;
 
-        Game(String folder, String name, String title, int appId, int gogId, boolean free, String branch) {
+        Game(String folder, String name, String title, int appId, int gogId, boolean free, String branch, String suffix) {
             this.folder = folder;
             this.name = name;
             this.title = title;
@@ -28,31 +30,78 @@ final class Library {
             this.gogId = gogId;
             this.free = free;
             this.branch = branch;
+            this.suffix = suffix;
+        }
+
+        String steamKey() {
+            return appId + suffix;
+        }
+
+        String gogKey() {
+            return gogId + suffix;
         }
     }
 
     static final Game[] GAMES = {
-        new Game("Gothic1", "Gothic", "Gothic", 65540, 1207658682, false, null),
-        new Game("Gothic2", "Gothic II", "Gothic II: Gold Edition", 39510, 1207658718, false, null),
-        // The last version before 2.0: the engine does not run 2.0 yet, and 2.0 does not load older saves
-        new Game("Archolos", "Archolos", "The Chronicles of Myrtana: Archolos", 1467450, 1565201708, true, "v1.2.11"),
+        new Game("Gothic1", "Gothic", "Gothic", 65540, 1207658682, false, null, ""),
+        new Game("Gothic2", "Gothic II", "Gothic II: Gold Edition", 39510, 1207658718, false, null, ""),
+        // The last version before 2.0, which does not load older saves
+        new Game("Archolos", "Archolos", "The Chronicles of Myrtana: Archolos", 1467450, 1565201708, true, "v1.2.11", ""),
     };
+
+    /** Installs next to the older version and shares its cover, see version(). */
+    static final Game ARCHOLOS2 =
+            new Game("Archolos2", "Archolos 2.0", "The Chronicles of Myrtana: Archolos 2.0", 1467450, 1565201708, true, null, "_2");
+
+    /** Every installation the launcher keeps; GAMES has one entry per cover. */
+    static final Game[] ALL = {GAMES[0], GAMES[1], GAMES[2], ARCHOLOS2};
+
+    /** The free Hardcore DLC of Archolos 2.0. */
+    static final int HARDCORE_APP = 2079620;
+    static final int HARDCORE_GOG = 1701636450;
+
+    private static final String VERSION = "archolos_version";
+    static final String ARCHOLOS_1 = "1", ARCHOLOS_2 = "2", ARCHOLOS_HARDCORE = "2hc";
 
     private Library() {
     }
 
     static Game byFolder(String folder) {
-        for (Game g : GAMES) {
+        for (Game g : ALL) {
             if (g.folder.equals(folder)) return g;
         }
         return null;
     }
 
-    static Game byApp(int appId) {
-        for (Game g : GAMES) {
-            if (g.appId == appId) return g;
-        }
-        return null;
+    /** The game on the cover, in the version the player chose for Archolos. */
+    static Game version(File root, Game cover) {
+        return cover == GAMES[2] && !ARCHOLOS_1.equals(archolosVersion(root)) ? ARCHOLOS2 : cover;
+    }
+
+    /** Players who already have the older version, or saves of it, stay on it until they switch. */
+    static String archolosVersion(File root) {
+        String chosen = App.prefs().getString(VERSION, null);
+        if (chosen != null) return chosen;
+        if (root == null) return ARCHOLOS_1;
+        Game old = GAMES[2];
+        boolean used = installed(root, old) || staging(root, old).isDirectory() || !Backups.files(new File(new File(root, "User"), old.folder)).isEmpty();
+        String version = used ? ARCHOLOS_1 : ARCHOLOS_2;
+        chooseArcholos(version);
+        return version;
+    }
+
+    static void chooseArcholos(String version) {
+        App.prefs().edit().putString(VERSION, version).apply();
+    }
+
+    static boolean hardcore(File root, Game game) {
+        return game == ARCHOLOS2 && ARCHOLOS_HARDCORE.equals(archolosVersion(root));
+    }
+
+    /** Short name of the version of Archolos the cover stands for, or null for the other games. */
+    static String archolosVersionName(File root, Game game) {
+        if (game == GAMES[2]) return "1.x";
+        return game != ARCHOLOS2 ? null : hardcore(root, game) ? "2.0 Hardcore" : "2.0";
     }
 
     static File root(Context context) {
@@ -74,9 +123,21 @@ final class Library {
                 && root != null && !GameFiles.classicMods(new File(root, game.folder)).isEmpty();
     }
 
-    /** Saves and settings; Gothic II without the addon keeps its own, as its saves do not load in Night of the Raven. */
+    /**
+     * Saves and settings. Gothic II without the addon and the Hardcore mode of Archolos keep their own, as their saves do not load
+     * in the normal game.
+     */
     static String userFolder(File root, Game game) {
+        if (hardcore(root, game)) return "Archolos2Hardcore";
         return classic(root, game) ? "Gothic2Classic" : game.folder;
+    }
+
+    /** What a folder from userFolder() belongs to. */
+    static String userTitle(String userFolder) {
+        if ("Gothic2Classic".equals(userFolder)) return App.text(R.string.og_edition_classic);
+        if ("Archolos2Hardcore".equals(userFolder)) return ARCHOLOS2.title + " Hardcore";
+        Game game = byFolder(userFolder);
+        return game != null ? game.title : userFolder;
     }
 
     static File user(File root, Game game) {

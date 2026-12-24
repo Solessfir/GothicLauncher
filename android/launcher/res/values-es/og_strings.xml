@@ -173,7 +173,7 @@
     <string name="og_err_open_archive">No se puede abrir el archivo.</string>
     <string name="og_err_damaged_archive">El archivo del juego está dañado, incompleto o tiene un formato no compatible. Cópialo o descárgalo de nuevo, o crea un ZIP normal sin contraseña.</string>
     <string name="og_err_open_folder">No se puede abrir la carpeta.</string>
-    <string name="og_err_no_game">No se encontró ninguna instalación de Gothic, Gothic II ni Archolos. Archolos 2.0 aún no es compatible, la versión 1.2.11 sí.</string>
+    <string name="og_err_no_game">No se encontró ninguna instalación de Gothic, Gothic II ni Archolos.</string>
     <string name="og_err_no_picker">Este dispositivo no tiene selector de archivos.</string>
     <string name="og_err_store_update">No se puede guardar la actualización.</string>
     <string name="og_err_reports_unavailable">Aún no se pueden enviar informes. Vuelve a intentarlo más tarde.</string>
@@ -248,6 +248,8 @@
     <string name="og_edition">Versión del juego</string>
     <string name="og_edition_notr">La Noche del Cuervo</string>
     <string name="og_edition_classic">Gothic II sin la expansión</string>
+    <string name="og_free_dlc">DLC gratuito</string>
+    <string name="og_hardcore_get">Hardcore es un DLC gratuito para Archolos 2.0. Añádelo a tu biblioteca en Steam o GOG, vuelve aquí y elige esta versión otra vez.</string>
     <string name="og_voice_not_downloaded">sin descargar</string>
     <string name="og_voice_remove">Eliminar</string>
     <string name="og_voice_download_body">Steam comprobará %1$s y añadirá este doblaje, unos 4,5 GB. No se podrá jugar hasta que termine la descarga.</string>

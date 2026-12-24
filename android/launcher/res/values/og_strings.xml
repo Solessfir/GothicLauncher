@@ -175,7 +175,7 @@
     <string name="og_err_open_archive">Cannot open the archive.</string>
     <string name="og_err_damaged_archive">The game file is damaged, incomplete or in an unsupported format. Copy or download it again, or make a new ordinary ZIP without a password.</string>
     <string name="og_err_open_folder">Cannot open the folder.</string>
-    <string name="og_err_no_game">Found no Gothic, Gothic II or Archolos installation. Archolos 2.0 is not supported yet, version 1.2.11 is.</string>
+    <string name="og_err_no_game">Found no Gothic, Gothic II or Archolos installation.</string>
     <string name="og_err_no_picker">This device has no file picker.</string>
     <string name="og_err_store_update">Cannot store the update.</string>
     <string name="og_err_reports_unavailable">Reports cannot be sent yet. Try again later.</string>
@@ -250,6 +250,8 @@
     <string name="og_edition">Game version</string>
     <string name="og_edition_notr">Night of the Raven</string>
     <string name="og_edition_classic">Gothic II without the addon</string>
+    <string name="og_free_dlc">Free DLC</string>
+    <string name="og_hardcore_get">Hardcore is a free DLC for Archolos 2.0. Add it to your library on Steam or GOG, then come back here and choose this version again.</string>
     <string name="og_voice_not_downloaded">not downloaded</string>
     <string name="og_voice_remove">Remove</string>
     <string name="og_voice_download_body">Steam checks %1$s and adds this voice-over, about 4.5 GB. The game cannot be played until the download finishes.</string>

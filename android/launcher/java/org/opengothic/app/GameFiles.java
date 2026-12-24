@@ -21,6 +21,7 @@ final class GameFiles {
     private static final String[] BLOCKED = {".exe", ".dll", ".bat", ".cmd", ".ps1", ".lnk", ".sav", ".log"};
     private static final String[] SYSTEM_FILES = {"gothicgame.ini", "thechroniclesofmyrtana.ini"};
     static final String CLASSIC_INI = "g2_classic.ini";
+    static final String ARCHOLOS2_PATCHES = "KM_Patches.mod";
 
     private GameFiles() {
     }
@@ -38,7 +39,7 @@ final class GameFiles {
     static boolean isInstallation(File dir) {
         File data = child(dir, "Data");
         File work = child(dir, "_work");
-        return data != null && data.isDirectory() && work != null && work.isDirectory();
+        return data != null && data.isDirectory() && ((work != null && work.isDirectory()) || isArcholos2(dir));
     }
 
     /**
@@ -274,8 +275,9 @@ final class GameFiles {
         }
     }
 
-    /** The launcher folder of the game in an installation, or null when it is none of the three. */
+    /** The launcher folder of the game in an installation, or null when it is none of them. */
     static String detect(File root) throws IOException {
+        if (isArcholos2(root)) return "Archolos2";
         File system = child(root, "System");
         File archolos = child(system, "TheChroniclesOfMyrtana.ini");
         if (archolos != null && archolos.isFile()) return "Archolos";
@@ -290,9 +292,14 @@ final class GameFiles {
         return null;
     }
 
-    /** Archolos 2.0 keeps its Union patches in an archive that older versions do not have. */
+    /** Archolos 2.0 keeps its Union patches in an archive that older versions do not have, and everything else in archives too. */
     static boolean isArcholos2(File root) {
-        return child(child(root, "Data"), "KM_Patches.mod") != null;
+        return child(child(root, "Data"), ARCHOLOS2_PATCHES) != null;
+    }
+
+    /** The Hardcore DLC of Archolos 2.0. */
+    static boolean hasHardcore(File game) {
+        return child(child(game, "Data"), "KM_Patches_Hardcore.mod") != null;
     }
 
     /** World names from a VDF catalog. */

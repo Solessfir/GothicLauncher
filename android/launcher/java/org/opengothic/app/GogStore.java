@@ -116,17 +116,17 @@ final class GogStore {
     }
 
     /** Download size per GOG language code (e.g. "en", "de", "pl", "ru"). */
-    void saveLanguages(int gogId, Map<String, Long> sizes) {
+    void saveLanguages(Library.Game game, Map<String, Long> sizes) {
         StringBuilder s = new StringBuilder();
         for (Map.Entry<String, Long> e : sizes.entrySet()) {
             s.append(s.length() > 0 ? "," : "").append(e.getKey()).append(':').append(e.getValue());
         }
-        prefs.edit().putString("languages_" + gogId, s.toString()).apply();
+        prefs.edit().putString("languages_" + game.gogKey(), s.toString()).apply();
     }
 
-    Map<String, Long> languages(int gogId) {
+    Map<String, Long> languages(Library.Game game) {
         Map<String, Long> ret = new LinkedHashMap<>();
-        String s = prefs.getString("languages_" + gogId, "");
+        String s = prefs.getString("languages_" + game.gogKey(), "");
         for (String part : s.split(",")) {
             int colon = part.lastIndexOf(':');
             if (colon < 0) continue;

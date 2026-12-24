@@ -75,7 +75,13 @@ public class GameFilesTest {
         Path archolos2 = root.resolve("archolos2");
         file(archolos2.resolve("Data/KM_Patches.mod"), new byte[] {1});
         check(GameFiles.isArcholos2(archolos2.toFile()), "Archolos 2.0 has patches");
-        check(GameFiles.detect(archolos2.toFile()) == null, "Archolos 2.0 is not playable yet");
+        check("Archolos2".equals(GameFiles.detect(archolos2.toFile())), "Archolos 2.0 installs next to the older version");
+        file(archolos2.resolve("System/TheChroniclesOfMyrtana.ini"), new byte[] {1});
+        check("Archolos2".equals(GameFiles.detect(archolos2.toFile())), "The patches win over the ini of the older version");
+        check(GameFiles.isInstallation(archolos2.toFile()), "Archolos 2.0 has no _work folder");
+        check(!GameFiles.hasHardcore(archolos2.toFile()), "Hardcore is a separate download");
+        file(archolos2.resolve("Data/KM_Patches_Hardcore.mod"), new byte[] {1});
+        check(GameFiles.hasHardcore(archolos2.toFile()), "The Hardcore archive is found");
 
         file(notr.resolve("Data/ModVDF/g2_classic.mod"), new byte[] {1});
         file(notr.resolve("Data/ModVDF/g2_classic_en.mod"), new byte[] {1});

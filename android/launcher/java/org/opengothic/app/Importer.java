@@ -346,23 +346,24 @@ final class Importer {
         return lower.startsWith("setup") && (lower.endsWith(".exe") || lower.endsWith(".bin"));
     }
 
+    /** Archolos 2.0 has no _work folder. */
     private static boolean hasDataAndWork(List<Entry> install) {
         boolean data = false, work = false;
         for (Entry f : install) {
             String top = f.parts.get(gameSubfolder(f.parts));
             data |= top.equalsIgnoreCase("Data");
-            work |= top.equalsIgnoreCase("_work");
+            work |= top.equalsIgnoreCase("_work") || f.parts.get(f.parts.size() - 1).equalsIgnoreCase(GameFiles.ARCHOLOS2_PATCHES);
         }
         return data && work;
     }
 
-    /** The files GameFiles.detect reads: the ini files in System and the world catalogs directly in Data. */
+    /** The files GameFiles.detect reads: the ini files in System, and the world catalogs and the patches of Archolos 2.0 directly in Data. */
     private static boolean isProbeFile(Entry f) {
         int at = gameSubfolder(f.parts);
         if (f.parts.get(at).equalsIgnoreCase("System")) return true;
         String file = f.parts.get(f.parts.size() - 1);
         return f.parts.size() == at + 2 && f.parts.get(at).equalsIgnoreCase("Data") &&
-                (file.equalsIgnoreCase("Worlds.vdf") || file.equalsIgnoreCase("Worlds_Addon.vdf"));
+                (file.equalsIgnoreCase("Worlds.vdf") || file.equalsIgnoreCase("Worlds_Addon.vdf") || file.equalsIgnoreCase(GameFiles.ARCHOLOS2_PATCHES));
     }
 
     /** Copies a file of the picked folder below base, at its path within the installation. */

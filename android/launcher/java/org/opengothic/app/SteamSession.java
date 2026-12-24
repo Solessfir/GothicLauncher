@@ -445,11 +445,12 @@ final class SteamSession implements Closeable {
         // Archolos's voice-overs are DLC the account adds on Steam
         ids.add(POLISH_VOICES);
         ids.add(RUSSIAN_VOICES);
+        ids.add(Library.HARDCORE_APP);
         Set<Integer> mine = owned(ids);
-        for (Library.Game g : Library.GAMES) {
+        for (Library.Game g : Library.ALL) {
             Map<String, Long> sizes = languages(g);
             Log.i(TAG, "library: " + g.folder + " " + sizes);
-            store.saveLanguages(g.appId, sizes);
+            store.saveLanguages(g, sizes);
         }
         store.saveOwned(mine);
         PersonaStateCallback self = profile();
@@ -542,6 +543,7 @@ final class SteamSession implements Closeable {
      * The voices are a Steam language the player picked for Archolos, or "" for the ones of the language.
      */
     private static boolean wanted(Depot d, String language, String voices) {
+        if (d.id == Library.HARDCORE_APP) return true;
         if (d.optional) {
             if (voices.isEmpty()) voices = hasOwnVoices(language) ? language : "polish";
             if (voices.equals(language)) return false;
@@ -590,11 +592,13 @@ final class SteamSession implements Closeable {
             String os = config.get("oslist").getValue();
             String language = config.get("language").getValue();
             if (os != null && !os.isEmpty() && !os.contains("windows")) continue;
-            if ("1".equals(config.get("lowviolence").getValue())) continue;
+            if ("1".equals(config.get("lowviolence").getValue()) || "1".equals(config.get("steamdeck").getValue())) continue;
             boolean fromApp = depot.get("depotfromapp").getValue() != null;
             KeyValue manifest = depot.get("manifests").get(game.branch != null ? game.branch : "public");
             // DepotDownloader would take the default branch's files for a depot the branch does not have
             if (game.branch != null && !fromApp && manifest.get("gid").getValue() == null) continue;
+            // Archolos 2.0 keeps empty depots for the languages and voice packs it no longer has
+            if ("0".equals(manifest.get("size").getValue())) continue;
             ret.add(new Depot(Integer.parseInt(depot.getName()), language == null ? "" : language,
                     manifest.get("size").asLong(0), depot.get("dlcappid").getValue() != null, free,
                     config.get("optionaldlc").getValue() != null, fromApp));
@@ -633,6 +637,8 @@ final class SteamSession implements Closeable {
         final List<Integer> picked = new ArrayList<>();
         for (Depot d : depots(game)) {
             if (!wanted(d, language, voices)) continue;
+            // Only a mode the account has added counts as installed
+            if (d.id == Library.HARDCORE_APP && !depotAccess().contains(d.id)) continue;
             picked.add(d.id);
             // Another app's files count once they arrive, as before
             if (d.fromApp) continue;

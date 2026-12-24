@@ -173,7 +173,7 @@
     <string name="og_err_open_archive">Nie udało się otworzyć archiwum.</string>
     <string name="og_err_damaged_archive">Plik gry jest uszkodzony, niekompletny lub ma nieobsługiwany format. Skopiuj lub pobierz go ponownie albo utwórz nowy, zwykły ZIP bez hasła.</string>
     <string name="og_err_open_folder">Nie udało się otworzyć folderu.</string>
-    <string name="og_err_no_game">Nie znaleziono instalacji Gothic, Gothic II ani Archolos. Archolos 2.0 nie jest jeszcze obsługiwany, wersja 1.2.11 tak.</string>
+    <string name="og_err_no_game">Nie znaleziono instalacji Gothic, Gothic II ani Archolos.</string>
     <string name="og_err_no_picker">To urządzenie nie ma wyboru plików.</string>
     <string name="og_err_store_update">Nie udało się zapisać aktualizacji.</string>
     <string name="og_err_reports_unavailable">Nie można jeszcze wysyłać zgłoszeń. Spróbuj później.</string>
@@ -248,6 +248,8 @@
     <string name="og_edition">Wersja gry</string>
     <string name="og_edition_notr">Noc Kruka</string>
     <string name="og_edition_classic">Gothic II bez dodatku</string>
+    <string name="og_free_dlc">Darmowe DLC</string>
+    <string name="og_hardcore_get">Hardcore to darmowe DLC do Archolos 2.0. Dodaj je do biblioteki w Steam lub GOG, wróć tutaj i wybierz tę wersję ponownie.</string>
     <string name="og_voice_not_downloaded">nie pobrane</string>
     <string name="og_voice_remove">Usuń</string>
     <string name="og_voice_download_body">Steam sprawdzi %1$s i pobierze ten dubbing, około 4,5 GB. Do końca pobierania nie można grać.</string>

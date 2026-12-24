@@ -144,7 +144,7 @@ final class ControllerSetup {
         this.current = copy(defaults);
         boolean installed = false;
         if (root != null) {
-            for (Library.Game g : Library.GAMES) installed |= Library.installed(root, g);
+            for (Library.Game g : Library.ALL) installed |= Library.installed(root, g);
         }
         this.anyInstalled = installed;
         this.showingGamepad = openGamepad;
@@ -197,7 +197,7 @@ final class ControllerSetup {
     private static Library.Game layoutSource(File root, Library.Game preferred, Library.Game exclude) {
         Library.Game any = null;
         if (preferred != null && preferred != exclude && Library.installed(root, preferred) && file(root, preferred).isFile()) return preferred;
-        for (Library.Game game : Library.GAMES) {
+        for (Library.Game game : Library.ALL) {
             if (game == exclude || !file(root, game).isFile()) continue;
             if (Library.installed(root, game)) return game;
             if (any == null) any = game;
@@ -882,7 +882,7 @@ final class ControllerSetup {
         if (whole) values.putAll(current.get(section));
         else for (String key : keys) values.put(key, current.get(section).get(key));
         // An uninstalled game with a file left over is kept current too; one without gets the layout from seed() when it first starts
-        for (Library.Game game : Library.GAMES) {
+        for (Library.Game game : Library.ALL) {
             if (!Library.installed(root, game) && !file(game).isFile()) continue;
             try {
                 // A game not started yet starts from the shared layout, not from this one section
