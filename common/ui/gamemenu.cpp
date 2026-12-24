@@ -428,6 +428,10 @@ void GameMenu::initExtraOptions() {
       }
     }
 
+  // Archolos 2.0 has a second page, with buttons for both below the rows
+  auto isFooterButton=[](const Item& item) {
+    return item.name.ends_with("_BACK") || item.name.ends_with("_BACK_2") || item.name.ends_with("_NEXT");
+    };
   auto removeRow=[&](std::string_view name) {
     auto label=find(name);
     if(label==nullptr) return;
@@ -437,14 +441,14 @@ void GameMenu::initExtraOptions() {
     if(auto choice=find(std::string(name)+"_CHOICE")) *choice=Item();
     int nextY=0;
     for(const auto& item:hItems) {
-      if(item.handle==nullptr || item.name.ends_with("_BACK")) continue;
+      if(item.handle==nullptr || isFooterButton(item)) continue;
       const int rowY=item.handle->pos_y;
       if(rowY>y && (nextY==0 || rowY<nextY)) nextY=rowY;
       }
     if(nextY>y) {
       const int spacing=nextY-y;
       for(auto& item:hItems) {
-        if(item.handle==nullptr || item.handle->pos_y<=y || item.name.ends_with("_BACK")) continue;
+        if(item.handle==nullptr || item.handle->pos_y<=y || isFooterButton(item)) continue;
         item.handle=std::make_shared<zenkit::IMenuItem>(*item.handle);
         item.handle->pos_y-=spacing;
         }
