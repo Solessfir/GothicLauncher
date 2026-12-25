@@ -1,3 +1,14 @@
+0.8.8
+- Archolos 2.0 and its Hardcore mode: choose 1.x, 2.0 or Hardcore under ⋯ › Game version. Each has its own saves, and 1.x stays installed. Hardcore needs its free DLC on your Steam or GOG account
+- Archolos 2.0 has no Russian, Spanish, Italian or Ukrainian texts; for those languages stay on 1.x
+- Drop button in the inventory on touch: tap to drop one, hold to drop the whole stack
+- Double-tap to use is now off by default. Turn it on for the left, right or both sides in Options › Game Settings
+- Archolos: books and notes show their full text
+- Letters and books are no longer cut off, and headings use their own font
+- The hero no longer sinks between the planks of bridges, such as the one at Khorinis' city gate
+- Journal quests keep updating after you change the game's language
+- Tidier launcher menus, animations and Controls guide
+
 0.8.7
 - Fixed a crash at startup on some phones with Adreno 650 graphics
 - Fixed Archolos downloads and repairs: they stay on version 1.2.11, since 2.0 is not supported yet and does not load older saves
