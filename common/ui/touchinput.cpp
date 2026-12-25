@@ -256,6 +256,10 @@ void TouchInput::mouseDownEvent(Tempest::MouseEvent& e) {
         }
       }
     }
+  else if(uiActive && std::any_of(touches.begin(),touches.end(),[](auto& t) { return t.second.role==Role::Item; })) {
+    // One finger at a time on the inventory
+    return;
+    }
   else if(uiActive && onItemTouch && onItemTouch(ItemPhase::Begin,e.pos())) {
     touch.role = Role::Item;
     }

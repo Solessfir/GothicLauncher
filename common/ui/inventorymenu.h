@@ -74,6 +74,8 @@ class InventoryMenu : public Tempest::Widget {
     void  touchHold();
     void  touchMove(Tempest::Point pos);
     void  touchEnd(bool tap);
+    // The Drop button is only for touch: keyboard, mouse and gamepad have their own ways to drop
+    void  setTouchInput(bool enabled);
     void  openWheel(Npc& pl, WheelKind kind=WheelKind::Equipment);
     void  openQuickWheel(Npc& pl, size_t slot);
     bool  isWheelOpen() const { return wheelActive; }
@@ -152,6 +154,10 @@ class InventoryMenu : public Tempest::Widget {
     int                       assignmentDirection = -1;
     bool                      touchWasSelected = false;
     bool                      touchHeld = false;
+    bool                      touchDrop = false;
+    // The item was used up or dropped and the selection moved on: another tap must not drop or use the next item
+    bool                      touchReselect = false;
+    bool                      touchInput = false;
     int                       touchStartY = 0;
     size_t                    touchStartScroll = 0;
     const char*               pinLabel = nullptr;
@@ -178,6 +184,7 @@ class InventoryMenu : public Tempest::Widget {
     int                       headerTop() const;
     int                       gridTop() const;
     Tempest::Rect             infoRect() const;
+    Tempest::Rect             dropButtonRect() const;
     size_t                    pagesCount() const;
 
     const Page&               activePage();
@@ -192,6 +199,8 @@ class InventoryMenu : public Tempest::Widget {
 
     void          onItemAction(uint8_t slotHint);
     void          onTakeStuff();
+    size_t        selectedItem();
+    void          dropSelected(LootMode mode);
     void          adjustScroll();
     void          drawAll   (Tempest::Painter& p, Npc& player, DrawPass pass);
     void          drawItems (Tempest::Painter& p, DrawPass pass, const Page &inv, const PageLocal &sel, int x, int y, int wcount, int hcount);
@@ -200,4 +209,5 @@ class InventoryMenu : public Tempest::Widget {
     void          drawGold  (Tempest::Painter& p, Npc &player, int x, int y);
     void          drawHeader(Tempest::Painter& p, std::string_view title, int x, int y);
     void          drawInfo  (Tempest::Painter& p);
+    void          drawDropButton(Tempest::Painter& p);
   };

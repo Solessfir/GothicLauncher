@@ -119,6 +119,7 @@ void InventoryMenu::close() {
     }
   renderer.reset(true);
   takeTimer.stop();
+  touchReselect = false;
   state  = State::Closed;
   }
 
@@ -271,6 +272,7 @@ void InventoryMenu::tick(uint64_t /*dt*/) {
   }
 
 void InventoryMenu::processMove(KeyEvent& e) {
+  touchReselect = false;
   auto key = keycodec.tr(e);
   if(key==KeyCodec::Forward)
     moveUp();
@@ -547,13 +549,25 @@ void InventoryMenu::paintNumOverlay(PaintEvent& e) {
 
 bool InventoryMenu::touchBegin(Point pos) {
   touchHeld = false;
+  touchDrop = false;
   if(player==nullptr || state==State::Closed || state==State::LockPicking || wheelActive)
     return false;
+  auto drop = dropButtonRect();
+  if(!drop.isEmpty()) {
+    // The header is thin for a finger
+    const int slop = int(8*Gothic::interfaceScale(this));
+    drop = Rect(drop.x-slop,drop.y-slop,drop.w+2*slop,drop.h+2*slop);
+    }
+  if(pos.y<gridTop() && drop.contains(pos)) {
+    touchDrop = true;
+    return true;
+    }
   const auto before = page;
   const auto sel    = activePageSel().sel;
   if(!selectCellAt(pos))
     return false;
-  touchWasSelected = before==page && sel==activePageSel().sel;
+  touchWasSelected = before==page && sel==activePageSel().sel && !touchReselect;
+  touchReselect    = false;
   touchStartY      = pos.y;
   touchStartScroll = activePageSel().scroll;
   return true;
@@ -563,6 +577,10 @@ void InventoryMenu::touchHold() {
   touchHeld = true;
   if(player==nullptr || state==State::Closed)
     return;
+  if(touchDrop) {
+    dropSelected(LootMode::Stack);
+    return;
+    }
   if(!activePage().is(&player->inventory())) {
     // The gamepad's take-stack button: the whole stack from a chest, a body or a trader
     if(state==State::Chest || state==State::Trade || state==State::Ransack) {
@@ -588,7 +606,7 @@ void InventoryMenu::touchHold() {
 void InventoryMenu::touchMove(Point pos) {
   // Dragging scrolls the grid the touch started in by whole rows
   const int cellH = slotSize().h;
-  if(player==nullptr || state==State::Closed || wheelActive || cellH<=0)
+  if(player==nullptr || state==State::Closed || wheelActive || touchDrop || cellH<=0)
     return;
   auto&        pg        = activePage();
   auto&        sel       = activePageSel();
@@ -606,12 +624,27 @@ void InventoryMenu::touchMove(Point pos) {
   }
 
 void InventoryMenu::touchEnd(bool tap) {
-  if(tap && touchWasSelected && !touchHeld) {
+  if(touchDrop) {
+    if(tap && !touchHeld)
+      dropSelected(LootMode::Normal);
+    }
+  else if(tap && touchWasSelected && !touchHeld) {
+    const size_t id = selectedItem();
     onItemAction(Item::NSLOT);
     takeTimer.stop();
     takeCount = 0;
+    touchReselect = state==State::Equip && selectedItem()!=id;
     }
   touchHeld = false;
+  touchDrop = false;
+  }
+
+void InventoryMenu::setTouchInput(bool enabled) {
+  if(touchInput==enabled)
+    return;
+  touchInput    = enabled;
+  touchReselect = false;
+  update();
   }
 
 Size InventoryMenu::slotSize() const {
@@ -659,6 +692,17 @@ Rect InventoryMenu::infoRect() const {
     }
   const int dw = std::min(clientRect().w,int(720*scale));
   return Rect(SafeArea::center(w(),dw,margins().left,margins().right),y,dw,dh);
+  }
+
+Rect InventoryMenu::dropButtonRect() const {
+  if(!touchInput || state!=State::Equip || wheelActive)
+    return Rect();
+  // Above the grid, opposite the gold counter
+  const float scale = Gothic::interfaceScale(this);
+  const int   right = w()-std::max(43,margins().right);
+  const int   tw    = Resources::font(scale).textSize(UiText::tr("Drop")).w;
+  const int   bw    = std::max(slotSize().w*2,tw+int(16*scale));
+  return Rect(right-int(columsCount)*slotSize().w,headerTop(),bw,headerHeight());
   }
 
 size_t InventoryMenu::pagesCount() const {
@@ -763,6 +807,33 @@ void InventoryMenu::onTakeStuff() {
     player->dropItem(it->clsId(),itemCount);
     }
   adjustScroll();
+  }
+
+size_t InventoryMenu::selectedItem() {
+  auto it = activePage().get(activePageSel().sel);
+  return it.isValid() ? it->clsId() : size_t(-1);
+  }
+
+void InventoryMenu::dropSelected(LootMode mode) {
+  if(player==nullptr || state!=State::Equip || touchReselect)
+    return;
+  auto it = activePage().get(activePageSel().sel);
+  if(!it.isValid())
+    return;
+  const size_t id       = it->clsId();
+  const bool   equipped = it.isEquipped();
+  const size_t before   = player->inventory().itemCount(id);
+  lootMode  = mode;
+  takeCount = 0;
+  onTakeStuff();
+  lootMode  = LootMode::Normal;
+  takeCount = 0;
+  // Spare copies of an equipped item have a cell of their own
+  auto next = activePage().get(activePageSel().sel);
+  touchReselect = !next.isValid() || next->clsId()!=id || next.isEquipped()!=equipped;
+  if(player->inventory().itemCount(id)<before)
+    Feedback::play(Feedback::Effect::Confirm);
+  update();
   }
 
 void InventoryMenu::adjustScroll() {
@@ -1005,6 +1076,13 @@ void InventoryMenu::drawInfo(Painter &p) {
   if(hasSideInfo())
     renderer.drawItem(x+(dw-sz)/2,y-sz-20,sz,sz,r); else
     renderer.drawItem(x+dw-sz-sz/2,y,sz,sz,r);
+  drawDropButton(p);
+  }
+
+void InventoryMenu::drawDropButton(Painter &p) {
+  const auto rect = dropButtonRect();
+  if(!rect.isEmpty() && !touchReselect)
+    drawHeader(p,UiText::tr("Drop"),rect.x,rect.y);
   }
 
 void InventoryMenu::draw(Tempest::Encoder<CommandBuffer>& cmd) {

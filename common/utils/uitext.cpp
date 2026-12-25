@@ -75,6 +75,7 @@ const Entry entries[] = {
   {"Hold < / > to change page", "< / > halten zum Blättern", "Przytrzymaj < / >, by zmienić stronę", "Удерживайте < / > для смены страницы"},
   {"Added to the equipment wheel",     "Zum Ausrüstungsrad hinzugefügt", "Dodano do koła ekwipunku",  "Добавлено в колесо снаряжения"},
   {"Removed from the equipment wheel", "Vom Ausrüstungsrad entfernt",    "Usunięto z koła ekwipunku", "Убрано из колеса снаряжения"},
+  {"Drop",                    "Ablegen",                 "Wyrzuć",                  "Выбросить"},
   {"Weapons",                 "Waffen",                  "Broń",                    "Оружие"},
   {"Magic",                   "Magie",                   "Magia",                   "Магия"},
   {"Potions",                 "Tränke",                  "Mikstury",                "Зелья"},

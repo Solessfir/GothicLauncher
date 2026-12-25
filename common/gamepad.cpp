@@ -546,6 +546,7 @@ void MainWindow::tickGamepad() {
   mobileUi.setTransformed(touchPlayer!=nullptr && touchPlayer->isTransformed());
   const Item* touchSpell = touchWeapon==WeaponState::Mage ? touchPlayer->inventory().activeWeapon() : nullptr;
   mobileUi.setTransformSpell(touchSpell!=nullptr && touchPlayer->world().script().isTransformSpell(touchSpell->spellId()));
+  inventory.setTouchInput(!controllerConnected);
   mobileUi.setInventoryNavigation(controllerContext()==Context::Inventory &&
                                   Gothic::inst().checkLoading()==Gothic::LoadState::Idle);
   const bool menuTaps = rootMenu.isActive() && !video.isActive() && !chapter.isActive() && !document.isActive() &&
