@@ -58,7 +58,6 @@ class PackedMesh {
       BVH_Tri1Node      = 0x30000000,
       BVH_Tri2Node      = 0x40000000,
       BVH_LightNode     = 0x50000000,
-      BVH_Tri2SidedNode = 0x60000000,
       };
 
     struct BVHNode {
@@ -151,13 +150,15 @@ class PackedMesh {
       };
 
     struct Fragment {
+      static constexpr uint8_t CullBackface = 1u;
+
       Tempest::Vec3 centroid;
       Tempest::Vec3 bbmin, bbmax;
 
       uint32_t      ibo[4] = {};
       uint32_t      prim0 = 0;
       uint32_t      prim1 = 0xFFFFFFFF;
-      bool          twoSided = false;
+      uint8_t       triangleFlags[2] = {};
       };
 
     struct ClasPacket;
