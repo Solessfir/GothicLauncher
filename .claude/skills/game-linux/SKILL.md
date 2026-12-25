@@ -22,6 +22,8 @@ Hiding and capturing a hidden window need Hyprland (`hyprctl`, `grim -T`). On an
 
 Sometimes Hyprland does not draw the hidden window from the start: the log stops before `Memory after load` and the game ignores keys. This is the test setup, not the game. Close it and start again if that line is missing after about 15 seconds (30 for a new game).
 
+Letter keys and typed text do not reach the game while the desktop keyboard layout is not Latin (`hyprctl devices | grep keymap`). Leave the layout alone and use Return, space, Tab, Escape and the arrows, or a temporary hook on those.
+
 Keep test directories with saves in `build/`, which git ignores. A reboot clears `/tmp`.
 
 Read screenshots at 40% or smaller. To read small text (console, HUD bars), crop the `.full.png` with `magick in.full.png -crop WxH+X+Y out.png`.
