@@ -5043,6 +5043,12 @@ void Npc::addRoutine(gtime s, gtime e, uint32_t callback, std::string_view point
 void Npc::excRoutine(size_t callback) {
   routines.clear();
   owner.script().invokeState(this,currentOther,currentVictim,callback);
+  if(owner.script().hasDma()) {
+    // Archolos teleports the character to 'npc.wp' right after the change, before the state of the new routine is started
+    const auto wp = currentRoutine().wayPointName();
+    if(!wp.empty())
+      hnpc->wp = wp;
+    }
   // (not from a function of the state that is ended here: a state that changes the routine of its own character would end itself, Lokvar's
   // ZS_RAMHASLEEP of SQ121 in Archolos checks right after the change that he still sleeps)
   if(!isPlayer() && !inOwnState && !isTalk() && !isDown() && currentTarget==nullptr && owner.script().hasDma() && aiState.funcIni.isValid()) {
