@@ -108,7 +108,21 @@ char32_t nextCodepoint(std::string_view s, size_t& i) {
   return cp;
   }
 
-// One byte of the code page the game's fonts are drawn in
+void appendUtf8(std::string& out, char32_t cp) {
+  if(cp<0x80) {
+    out.push_back(char(cp));
+    return;
+    }
+  if(cp<0x800) {
+    out.push_back(char(0xC0 | (cp>>6)));
+    } else {
+    out.push_back(char(0xE0 | (cp>>12)));
+    out.push_back(char(0x80 | ((cp>>6) & 0x3F)));
+    }
+  out.push_back(char(0x80 | (cp & 0x3F)));
+  }
+
+// One byte of the code page the game's fonts are drawn in, or 0
 char toCodePage(char32_t cp, UiText::Lang lang) {
   if(cp<0x80)
     return char(cp);
@@ -134,13 +148,15 @@ char toCodePage(char32_t cp, UiText::Lang lang) {
     case UiText::Lang::EN:
       break;
     }
-  return '?';
+  return '\0';
   }
 
 std::string encode(std::string_view utf8, UiText::Lang lang) {
   std::string ret;
-  for(size_t i=0; i<utf8.size();)
-    ret.push_back(toCodePage(nextCodepoint(utf8,i),lang));
+  for(size_t i=0; i<utf8.size();) {
+    const char ch = toCodePage(nextCodepoint(utf8,i),lang);
+    ret.push_back(ch!='\0' ? ch : '?');
+    }
   return ret;
   }
 }
@@ -195,4 +211,65 @@ UiText::Lang UiText::language() {
 std::string_view UiText::tr(std::string_view en) {
   auto it = translated.find(en);
   return it!=translated.end() ? std::string_view(it->second) : en;
+  }
+
+bool UiText::isUtf8(std::string_view text) {
+  for(size_t i=0; i<text.size();) {
+    const auto c = uint8_t(text[i++]);
+    if(c<0x80)
+      continue;
+    if(c<0xC2 || c>0xF4)
+      return false;
+    const size_t extra = c>=0xF0 ? 3 : (c>=0xE0 ? 2 : 1);
+    if(text.size()-i<extra)
+      return false;
+    for(size_t k=0; k<extra; ++k)
+      if((uint8_t(text[i++]) & 0xC0)!=0x80)
+        return false;
+    }
+  return true;
+  }
+
+std::string UiText::toUtf8(std::string_view codePage) {
+  std::string ret;
+  for(const char ch:codePage) {
+    char32_t cp = uint8_t(ch);
+    // All letters of the supported code pages are below U+0460
+    for(char32_t i=0xC0; cp>=0x80 && i<0x460; ++i)
+      if(::toCodePage(i,current)==ch) {
+        cp = i;
+        break;
+        }
+    appendUtf8(ret,cp);
+    }
+  return ret;
+  }
+
+bool UiText::toCodePage(std::string_view utf8, std::string& out) {
+  out.clear();
+  for(size_t i=0; i<utf8.size();) {
+    const char ch = ::toCodePage(nextCodepoint(utf8,i),current);
+    if(ch=='\0')
+      return false;
+    out.push_back(ch);
+    }
+  return true;
+  }
+
+bool UiText::appendTyped(std::string& utf8, char32_t cp) {
+  const bool ascii    = ('a'<=cp && cp<='z') || ('A'<=cp && cp<='Z') || ('0'<=cp && cp<='9') || cp==' ' || cp=='.';
+  const bool latin    = (0xC0<=cp && cp<=0x24F && cp!=0xD7 && cp!=0xF7) || (0x1E00<=cp && cp<=0x1EFF);
+  const bool greek    = 0x386<=cp && cp<=0x3CE && cp!=0x387;
+  const bool cyrillic = 0x400<=cp && cp<=0x52F && !(0x482<=cp && cp<=0x489);
+  if(!ascii && !latin && !greek && !cyrillic)
+    return false;
+  appendUtf8(utf8,cp);
+  return true;
+  }
+
+void UiText::removeLast(std::string& utf8) {
+  while(!utf8.empty() && (uint8_t(utf8.back()) & 0xC0)==0x80)
+    utf8.pop_back();
+  if(!utf8.empty())
+    utf8.pop_back();
   }

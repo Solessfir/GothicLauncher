@@ -2,6 +2,7 @@
 #include "safearea.h"
 #include "utils/feedback.h"
 
+#include <Tempest/Application>
 #include <Tempest/Painter>
 #include <Tempest/Log>
 #include <Tempest/TextCodec>
@@ -100,6 +101,8 @@ struct GameMenu::KeyEditDialog : Dialog {
 
 struct GameMenu::SavNameDialog : Dialog {
   SavNameDialog(GameMenu& menu, std::string& text):menu(menu), text(text), text0(text) {
+    if(!UiText::isUtf8(text))
+      text = UiText::toUtf8(text0);
     setFocusPolicy(ClickFocus);
     setCursorShape(CursorShape::Hidden);
     setFocus(true);
@@ -117,8 +120,9 @@ struct GameMenu::SavNameDialog : Dialog {
 
   void mouseDownEvent(MouseEvent& e) override { e.accept(); }
   void mouseUpEvent  (MouseEvent&) override {
-    close();
-    accepted = true;
+    if(isBlank())
+      cancel(); else
+      accept();
     }
 
   void keyDownEvent(KeyEvent &e) override { e.accept(); }
@@ -128,27 +132,34 @@ struct GameMenu::SavNameDialog : Dialog {
     menu.update();
 
     if(e.key==Event::K_ESCAPE) {
-      text = text0;
-      close();
+      cancel();
       return;
       }
     if(e.key==Event::K_Return) {
-      accepted = true;
-      close();
+      // A save without a name looks like an empty slot
+      if(isBlank())
+        beginTextInput(); else
+        accept();
       return;
       }
     if(e.key==Event::K_Back && text.size()>0) {
-      text.pop_back();
+      UiText::removeLast(text);
       return;
       }
 
-    char ch[2] = {'\0','\0'};
-    if(('a'<=e.code && e.code<='z') || ('A'<=e.code && e.code<='Z')  ||
-       ('0'<=e.code && e.code<='9') || e.code==' ' || e.code=='.')
-      ch[0] = char(e.code);
-    if(ch[0]=='\0')
-      return;
-    text = text + ch;
+    UiText::appendTyped(text,e.code);
+    }
+
+  bool isBlank() const { return text.find_first_not_of(' ')==std::string::npos; }
+
+  void accept() {
+    accepted = true;
+    close();
+    }
+
+  void cancel() {
+    text = text0;
+    close();
     }
 
   void paintEvent (PaintEvent&) override {}
@@ -160,6 +171,48 @@ struct GameMenu::SavNameDialog : Dialog {
 
   bool         accepted = false;
   };
+
+// The name in the code page of the game's fonts, false if they don't have all its letters
+static bool gothicSaveName(std::string_view name, std::string& text) {
+  if(UiText::isUtf8(name))
+    return UiText::toCodePage(name,text);
+  text = name;
+  return true;
+  }
+
+static Font saveNameFont(const GthFont& fnt, std::string_view name, int w) {
+  Font  ret  = Application::defaultFont();
+  float size = std::floor(float(fnt.pixelSize())*0.8f);
+  ret.setPixelSize(size);
+  // The engine keeps the letters of every size it has drawn, so a long name shrinks in few steps
+  while(ret.textSize(name).w>w && size>6.f) {
+    size = std::floor(size*0.8f);
+    ret.setPixelSize(size);
+    }
+  return ret;
+  }
+
+static Size saveNameSize(const GthFont& fnt, int w, std::string_view name) {
+  std::string text;
+  if(gothicSaveName(name,text))
+    return fnt.textSize(w,text);
+  return Size(std::min(w,saveNameFont(fnt,name,w).textSize(name).w),fnt.pixelSize());
+  }
+
+// Names with letters that the game's fonts don't have are drawn in the font of the engine
+static void drawSaveName(Painter& p, const GthFont& fnt, int x, int y, int w, int h, std::string_view name, AlignFlag align, const Color& color) {
+  std::string text;
+  if(gothicSaveName(name,text)) {
+    fnt.drawText(p,x,y,w,h,text,align);
+    return;
+    }
+  const auto font = saveNameFont(fnt,name,w);
+  if(align & AlignHCenter)
+    x += (w-font.textSize(name).w)/2;
+  p.setFont(font);
+  p.setBrush(color);
+  p.drawText(x,y-int(float(fnt.pixelSize())*0.2f),name);
+  }
 
 // The journal text size setting: 1 to 2 times the interface scale, for all text of the journal
 static constexpr float JournalLabelScale = 1.3f;
@@ -906,11 +959,11 @@ void GameMenu::paintEvent(PaintEvent &e) {
     const int gap = std::max(4,font.pixelSize()/2);
     const int border = std::max(1,int(scale));
     const int available = std::max(1,w()-2*padding);
-    const int contentWidth = std::max({titleFont.textSize(title).w,font.textSize(name).w,font.textSize(hint).w});
+    const int contentWidth = std::max({titleFont.textSize(title).w,saveNameSize(font,available,name).w,font.textSize(hint).w});
     const int width = std::min(available,std::clamp(contentWidth+2*padding,int(280*scale),int(420*scale)));
     const int textWidth = std::max(1,width-2*padding);
     const int titleHeight = titleFont.textSize(textWidth,title).h;
-    const int nameHeight = font.textSize(textWidth,name).h;
+    const int nameHeight = saveNameSize(font,textWidth,name).h;
     const int hintHeight = font.textSize(textWidth,hint).h;
     const int height = 2*padding+titleHeight+nameHeight+hintHeight+3*gap+border;
     const int left = (w()-width)/2;
@@ -926,7 +979,7 @@ void GameMenu::paintEvent(PaintEvent &e) {
     // Gothic font coordinates use the first line's baseline.
     titleFont.drawText(p,left+padding,row+titleFont.pixelSize(),textWidth,titleHeight,title,AlignHCenter);
     row+=titleHeight+gap;
-    font.drawText(p,left+padding,row+font.pixelSize(),textWidth,nameHeight,name,AlignHCenter);
+    drawSaveName(p,font,left+padding,row+font.pixelSize(),textWidth,nameHeight,name,AlignHCenter,Color(1.f));
     row+=nameHeight+gap;
     p.setBrush(Color(0.843f,0.761f,0.631f,0.35f));
     p.drawRect(left+padding,row,textWidth,border);
@@ -963,6 +1016,7 @@ void GameMenu::drawItem(Painter& p, Item& hItem) {
     }
 
   auto fnt = getTextFont(hItem);
+  const auto nameColor = selectionIncludes(hItem) ? Color(1.f) : Color(0.843f,0.761f,0.631f);
   int  tw  = szX;
   int  th  = szY;
 
@@ -1012,8 +1066,10 @@ void GameMenu::drawItem(Painter& p, Item& hItem) {
     tRect.h = std::max(tRect.h, fnt.pixelSize());
     }
 
-  fnt.drawText(p, tRect.x,tRect.y, tRect.w, tRect.h,
-               textBuf.data(), txtAlign, hItem.scroll);
+  if(item->type==zenkit::MenuItemType::TEXT && saveSlotId(hItem)!=size_t(-1))
+    drawSaveName(p,fnt,tRect.x,tRect.y,tRect.w,tRect.h,textBuf.data(),txtAlign,nameColor); else
+    fnt.drawText(p, tRect.x,tRect.y, tRect.w, tRect.h,
+                 textBuf.data(), txtAlign, hItem.scroll);
   }
 
   if(item->type==zenkit::MenuItemType::SLIDER && slider!=nullptr) {
@@ -1041,11 +1097,7 @@ void GameMenu::drawItem(Painter& p, Item& hItem) {
         textBuf = string_frm(str,"_");
       }
 
-    fnt.drawText(p,
-                 x,y+fnt.pixelSize(),
-                 szX, std::max(szY,fnt.pixelSize()),
-                 textBuf,
-                 txtAlign);
+    drawSaveName(p,fnt,x,y+fnt.pixelSize(),szX,std::max(szY,fnt.pixelSize()),textBuf,txtAlign,nameColor);
     }
   }
 
@@ -1370,6 +1422,11 @@ void GameMenu::onKeyboard(KeyCodec::Action key) {
   if(ctrlInput!=nullptr) {
     // Controller and touch input reach the menu behind an open input dialog; confirm is the only key it takes
     if(key==KeyCodec::ActionGeneric && nameInput!=nullptr) {
+#if !defined(__MOBILE_PLATFORM__)
+      // A controller can't type a name without the keyboard of a phone
+      if(nameInput->isBlank())
+        nameInput->text = "Save "+std::to_string(saveSlotId(*ctrlInput));
+#endif
       KeyEvent e(Event::K_Return,Event::M_NoModifier,Event::KeyUp);
       nameInput->keyUpEvent(e);
       }
@@ -2121,7 +2178,7 @@ GameMenu::Item* GameMenu::selectedSaveItem() {
 
 bool GameMenu::overwriteSelectedSave() {
   auto item=selectedSaveItem();
-  if(item==nullptr || item->savHdr.version==0 ||
+  if(item==nullptr || item->savHdr.version==0 || item->savHdr.name.empty() ||
      !FileUtil::exists(TextCodec::toUtf16(SaveSlot::path(".",saveSlotId(*item)).string()))) return false;
   item->handle->text[0]=item->savHdr.name;
   execSaveGame(*item);
