@@ -1,3 +1,6 @@
+0.8.9
+- Archolos: characters appear where the story sends them. In 2.0, nobody let you into the first village if you reached it without Jorn
+
 0.8.8
 - Archolos 2.0 and its Hardcore mode: choose 1.x, 2.0 or Hardcore under ⋯ › Game version. Each has its own saves, and 1.x stays installed. Hardcore needs its free DLC on your Steam or GOG account
 - Archolos 2.0 has no Russian, Spanish, Italian or Ukrainian texts; for those languages stay on 1.x
