@@ -14,6 +14,7 @@
 
 class Npc;
 class Item;
+class VisualFx;
 class Vob;
 class StaticObj;
 class Interactive;
@@ -116,6 +117,7 @@ class WorldObjects final {
     void           onItemRemoved(const Item& itm);
 
     Bullet&        shootBullet(const Item &itmId, const Tempest::Vec3& pos, const Tempest::Vec3& dir, float tgRange, float speed);
+    Bullet&        shootBullet(const VisualFx& vfx, const Tempest::Vec3& pos, const Tempest::Vec3& dir, float tgRange, float speed);
 
     void           addInteractive(Interactive*         obj);
     void           addStatic     (StaticObj*           obj);
@@ -164,6 +166,9 @@ class WorldObjects final {
       Effect   eff;
       uint64_t timeUntil = 0;
       };
+
+    template<class T>
+    Bullet&                            implShootBullet(const T& src, const Tempest::Vec3& pos, const Tempest::Vec3& dir, float tgRange, float speed);
 
     World&                             owner;
 

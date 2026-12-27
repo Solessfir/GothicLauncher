@@ -49,6 +49,7 @@ class Renderer final {
 
     void dbgDraw(Tempest::Painter& painter);
     void logSettings() const;
+    void setDebugCursor(Tempest::Vec2 pos) { microrendering.cursor = pos; }
     void drawDbgCounters(Tempest::Encoder<Tempest::CommandBuffer>& cmd);
 
     Tempest::Attachment screenshoot(uint8_t frameId, Tempest::Size size);
@@ -93,6 +94,7 @@ class Renderer final {
     void prepareGi        (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareDdgi      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareMicrorendering(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
+    void bindInterpolation(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void prepareExposure  (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void checkHoles       (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview, uint8_t fId);
     void prepareEpipolar  (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
@@ -330,7 +332,8 @@ class Renderer final {
       Tempest::StorageBuffer    voteTable, hashTable, freeList;
       Tempest::StorageBuffer    allocQueue, reuseBit;
       const uint32_t            maxPoints = 262144;
-      Tempest::StorageBuffer    points, pointHash;
+      Tempest::StorageBuffer    points, pointHash, pointRq;
+      Tempest::Vec2             cursor = {0.5f, 0.5f};
       Tempest::StorageBuffer    probes;
       Tempest::StorageBuffer    renderQueue;
       Tempest::StorageBuffer    lightTasks;

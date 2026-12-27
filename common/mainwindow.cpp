@@ -597,6 +597,9 @@ void MainWindow::onDesktopInput() {
 
 void MainWindow::processMouse(MouseEvent& event, bool enable) {
   auto center = Point(w()/2,h()/2);
+  const auto pos    = enable ? center : event.pos();
+  if(w() > 0 && h() > 0)
+    renderer.setDebugCursor(Vec2((float(pos.x) + 0.5f) / float(w()), (float(pos.y) + 0.5f) / float(h())));
   // Widget focus stays set in the background, only an active window may take the pointer
   if(enable && event.pos()!=center && isActive()) {
     // The pointer is wherever the UI left it: the first move only brings it back to the center

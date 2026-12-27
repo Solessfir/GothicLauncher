@@ -181,6 +181,7 @@ class World final {
 
     Bullet&              shootBullet(const Item &itmId, const Npc& npc, const Npc* target, const Interactive* inter);
     Bullet&              shootSpell(const Item &itm, const Npc &npc, const Npc *target);
+    Bullet&              shootEffect(const VisualFx& vfx, const Npc& npc, const Npc* target);
 
     void                 sendPassivePerc  (Npc& self, Npc& other, int32_t perc);
     void                 sendPassivePerc  (Npc& self, Npc& other, Npc& victim, int32_t perc);
@@ -222,6 +223,8 @@ class World final {
     bool                 vobPosition  (std::string_view name, Tempest::Vec3& pos) const;
 
   private:
+    template<class T>
+    Bullet&               implShootEffect(const T& src, const Npc& npc, const Npc* target);
     const zenkit::IFocus& searchPolicy(const Npc& pl, TargetCollect& collAlgo, TargetType& collType, WorldObjects::SearchFlg& opt, bool unarmed = false) const;
     float                npcFocusRange(const Npc& pl, float range, bool unarmed = false) const;
     float                meleeFocusRangeScale=1.f;
