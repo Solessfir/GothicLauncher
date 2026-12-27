@@ -650,12 +650,19 @@ void DrawCommands::drawCommon(Tempest::Encoder<Tempest::CommandBuffer>& cmd, Sce
     setBindings(cmd, cx, viewId);
     cmd.setPushData(push);
     cmd.setPipeline(*pso);
-    if(cx.isMeshShader())
-      cmd.dispatchMeshIndirect(view.indirectCmd, sizeof(IndirectCmd)*id + sizeof(uint32_t));
-    else if(cx.isIndexedMeshlet())
-      cmd.drawIndexedIndirect(viewId==SceneGlobals::V_Main ? visIndicesMain : visIndicesAux,
-                              view.indexedCmd, sizeof(IndexedIndirectCmd)*id);
-    else
-      cmd.drawIndirect(view.indirectCmd, sizeof(IndirectCmd)*id);
+    try {
+      if(cx.isMeshShader())
+        cmd.dispatchMeshIndirect(view.indirectCmd, sizeof(IndirectCmd)*id + sizeof(uint32_t));
+      else if(cx.isIndexedMeshlet())
+        cmd.drawIndexedIndirect(viewId==SceneGlobals::V_Main ? visIndicesMain : visIndicesAux,
+                                view.indexedCmd, sizeof(IndexedIndirectCmd)*id);
+      else
+        cmd.drawIndirect(view.indirectCmd, sizeof(IndirectCmd)*id);
+      }
+    catch(...) {
+      // the driver builds the pipeline on the first draw, and its error does not tell the material
+      Log::e("Draw failed: view=",int(viewId)," type=",int(cx.type)," alpha=",int(cx.alpha)," bindless=",int(cx.isBindless()));
+      throw;
+      }
     }
   }
