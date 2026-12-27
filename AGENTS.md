@@ -42,3 +42,9 @@
 ## Exe isolation
 
 - Keep agent executables separate from user builds. Use distinct executable names, such as `Spacer-codex.exe` for agent builds and `Spacer.exe` for user builds.
+
+## Testing desktop builds
+
+- Before running or testing a desktop build, read `.claude/skills/game-linux/SKILL.md` and, if they exist, `.claude/skills/machine.local.md` and `.claude/skills/machine.local.env`. Follow them for test directories, hidden windows and closing the game.
+- Never touch user saves, the user's `Gothic.ini`, or game directories.
+- Remove temporary debug logging and uncommitted test helpers, such as `give`, before committing.
