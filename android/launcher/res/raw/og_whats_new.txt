@@ -1,3 +1,10 @@
+0.8.10
+- Changed how materials are drawn on PowerVR C-Series graphics (Pixel 11 series), which should fix the crash when a game loads
+- Save names can use letters of any European language, and a save can no longer be left without a name
+- Gothic: the Sleeper shoots fireballs at the hero
+- Gothic: one-time magic effects, such as the flash when demons appear in the temple, no longer play forever
+- Fight distance to monsters such as scavengers, giant bugs and lizards is measured correctly
+
 0.8.9
 - Archolos: characters appear where the story sends them. In 2.0, nobody let you into the first village if you reached it without Jorn
 
