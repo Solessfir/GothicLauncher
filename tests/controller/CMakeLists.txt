@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(ControllerTests LANGUAGES CXX)
 enable_testing()
+include_directories(../../lib/Tempest/Engine/include)
 add_executable(input-activity-tests activity.cpp)
 target_compile_features(input-activity-tests PRIVATE cxx_std_20)
 add_test(NAME input-takeover COMMAND input-activity-tests)

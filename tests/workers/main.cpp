@@ -24,7 +24,7 @@ int main() {
         }
       for(size_t count : {size_t(0),size_t(1),size_t(127),size_t(128),size_t(129),size_t(512),size_t(4097)}) {
         std::vector<size_t> data(count,round);
-        Workers::parallelFor(data,[](size_t& value) { ++value; });
+        Workers::parallelTasks(data,[](size_t& value) { ++value; });
         for(size_t value:data)
           if(value!=round+1)
             throw std::runtime_error("Parallel loop did not finish exactly once");
