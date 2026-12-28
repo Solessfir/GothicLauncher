@@ -41,6 +41,8 @@ class Shaders {
       };
 
     static Shaders& inst(bool waitCompiler = true);
+    // Drivers fail one pipeline per run; this logs every rejected one, so a single crash report lists them all
+    static void logRejectedPipelines();
     static const Options& options();
 
     static bool isVsmSupported();
@@ -209,6 +211,8 @@ class Shaders {
       bool                    trivial      = false;
       };
 
+    void                     checkMaterials() const;
+    void                     checkEffects() const;
     void                     setupOptions();
     void                     compileKeyShaders();
     void                     compileShaders() noexcept;

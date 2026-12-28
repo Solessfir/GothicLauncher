@@ -4,6 +4,7 @@
 #include <Tempest/Device>
 #include <Tempest/Log>
 #include <cassert>
+#include <chrono>
 #include <cstdlib>
 #include <fstream>
 #if defined(__ANDROID__)
@@ -139,6 +140,18 @@ static ShadowMethod preferredShadowMethods() {
   if(gpu.type == DeviceType::Discrete && gpu.meshlets.meshShader && gpu.raytracing.rayQuery)
     ret = ret | ShadowMethod::SoftwareRayTracing;
   return ret;
+  }
+
+static void checkPipeline(std::string_view name, const RenderPipeline& pso, std::initializer_list<TextureFormat> color,
+                          TextureFormat depth = TextureFormat::Undefined) {
+  if(pso.isEmpty())
+    return;
+  try {
+    pso.build(color,depth);
+    }
+  catch(const std::system_error& e) {
+    Log::e("Rejected pipeline: ",name,": ",e.what());
+    }
   }
 
 Shaders* Shaders::instance = nullptr;
@@ -746,6 +759,86 @@ bool Shaders::isGi3Supported() {
 #endif
   auto& gpu = Resources::device().properties();
   return gpu.compute.maxInvocations >= 256 && gpu.hasStorageFormat(R32U) && gpu.hasStorageFormat(RGBA8);
+  }
+
+void Shaders::logRejectedPipelines() {
+  // A pipeline rejected while the shaders are still compiled leaves the rest of them unset
+  if(instance==nullptr || instance->deferredCompilation.wait_for(std::chrono::seconds(0))!=std::future_status::ready)
+    return;
+  Log::e("Checking all pipelines after a rejected one");
+  instance->checkMaterials();
+  instance->checkEffects();
+  Log::e("Pipeline check finished");
+  }
+
+void Shaders::checkMaterials() const {
+  static const char* const alphaNames[] = {"solid","alphatest","water","ghost","multiply","multiply2","transparent","additive"};
+  static const char* const typeNames[]  = {"landscape","static","movable","animated","pfx","morph"};
+
+  for(auto alpha:{Material::Solid,Material::AlphaTest,Material::Water,Material::Ghost,Material::Multiply,Material::Transparent,Material::AdditiveLight})
+    for(auto type:{DrawCommands::Landscape,DrawCommands::Movable,DrawCommands::Animated,DrawCommands::Pfx,DrawCommands::Morph})
+      for(auto pass:{T_Main,T_Shadow}) {
+        if(alpha==Material::Water && type!=DrawCommands::Landscape)
+          continue;
+        Material mat;
+        mat.alpha = alpha;
+        const auto* pso = materialPipeline(mat,type,pass,false);
+        if(pso==nullptr)
+          continue;
+        const string_frm name("material ",alphaNames[alpha]," ",typeNames[type],pass==T_Shadow ? " shadow" : "");
+        if(pass==T_Shadow)
+          checkPipeline(name,*pso,{},TextureFormat::Depth16);
+        else if(mat.isSolid())
+          checkPipeline(name,*pso,{TextureFormat::RGBA8,TextureFormat::R32U},TextureFormat::Depth32F);
+        else if(alpha==Material::Water)
+          checkPipeline(name,*pso,{TextureFormat::R11G11B10UF,TextureFormat::RGBA8,TextureFormat::R32U},TextureFormat::Depth32F);
+        else
+          checkPipeline(name,*pso,{TextureFormat::R11G11B10UF},TextureFormat::Depth32F);
+        }
+  }
+
+void Shaders::checkEffects() const {
+  const auto scene = TextureFormat::R11G11B10UF;
+  const auto depth = TextureFormat::Depth32F;
+  const auto ldr   = TextureFormat::RGBA8;
+
+  checkPipeline("copyDepth",          copyDepth,          {}, TextureFormat::Depth16);
+  checkPipeline("stash",              stash,              {scene,TextureFormat::R32F});
+  checkPipeline("directLight",        directLight,        {scene}, depth);
+  checkPipeline("directLightSh",      directLightSh,      {scene}, depth);
+  checkPipeline("directLightMask",    directLightMask,    {scene}, depth);
+  checkPipeline("ambientLight",       ambientLight,       {scene}, depth);
+  checkPipeline("ambientLightSsao",   ambientLightSsao,   {scene}, depth);
+  checkPipeline("lights",             lights,             {scene}, depth);
+  checkPipeline("skyTransmittance",   skyTransmittance,   {scene});
+  checkPipeline("skyMultiScattering", skyMultiScattering, {scene});
+  checkPipeline("skyViewLut",         skyViewLut,         {TextureFormat::RGBA16F});
+  checkPipeline("skyViewCldLut",      skyViewCldLut,      {TextureFormat::RGBA16F});
+  checkPipeline("sky",                sky,                {scene}, depth);
+  checkPipeline("skySep",             skySep,             {scene}, depth);
+  checkPipeline("sun",                sun,                {scene}, depth);
+  checkPipeline("fog",                fog,                {scene});
+  checkPipeline("fog3dHQ",            fog3dHQ,            {scene});
+  checkPipeline("sunShafts",          sunShafts,          {scene});
+  checkPipeline("underwaterT",        underwaterT,        {scene});
+  checkPipeline("underwaterS",        underwaterS,        {scene});
+  checkPipeline("underwaterDown",     underwaterDown,     {scene});
+  checkPipeline("underwaterDistort",  underwaterDistort,  {scene});
+  checkPipeline("waterReflection",    waterReflection,    {scene});
+  checkPipeline("waterReflectionSSR", waterReflectionSSR, {scene});
+  checkPipeline("tonemapping",        tonemapping,        {ldr});
+  checkPipeline("tonemappingUpscale", tonemappingUpscale, {ldr});
+  checkPipeline("hdrOutput",          hdrOutput,          {ldr});
+  checkPipeline("copy",               copy,               {ldr});
+  checkPipeline("downscale",          downscale,          {ldr});
+  checkPipeline("bink",               bink,               {ldr});
+  for(auto& i:smaaEdges)
+    checkPipeline("smaaEdges",        i,                  {TextureFormat::RG8});
+  for(auto& i:smaaWeights)
+    checkPipeline("smaaWeights",      i,                  {ldr});
+  checkPipeline("smaaBlend",          smaaBlend,          {ldr});
+  checkPipeline("inventory",          inventory,          {ldr}, depth);
+  checkPipeline("inventorySkinned",   inventorySkinned,   {ldr}, depth);
   }
 
 const RenderPipeline* Shaders::materialPipeline(const Material& mat, DrawCommands::Type t, PipelineType pt, bool bl) const {

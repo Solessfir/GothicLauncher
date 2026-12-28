@@ -1,5 +1,6 @@
 #include "crashlog.h"
 #include "commandline.h"
+#include "graphics/shaders.h"
 
 #include <Tempest/Except>
 #include <Tempest/Platform>
@@ -155,6 +156,7 @@ static void terminateHandler() {
   char msg[128] = "std::terminate";
   std::exception_ptr p = std::current_exception();
   std::string extGpuLog;
+  bool pipelineRejected = false;
   if(p) {
     try {
       std::rethrow_exception(p);
@@ -174,6 +176,7 @@ static void terminateHandler() {
       }
     catch (std::system_error& e) {
       std::snprintf(msg,sizeof(msg),"std::system_error(%s)",e.what());
+      pipelineRejected = e.code()==Tempest::GraphicsErrc::InvalidShaderModule;
       }
     catch (std::runtime_error& e) {
       std::snprintf(msg,sizeof(msg),"std::runtime_error(%s)",e.what());
@@ -191,6 +194,13 @@ static void terminateHandler() {
       }
     }
   CrashLog::dumpStack(msg, extGpuLog.c_str());
+#if defined(__ANDROID__)
+  // Only after the crash log is written: the driver may crash here as well
+  if(pipelineRejected)
+    Shaders::logRejectedPipelines();
+#else
+  (void)pipelineRejected;
+#endif
 #if !defined(__ANDROID__)
   std::signal(SIGABRT, SIG_DFL); // avoid recursion
 #endif
