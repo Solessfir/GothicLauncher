@@ -1,3 +1,7 @@
+0.8.12
+- Changed how the game is drawn on PowerVR graphics, which should fix the crash when a game loads on Pixel 10 Pro and Pixel 11 Pro
+- Characters are no longer placed inside pillars or behind walls, like Oric in the castle of the Valley of Mines. If a character is already stuck in your save, sleep or enter the area again
+
 0.8.11
 - Archolos 2.0: characters answer again after the first conversation. Before, a finished conversation could leave them stuck, and in saves where that happened they recover by themselves
 - Gothic and Gothic II: the game no longer crashes with replaced music files whose instruments have no names
