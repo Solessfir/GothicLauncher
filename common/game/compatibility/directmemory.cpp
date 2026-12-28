@@ -691,6 +691,8 @@ void DirectMemory::setupEngineMemory() {
   const ptr32_t GAME_HOLDTIME_ADDRESS = 11208840;
   mem32.alloc(GAME_HOLDTIME_ADDRESS, 4, "GAME_HOLDTIME_ADDRESS"); // need to investigate how exactly it affects game
 
+  mem32.alloc(OCINFORMATIONMANAGER, 88, "oCInformationManager");
+
   if(auto p = mem32.deref<std::array<ptr32_t,6>>(OCNPCFOCUS__FOCUSLIST_G2)) {
     gameScript.focusMage();
     (*p)[5] = BAD_BUILTIN_PTR; //TODO: pick-lock spells

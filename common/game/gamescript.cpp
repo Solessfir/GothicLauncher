@@ -1723,6 +1723,8 @@ int GameScript::invokeState(Npc* npc, Npc* oth, Npc* vic, ScriptFn fn) {
       return 0;
       }
     }
+  if(dma!=nullptr && npc!=nullptr && npc->isTalk())
+    dma->eventTalk(*npc);
 
   ScopeCtx ctx   (*this, npc!=nullptr ? npc->processPolicy() : NpcProcessPolicy::AiNormal);
   ScopeVar self  (*vm.global_self(),   npc != nullptr ? npc->handlePtr() : nullptr);

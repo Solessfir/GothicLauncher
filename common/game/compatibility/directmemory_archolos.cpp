@@ -391,3 +391,8 @@ void DirectMemory::eventDialogSelectionEnd() {
     mem32.free(ptr);
   dialogObjects = {};
   }
+
+/// ZS_Talk of Archolos 2.0 goes on until the information manager has got a character
+void DirectMemory::eventTalk(Npc& npc) {
+  writeMember(OCINFORMATIONMANAGER,"OCINFORMATIONMANAGER.NPC",int32_t(ptrOf(npc)));
+  }

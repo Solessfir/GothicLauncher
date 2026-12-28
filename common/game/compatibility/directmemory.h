@@ -106,6 +106,7 @@ class DirectMemory {
     void        eventTradeBegin();
     void        eventDialogSelection(Npc& npc, const std::vector<GameScript::DlgChoice>& choices, size_t selected);
     void        eventDialogSelectionEnd();
+    void        eventTalk(Npc& npc);
     auto        journalPage(std::string_view page) -> GameScript::JournalPage;
     auto        journalEntry(std::string_view page, int index) -> GameScript::JournalEntry;
     bool        dialogCameraDisabled() const { return dialogCameraOff; }
@@ -170,6 +171,8 @@ class DirectMemory {
       zenkit::DaedalusSymbol* worldName        = nullptr;
       };
     ArcholosCallbacks archolos;
+
+    static constexpr ptr32_t OCINFORMATIONMANAGER = 11191384;
 
     /// The objects of the engine that a hook of the dialogs reads: oCInformationManager and what it points to
     struct DialogObjects {
