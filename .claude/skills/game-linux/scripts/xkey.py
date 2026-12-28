@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Sends key and mouse events to the OpenGothic window without focus, even on a hidden workspace.
 # - X11/XWayland window (upstream Tempest): XSendEvent. Hyprland's send_shortcut does not reach it.
 # - native Wayland window (the fork's Tempest with Wayland input): Hyprland send_shortcut / send_key_state.
