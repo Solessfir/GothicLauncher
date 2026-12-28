@@ -624,6 +624,12 @@ void InventoryMenu::touchMove(Point pos) {
   }
 
 void InventoryMenu::touchEnd(bool tap) {
+  if(player==nullptr || state==State::Closed) {
+    // A scene can close the inventory while the finger is still down
+    touchHeld = false;
+    touchDrop = false;
+    return;
+    }
   if(touchDrop) {
     if(tap && !touchHeld)
       dropSelected(LootMode::Normal);
