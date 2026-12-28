@@ -436,6 +436,8 @@ class Npc final {
     auto      currentTaPoint() const -> const WayPoint*;
     void      attachToPoint(const WayPoint* p);
     GoToHint  moveHint() const { return go2.flag; }
+    void      placeAt(const WayPoint& at);
+    void      placeAtWayEnd();
     void      clearGoTo();
     void      stopWalking();
 

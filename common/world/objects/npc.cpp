@@ -1758,13 +1758,22 @@ bool Npc::implGoTo(uint64_t dt, float destDist) {
     return false;
     }
 
+  if(go2.flag==GT_Way && aiPolicy==NpcProcessPolicy::AiFar2 && isAtDeadPoint()) {
+    // Archolos 2.0 connects TOT to the way net: the villagers of Silbach would walk home from there across the island.
+    // The original engine inserts a character that is away from the player right at his routine point
+    placeAtWayEnd();
+    return false;
+    }
+
   // a scene of a mod waits for the characters that it sends to the way points (AI_WaitTillEnd): one that is blocked by a collision
   // that the scripts should have switched off would hold the scene for ever
   const Npc* player = owner.player();
   if(go2.wp!=nullptr && !isInAir() && !isSwim() && !isDive() && !isDown() && interactive()==nullptr && owner.script().hasDma() &&
-     player!=nullptr && (player->position()-position()).length()<4000.f &&   // near the player: a routine or the commands of a script
+     player!=nullptr && ((aiPolicy==NpcProcessPolicy::AiFar2 && go2.flag!=GT_Point) || (player->position()-position()).length()<4000.f) &&
      (go2.flag==GT_Way || go2.flag==GT_NextFp || go2.flag==GT_Point)) {
-    if((position()-goStuckPos).length()>60.f) {
+    // The ones out of sight push each other around in a crowd without getting anywhere
+    const float moved = aiPolicy==NpcProcessPolicy::AiFar2 ? 500.f : 60.f;
+    if((position()-goStuckPos).length()>moved) {
       goStuckPos  = position();
       goStuckTime = 0;
       } else {
@@ -1773,9 +1782,13 @@ bool Npc::implGoTo(uint64_t dt, float destDist) {
         Log::i("[",displayName().data(),"] has not moved for ",GO_STUCK_MAX/1000," seconds on the way to a way point, it is carried there (body state ",
                int(bodyStateMasked()),", waits: ani ",aniWaitTime>=owner.tickCount()," wait ",waitTime>=owner.tickCount()," out ",outWaitTime>owner.tickCount(),
                ", from ",position().x," ",position().y," ",position().z," to ",go2.wp->position().x," ",go2.wp->position().y," ",go2.wp->position().z,")");
+        goStuckTime = 0;
+        if(aiPolicy==NpcProcessPolicy::AiFar2) {
+          placeAtWayEnd();
+          return false;
+          }
         setPosition(go2.wp->position());
         goStuckPos  = position();
-        goStuckTime = 0;
         }
       }
     } else {
@@ -2854,11 +2867,7 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
         if(aiPolicy==NpcProcessPolicy::AiFar2 && !MoveAlgo::isClose(*this,*act.point)) {
           // Away from the player the original engine takes a character out of the world and inserts it again at its routine point,
           // so a character the scripts parked on a lone point comes back (the villagers of CoM wait on TOT2 during the prologue)
-          attachToPoint(act.point);
-          clearGoTo();
-          setPosition (act.point->position());
-          setDirection(act.point->direction());
-          owner.script().fixNpcPosition(*this,0,100);
+          placeAt(*act.point);
           } else
         if(owner.script().hasDma() && !MoveAlgo::isClose(*this,*act.point)) {
           // the way net has no path (the points of a scene on a ship are not connected): the scene of a mod still needs the character
@@ -5364,6 +5373,20 @@ void Npc::clearAiQueue() {
 void Npc::attachToPoint(const WayPoint *p) {
   currentFp     = p;
   currentFpLock = FpLock(currentFp);
+  }
+
+void Npc::placeAt(const WayPoint& at) {
+  attachToPoint(&at);
+  clearGoTo();
+  setPosition (at.position());
+  setDirection(at.direction());
+  owner.script().fixNpcPosition(*this,0,100);
+  }
+
+void Npc::placeAtWayEnd() {
+  const auto* end = wayPath.last()!=nullptr ? wayPath.last() : go2.wp;
+  wayPath.clear();
+  placeAt(*end);
   }
 
 void Npc::clearGoTo() {
