@@ -1346,12 +1346,14 @@ void GameScript::fixNpcPosition(Npc& npc, float angle0, float distBias) {
     }
 
   // A ray started over a shifted point can land on top of a cupboard or a table (Hilda stood on her cupboard):
-  // the first pass keeps to the floor level of the way point, the second one takes any ground
+  // the first passes keep to the floor level of the way point, the last one takes any ground.
+  // Pillars are hollow, so a character inside one collides with nothing (Oric in the castle of the Valley of Mines):
+  // the first pass also needs a clear line from the way point
   float ground0 = pos0.y;
   if(auto ray = dyn.ray(pos0+Vec3(0,100,0), pos0+Vec3(0,-1000,0)); ray.hasCol)
     ground0 = ray.v.y;
 
-  for(int pass = 0; pass<2; ++pass) {
+  for(int pass = 0; pass<3; ++pass) {
     for(int r = 0; r<=800; r+=20) {
       for(int ang = 0; ang<360; ang+=30) {
         float a = float((float(ang)+angle0)*M_PI/180.0);
@@ -1362,7 +1364,9 @@ void GameScript::fixNpcPosition(Npc& npc, float angle0, float distBias) {
         if(!ray.hasCol)
           continue;
         p.y = ray.v.y;
-        if(pass==0 && std::abs(p.y-ground0)>60.f)
+        if(pass<2 && std::abs(p.y-ground0)>60.f)
+          continue;
+        if(pass==0 && d>0 && dyn.ray(Vec3(pos0.x,ground0+100,pos0.z), p+Vec3(0,100,0)).hasCol)
           continue;
         npc.setPosition(p);
         if(!npc.hasCollision()) {
