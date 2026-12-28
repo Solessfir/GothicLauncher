@@ -53,9 +53,10 @@ def find(w):
     try:
         if w.get_wm_name() in titles and w.get_attributes().map_state==X.IsViewable:
             return w
-    except Exception:
-        pass
-    for c in w.query_tree().children:
+        children = w.query_tree().children
+    except Exception: # the window was closed meanwhile
+        return None
+    for c in children:
         r = find(c)
         if r:
             return r
