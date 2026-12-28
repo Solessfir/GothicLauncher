@@ -136,7 +136,12 @@ endfunction(add_geom_shader)
 function(add_frag_shader OUTPUT)
   list(SUBLIST ARGV 1 -1 VARS)
 
-  add_shader("${OUTPUT}_slot.frag"         materials/main.frag  ${VARS})
+  set(SLOT_VARS ${VARS})
+  if(ANDROID)
+    list(APPEND SLOT_VARS -DNO_DIRECT_TEXEL_OUTPUT)
+  endif()
+
+  add_shader("${OUTPUT}_slot.frag"         materials/main.frag  ${SLOT_VARS})
   add_shader("${OUTPUT}_bindless.frag"     materials/main.frag  ${VARS} -DBINDLESS)
   if(ANDROID)
     add_shader("${OUTPUT}_flat_slot.frag" materials/main.frag ${VARS} -DFLAT_VARYINGS)

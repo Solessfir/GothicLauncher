@@ -12,7 +12,8 @@
 #include "lighting/shadow_sampling.glsl"
 #include "lighting/tonemapping.glsl"
 
-#if defined(MAT_UV) && !defined(SIMPLE_MAT) && !defined(WATER) && !defined(GHOST) && (MESH_TYPE!=T_PFX)
+// A solid gbuffer material has no way to fade
+#if defined(MAT_UV) && !defined(SIMPLE_MAT) && !defined(WATER) && !defined(GHOST) && (MESH_TYPE!=T_PFX) && (!defined(GBUFFER) || defined(ATEST))
 #define CAMERA_OBSTRUCTION_FADE
 #include "camera_obstruction.glsl"
 #endif
@@ -224,6 +225,12 @@ vec2 motionVector() {
 
 #if defined(GBUFFER)
 void mainGBuffer(vec4 t) {
+#if defined(NO_DIRECT_TEXEL_OUTPUT)
+  // PowerVR CXTP-48-1536 and DXT-48-1536 reject the gbuffer pipelines (VK_ERROR_UNKNOWN). MapLibre hit the same error
+  // with a shader that outputs a texel unchanged, and fixed it by adding a uniform to the color.
+  // The distance is never negative, so this adds zero, but the compiler can not know that.
+  t.rgb += vec3(min(scene.cameraFadeFar2, 0.0));
+#endif
   outDiffuse.rgb = t.rgb;
   outDiffuse.a   = encodeHintBits();
   outNormal      = encodeNormal(shInp.normal);

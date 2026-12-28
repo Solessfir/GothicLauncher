@@ -933,9 +933,8 @@ const RenderPipeline* Shaders::materialPipeline(const Material& mat, DrawCommand
   static const bool needsFlatVaryings = []() {
 #if defined(__ANDROID__)
     const std::string_view name = Resources::device().properties().name;
-    // Adreno shader compilers crash on struct varyings (seen on Adreno 610 and 640), and PowerVR C-Series
-    // (CXTP-48-1536) rejects a G-buffer pipeline that uses them (VK_ERROR_UNKNOWN)
-    const bool enabled = name.find("Adreno")!=std::string_view::npos || name.find("PowerVR C-Series")!=std::string_view::npos;
+    // Adreno shader compilers crash on struct varyings (seen on Adreno 610 and 640)
+    const bool enabled = name.find("Adreno")!=std::string_view::npos;
     if(enabled)
       Log::i("Using flattened material varyings for ",name);
     return enabled;
