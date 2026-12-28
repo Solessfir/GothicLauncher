@@ -1279,6 +1279,7 @@ void Renderer::stashSceneAux(Encoder<CommandBuffer>& cmd) {
   cmd.setDebugMarker("Stash scene");
   cmd.setBinding(0, sceneLinear,Sampler::nearest());
   cmd.setBinding(1, zbuffer,    Sampler::nearest());
+  cmd.setPushData(0.f);
   cmd.setPipeline(shaders.stash);
   cmd.draw(nullptr, 0, 3);
   }
@@ -2166,6 +2167,7 @@ void Renderer::drawShadowMap(Encoder<CommandBuffer>& cmd, uint8_t fId, WorldView
       // every texel is written by the copy
       cmd.setFramebuffer({}, {shadowMap[i], Tempest::Discard, Tempest::Preserve});
       cmd.setBinding(0, farStatic.depth, Sampler::nearest());
+      cmd.setPushData(0.f);
       cmd.setPipeline(shaders.copyDepth);
       cmd.draw(nullptr, 0, 3);
       view.drawShadow(cmd,fId,i,uint8_t(~DrawCommands::StaticTypes));

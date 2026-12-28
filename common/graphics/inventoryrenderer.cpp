@@ -84,6 +84,11 @@ void InventoryRenderer::draw(Tempest::Encoder<CommandBuffer>& cmd) {
   mv.translate(0, 0, 0.5f);
   mv.scale(0.8f,1.f,1.f);
 
+  struct Push {
+    Tempest::Matrix4x4 viewProject;
+    float              zero = 0;
+    };
+
   auto& pso = Shaders::inst().inventory;
   for(auto& i:items) {
     cmd.setViewport(i.x,i.y,i.w,i.h);
@@ -100,7 +105,7 @@ void InventoryRenderer::draw(Tempest::Encoder<CommandBuffer>& cmd) {
         p.mul(i.viewMat);
 
         cmd.setBinding(0, *m.tex);
-        cmd.setPushData(p);
+        cmd.setPushData(Push{p});
         cmd.setPipeline(pso);
         cmd.draw(s->vbo, s->ibo, sl.first, sl.second);
         }
