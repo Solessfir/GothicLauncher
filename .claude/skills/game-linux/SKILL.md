@@ -45,6 +45,7 @@ Read screenshots at 40% or smaller. To read small text (console, HUD bars), crop
   - Upstream Tempest gives an XWayland window. Hyprland `send_shortcut` does not reach it, so `xkey.py` sends X11 events directly.
   - The fork's Tempest gives a native Wayland window. `xkey.py` uses Hyprland `send_shortcut` and `send_key_state` there. Keys and text work, mouse clicks do not. Since Hyprland 0.57.2 `send_key_state` needs `mods`, and a failed dispatch is silent: run it by hand with `hyprctl` to read the error. Even with `mods` set, held keys do not reach the game on Hyprland 0.57.2 (the dispatch answers `ok`, the game sees nothing). Drive movement on the phone (game-android) until this is solved.
   - Both work without focus.
+- Another session may drive a different Gothic window at the same time and find its window by title, so its keys land in this game (the hero walks or opens menus by himself). Check `hyprctl clients` for other Gothic windows. If there is one, change the title in `MainWindow` for the test build, uncommitted, and use the same title in `OG_TITLE`, `run.sh` and `shot.sh`.
 - The process cannot be found with `pgrep -x Gothic2Notr`, because its main thread is named "Main thread". Use `kill.sh`, or match the full command line with `ps -eo pid,args`. Never use `pkill -f`, which also matches the calling shell.
 - Movement is WASD: `w` forward, `s` back, `a`/`d` turn. Arrow keys do nothing with the default bindings.
 - Action is `Control_L`. A spell cast or a melee swing needs Action held together with forward: `hold:Control_L+w:6000`.
