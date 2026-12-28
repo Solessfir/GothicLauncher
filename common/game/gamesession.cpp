@@ -440,8 +440,6 @@ auto GameSession::implChangeWorld(std::unique_ptr<GameSession>&& game,
     wrld->load(fin);
     }
 
-  initScripts(wss.isEmpty());
-
   if(1) {
     // put hero to world
     hdata.putToWorld(*game->wrld,wayPoint);
@@ -449,6 +447,8 @@ auto GameSession::implChangeWorld(std::unique_ptr<GameSession>&& game,
   if(auto hero = wrld->hero())
     vm->setInstanceNPC("HERO",*hero);
 
+  // Unlike in a new game, the scripts need the hero here: the ones of a new chapter check his guild to place his armor and quests
+  initScripts(wss.isEmpty());
   wrld->triggerOnStart(wss.isEmpty());
   vm->dmaChangeLevel(false);
 
