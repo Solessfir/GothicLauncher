@@ -821,7 +821,10 @@ void GameScript::initCommon() {
   auto id = vm.find_symbol_by_name("Gil_Values");
   if(id!=nullptr){
     cGuildVal = vm.init_instance<zenkit::IGuildValues>(id);
-    for(size_t i=0;i<Guild::GIL_PUBLIC;++i){
+    for(size_t i=0;i<zenkit::IGuildValues::count;++i){
+      // Archolos has no values for GIL_FRIENDLY_HUMAN: with zeros a character slides on level ground and can not turn
+      if(i>=Guild::GIL_PUBLIC && (cGuildVal->slide_angle[i]!=0 || cGuildVal->turn_speed[i]!=0))
+        continue;
       cGuildVal->water_depth_knee   [i]=cGuildVal->water_depth_knee   [Guild::GIL_HUMAN];
       cGuildVal->water_depth_chest  [i]=cGuildVal->water_depth_chest  [Guild::GIL_HUMAN];
       cGuildVal->jumpup_height      [i]=cGuildVal->jumpup_height      [Guild::GIL_HUMAN];
