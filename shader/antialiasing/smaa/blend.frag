@@ -14,4 +14,6 @@ void main() {
   vec4 offset;
   SMAANeighborhoodBlendingVS(uv, offset);
   outColor = SMAANeighborhoodBlendingPS(uv, offset, colorTex, blendTex);
+  // always adds 0, see NO_DIRECT_TEXEL_OUTPUT in materials/main.frag
+  outColor += vec4(min(push.rtMetrics.x, 0.0));
   }

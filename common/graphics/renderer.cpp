@@ -3511,6 +3511,7 @@ void Renderer::drawPathtrace(Tempest::Encoder<Tempest::CommandBuffer>& cmd, Worl
   cmd.setFramebuffer({{sceneLinear, Tempest::Discard, Tempest::Preserve}});
   cmd.setDebugMarker("Blit");
   cmd.setBinding(0, pt.frame, Sampler::nearest());
+  cmd.setPushData(0.f);
   cmd.setPipeline(shaders.copy);
   cmd.draw(nullptr, 0, 3);
 
@@ -3754,11 +3755,13 @@ Tempest::Attachment Renderer::screenshoot(uint8_t frameId, Tempest::Size size) {
   auto enc = cmd.startEncoding(device);
   enc.setFramebuffer({{normals,Tempest::Discard,Tempest::Preserve}});
   enc.setBinding(0, gbufNormal, Sampler::nearest());
+  enc.setPushData(0.f);
   enc.setPipeline(shaders.copy);
   enc.draw(nullptr, 0, 3);
 
   enc.setFramebuffer({{d16,Tempest::Discard,Tempest::Preserve}});
   enc.setBinding(0,zbuffer,Sampler::nearest());
+  enc.setPushData(0.f);
   enc.setPipeline(shaders.copy);
   enc.draw(nullptr, 0, 3);
   }

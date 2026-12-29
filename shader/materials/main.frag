@@ -225,12 +225,6 @@ vec2 motionVector() {
 
 #if defined(GBUFFER)
 void mainGBuffer(vec4 t) {
-#if defined(NO_DIRECT_TEXEL_OUTPUT)
-  // PowerVR CXTP-48-1536 and DXT-48-1536 reject the gbuffer pipelines (VK_ERROR_UNKNOWN). MapLibre hit the same error
-  // with a shader that outputs a texel unchanged, and fixed it by adding a uniform to the color.
-  // The distance is never negative, so this adds zero, but the compiler can not know that.
-  t.rgb += vec3(min(scene.cameraFadeFar2, 0.0));
-#endif
   outDiffuse.rgb = t.rgb;
   outDiffuse.a   = encodeHintBits();
   outNormal      = encodeNormal(shInp.normal);
@@ -427,6 +421,13 @@ void main() {
 #    endif
 #  endif
     }
+#endif
+
+#if defined(NO_DIRECT_TEXEL_OUTPUT) && (defined(GBUFFER) || defined(WATER))
+  // PowerVR CXTP-48-1536 and DXT-48-1536 reject the gbuffer and water pipelines (VK_ERROR_UNKNOWN). MapLibre hit the same error
+  // with a shader that outputs a texel unchanged, and fixed it by adding a uniform to the color.
+  // The distance is never negative, so this adds zero, but the compiler can not know that.
+  t.rgb += vec3(min(scene.cameraFadeFar2, 0.0));
 #endif
 
 #if defined(GBUFFER)
