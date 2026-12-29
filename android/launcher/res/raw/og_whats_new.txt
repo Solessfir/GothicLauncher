@@ -1,3 +1,8 @@
+0.8.14
+- Changed the last shaders that PowerVR graphics refused, water among them, which should fix the crash when a game loads on Pixel 10 Pro and Pixel 11 Pro
+- Archolos: some characters no longer slide around and get stuck in walls, like the thief that Jorn chases in the prologue. In saves where he is already stuck he runs on by himself
+- Gothic: the closing videos play before the game exits
+
 0.8.13
 - Changed more shaders for PowerVR graphics, which should fix the crash when a game loads on Pixel 10 Pro and Pixel 11 Pro with the December system update. If it still crashes, the report now shows everything the graphics driver refuses
 - Items, enemies and quests that depend on your guild appear again when a new chapter starts, like the heavy paladin armor in chapter 5 of Gothic II. In chapters already started before this update they stay missing
