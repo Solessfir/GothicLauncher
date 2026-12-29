@@ -152,7 +152,6 @@ MainWindow::MainWindow(Device& device)
 
   Gothic::inst().onStartLoading.bind(this,&MainWindow::onStartLoading);
   Gothic::inst().onWorldLoaded .bind(this,&MainWindow::onWorldLoaded);
-  Gothic::inst().onSessionExit .bind(this,&MainWindow::onSessionExit);
 
   Gothic::inst().onVideo       .bind(this,&MainWindow::onVideo);
 
@@ -261,7 +260,6 @@ void MainWindow::setupUi() {
   Gothic::inst().onPrintScreen .bind(&dialogs,&DialogMenu::printScreen);
   Gothic::inst().onPrint       .bind(&dialogs,&DialogMenu::print);
 
-  Gothic::inst().onIntroChapter.bind(&chapter, &ChapterScreen::show);
   Gothic::inst().onShowDocument.bind(this,&MainWindow::showDocument);
   }
 
@@ -1710,6 +1708,33 @@ uint64_t MainWindow::tick() {
     return 0;
     }
 
+  if(auto cmd = Gothic::inst().takePendingCmd()) {
+    switch(cmd->type) {
+      case Gothic::PendingCmd::IntroChapter:
+        chapter.show(cmd->chapter);
+        break;
+      case Gothic::PendingCmd::ExitGame:
+        Tempest::SystemApi::exit();
+        break;
+      case Gothic::PendingCmd::ExitSession:
+        clearInput();
+        player.clearFocus();
+        setGameImpl(nullptr);
+        rootMenu.setMainMenu();
+        break;
+      case Gothic::PendingCmd::ChangeWorld: {
+        const std::string_view file = cmd->world;
+        string_frm name("LOADING_", file.substr(0, file.rfind('.')), ".TGA");
+        const std::string banner = Gothic::loadingBannerName(&Gothic::inst().world()->script(), name);
+        Gothic::inst().startLoad(banner, [world = std::move(cmd->world), wayPoint = std::move(cmd->wayPoint)](std::unique_ptr<GameSession>&& game) {
+          return game->changeWorld(std::move(game), world, wayPoint);
+          });
+        break;
+        }
+      }
+    return 0;
+    }
+
   dialogs.tick(dt);
   inventory.tick(dt);
   Gothic::inst().tick(dt);
@@ -2072,10 +2097,6 @@ void MainWindow::onWorldLoaded() {
     }
   resumeAnalogAfterSave=false;
 #endif
-  }
-
-void MainWindow::onSessionExit() {
-  rootMenu.setMainMenu();
   }
 
 void MainWindow::onBenchmarkFinished() {

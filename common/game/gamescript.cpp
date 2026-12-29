@@ -4284,7 +4284,7 @@ void GameScript::snd_play3d(std::shared_ptr<zenkit::INpc> npcRef, std::string_vi
 void GameScript::exitsession() {
   if(auto* pl = world().player())
     Log::i("ExitSession called by the script, the player is at ",pl->position().x," ",pl->position().y," ",pl->position().z);
-  owner.exitSession();
+  Gothic::inst().exitSession();
   }
 
 void GameScript::sort(std::vector<GameScript::DlgChoice> &dlg) {

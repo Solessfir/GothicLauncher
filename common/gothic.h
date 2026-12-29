@@ -2,6 +2,8 @@
 
 #include <string>
 #include <memory>
+#include <deque>
+#include <optional>
 #include <thread>
 #include <future>
 
@@ -76,6 +78,15 @@ class Gothic final {
       bool     showHealthBar     = true;
       uint8_t  showManaBar       = 2;
       uint8_t  showSwimBar       = 1;
+      };
+
+    // rare script requests, executed in order from tick()
+    struct PendingCmd {
+      enum Type : uint8_t { IntroChapter, ExitGame, ExitSession, ChangeWorld };
+      Type                type = IntroChapter;
+      ChapterScreen::Show chapter;
+      std::string         world;
+      std::string         wayPoint;
       };
 
     auto         version() const -> const VersionInfo&;
@@ -169,8 +180,11 @@ class Gothic final {
     void         finishSave(bool wait = false);
     void         cancelLoading();
 
+    auto         takePendingCmd() -> std::optional<PendingCmd>;
     void         tick(uint64_t dt);
     void         tickGlobalSounds();
+    void         changeWorld(std::string_view world, std::string_view wayPoint);
+    void         exitSession();
 
     void         updateAnimation(uint64_t dt);
     void         quickSave();
@@ -200,11 +214,9 @@ class Gothic final {
     Tempest::Signal<void(std::string_view)>                             onPrint;
     Tempest::Signal<void(std::string_view)>                             onVideo;
 
-    Tempest::Signal<void(const ChapterScreen::Show&)>                   onIntroChapter;
     Tempest::Signal<void(const DocumentMenu::Show&)>                    onShowDocument;
     Tempest::Signal<void()>                                             onWorldLoaded;
     Tempest::Signal<void()>                                             onStartLoading;
-    Tempest::Signal<void()>                                             onSessionExit;
     Tempest::Signal<void()>                                             onSettingsChanged;
 
     Tempest::Signal<void()>                                             onBenchmarkFinished;
@@ -286,8 +298,7 @@ class Gothic final {
     std::unique_ptr<AsyncSoundFx>           sndFx; // joins the worker before soundDef is destroyed
 
     std::vector<std::unique_ptr<DocumentMenu::Show>> documents;
-    ChapterScreen::Show                     chapter;
-    bool                                    pendingChapter=false;
+    std::deque<PendingCmd>                  pendingCmd;
 
     std::vector<ItmFlags>                   inventoryOrder;
     std::vector<float>                      objectDistanceChoices;
