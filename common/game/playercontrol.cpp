@@ -1144,9 +1144,7 @@ void PlayerControl::implMove(uint64_t dt) {
       controllerBowShot.advance(dt);
     }
 
-  if(bs==BS_DEAD)
-    return;
-  if(bs==BS_UNCONSCIOUS)
+  if(bs==BS_DEAD || bs==BS_UNCONSCIOUS || pl.isDown())
     return;
 
   if(!pl.isAiQueueEmpty()) {

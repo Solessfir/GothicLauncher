@@ -878,7 +878,8 @@ const Animation::Sequence* MdlVisual::startAnimAndGet(Npc& npc, AnimationSolver:
     bs = BS_DIVE;
   else if(bool(wlk & WalkBit::WM_Swim))
     bs = BS_SWIM;
-  else if(bool(wlk & WalkBit::WM_Sneak) && (st!=WeaponState::Bow && st!=WeaponState::CBow))
+  else if(bool(wlk & WalkBit::WM_Sneak) && (st!=WeaponState::Bow && st!=WeaponState::CBow) &&
+          bs!=BS_DEAD && bs!=BS_UNCONSCIOUS && bs!=BS_FALL && bs!=BS_LIE)
     bs = BS_SNEAK;
 
   Pose::StartHint hint = (forceAnim ? Pose::Force : Pose::NoHint);
