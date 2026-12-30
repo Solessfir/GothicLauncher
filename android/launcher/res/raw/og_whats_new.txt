@@ -1,3 +1,11 @@
+0.8.15
+- Archolos 2.0: saves made after a long session no longer fail to load, and saves that stopped loading because of this work again
+- Archolos: the screen no longer stays black after the fight with the bandits at Jorn's bridge. Load a save from before the fight
+- Your inventory is shown while you search a body, so you can put items on it, such as a better sword for Biff. Tap an item to select it and tap again to move it. Worn items stay with you
+- Gothic: the Pyrokinesis spell shows its effect on the target
+- Locked doors and chests that have neither a key nor a lock combination no longer open by just using them
+- Ambient sounds play at the volume set for them in the world
+
 0.8.14
 - Changed the last shaders that PowerVR graphics refused, water among them, which should fix the crash when a game loads on Pixel 10 Pro and Pixel 11 Pro
 - Archolos: some characters no longer slide around and get stuck in walls, like the thief that Jorn chases in the prologue. In saves where he is already stuck he runs on by himself
