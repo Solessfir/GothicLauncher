@@ -1694,6 +1694,17 @@ void GameScript::printMobMissingLockpick(Npc& npc) {
   vm.call_function<void>(id);
   }
 
+void GameScript::printMobNeverOpen(Npc& npc) {
+  auto id = vm.find_symbol_by_name("player_mob_never_open");
+  if(id==nullptr) {
+    if(owner.version().game==1)
+      owner.player()->playAnimByName("T_DONTKNOW", BS_NONE);
+    return;
+    }
+  ScopeVar self(*vm.global_self(), npc.handlePtr());
+  vm.call_function<void>(id);
+  }
+
 void GameScript::printMobTooFar(Npc& npc) {
   auto id = vm.find_symbol_by_name("player_mob_too_far_away");
   if(id==nullptr) {
@@ -2844,7 +2855,7 @@ void GameScript::npc_exchangeroutine(std::shared_ptr<zenkit::INpc> npcRef, std::
 
 bool GameScript::npc_isdead(std::shared_ptr<zenkit::INpc> npcRef) {
   auto npc = findNpc(npcRef);
-  return npc==nullptr || npc->attribute(ATR_HITPOINTS)<=0;
+  return npc==nullptr || npc->isDead();
   }
 
 bool GameScript::npc_knowsinfo(std::shared_ptr<zenkit::INpc> npcRef, int infoinstance) {

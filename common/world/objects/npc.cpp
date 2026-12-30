@@ -33,6 +33,11 @@ static constexpr uint64_t WAIT_TILL_END_MAX = 30000;
 static constexpr uint64_t GO_STUCK_MAX = 12000;
 static constexpr uint64_t ANIM_RETRY_MAX = 8000;
 
+static bool usesG1InvestTarget(World& owner, const VisualFx* fx) {
+  return owner.version().game==1 && fx!=nullptr &&
+         !fx->emFXInvestTarget.empty();
+  }
+
 static std::string_view humansTorchOverlay = "_TORCH.MDS";
 
 std::string_view Npc::Routine::wayPointName() const {
@@ -418,7 +423,7 @@ void Npc::load(Serialize &fin, size_t id, std::string_view directory) {
   updateTransform();
   if(isUsingTorch)
     visual.setTorch(true,owner);
-  if(isDead())
+  if(isInStateDead())
     physic.setEnable(false);
   }
 
@@ -678,7 +683,7 @@ void Npc::checkHealth(bool allowUnconscious, HitSound sndMask) {
     physic.setEnable(true);
     return;
     }
-  if(isDead())
+  if(isInStateDead())
     return;
   if(isUnconscious() && allowUnconscious)
     return;
@@ -688,6 +693,8 @@ void Npc::checkHealth(bool allowUnconscious, HitSound sndMask) {
   }
 
 void Npc::onNoHealth(bool death, HitSound sndMask) {
+  if(death)
+    visual.stopPersistentEffects();
   invent.switchActiveWeapon(*this,Item::NSLOT);
   // A monster's runes are body parts (the Gothic 1 ice golem heart is the Ice Cube rune): equipped items are hidden
   // on a body, so the hearts Xardas asks for could not be taken
@@ -2687,6 +2694,7 @@ void Npc::tick(uint64_t dt) {
     tickRegen(hnpc->attribute[ATR_MANA],hnpc->attribute[ATR_MANAMAX],
               hnpc->attribute[ATR_REGENERATEMANA],dt);
     }
+
   // npc could be killed by script e.g. swampdrone explosion
   checkHealth(false,HS_NoSound);
 
@@ -3665,6 +3673,46 @@ bool Npc::isTargetableBySpell(TargetType t) const {
   return false;
   }
 
+void Npc::startSpellTargetEffect(bool assessMagic) {
+  Npc* target = assessMagic ? currentTarget : spellEffectTarget;
+  if(target==nullptr)
+    return;
+
+  auto active = invent.getItem(currentSpellCast);
+  if(active==nullptr || !active->isSpellOrRune())
+    return;
+
+  const VisualFx* spellFx = owner.script().spellVfx(active->spellId());
+  if(!usesG1InvestTarget(owner,spellFx))
+    return;
+
+  if(assessMagic) {
+    spellEffectTarget = target;
+    spellEffectTargetFx = Gothic::inst().loadVisualFx(spellFx->emFXInvestTarget);
+    target->lastHitSpell = active->spellId();
+    target->perceptionProcess(*this,nullptr,0,PERC_ASSESSMAGIC);
+
+    if(spellEffectTargetFx!=nullptr) {
+      Effect targetEffect(*spellEffectTargetFx,owner,*target,SpellFxKey::Invest);
+      targetEffect.setActive(true);
+      targetEffect.setLooped(true);
+      target->visual.startEffect(owner,std::move(targetEffect),-1,true,true);
+      }
+    }
+  }
+
+void Npc::stopSpellTargetEffect() {
+  if(spellEffectTarget==nullptr)
+    return;
+
+  if(spellEffectTargetFx!=nullptr)
+    spellEffectTarget->visual.stopEffect(*spellEffectTargetFx);
+
+  spellEffectTarget->perceptionProcess(*this,nullptr,0,PERC_ASSESSSTOPMAGIC);
+  spellEffectTarget = nullptr;
+  spellEffectTargetFx = nullptr;
+  }
+
 void Npc::commitSpell() {
   auto active = invent.getItem(currentSpellCast);
   if(active==nullptr || !active->isSpellOrRune())
@@ -3694,8 +3742,9 @@ void Npc::commitSpell() {
     visual.setMagicWeaponKey(owner,SpellFxKey::Init);
     } else {
     // NOTE: use pfx_ppsIsLoopingChg ?
-    const VisualFx* vfx = owner.script().spellVfx(splId);
-    if(vfx!=nullptr) {
+    const VisualFx* vfx             = owner.script().spellVfx(splId);
+    const bool      hasInvestTarget = usesG1InvestTarget(owner,vfx);
+    if(vfx!=nullptr && !hasInvestTarget) {
       auto e = Effect(*vfx,owner,Vec3(x,y,z),SpellFxKey::Cast);
       e.setOrigin(this);
       e.setTarget((currentTarget==nullptr) ? this : currentTarget);
@@ -3706,7 +3755,8 @@ void Npc::commitSpell() {
     visual.setMagicWeaponKey(owner,SpellFxKey::Init);
     if(currentTarget!=nullptr) {
       currentTarget->lastHitSpell = splId;
-      currentTarget->perceptionProcess(*this,nullptr,0,PERC_ASSESSMAGIC);
+      if(!hasInvestTarget)
+        currentTarget->perceptionProcess(*this,nullptr,0,PERC_ASSESSMAGIC);
       }
     }
 
@@ -3809,13 +3859,6 @@ gtime Npc::endTime(const Npc::Routine &r) const {
   }
 
 BodyState Npc::bodyState() const {
-  if(isDead())
-    return BS_DEAD;
-  if(isUnconscious())
-    return BS_UNCONSCIOUS;
-  if(isFalling())
-    return BS_FALL;
-
   uint32_t s = visual.pose().bodyState();
   if(auto i = interactive())
     s = i->stateMask();
@@ -4576,6 +4619,7 @@ Npc::BeginCastResult Npc::beginCastSpell() {
     case SPL_RECEIVEINVEST:
     case SPL_NEXTLEVEL: {
       ++manaInvested;
+      startSpellTargetEffect(true);
       auto ani = owner.script().spellCastAnim(*this,*active);
       if(!visual.startAnimSpell(*this,ani,true))
         Log::d("Couldn't start animation for spell '",currentSpellCast,"'");
@@ -4603,7 +4647,8 @@ bool Npc::tickCast(uint64_t dt) {
 
   if(currentSpellCast!=size_t(-1)) {
     if(active==nullptr || !active->isSpellOrRune() || isDown()) {
-      // canot cast spell
+      // cannot cast spell
+      stopSpellTargetEffect();
       castLevel        = CS_NoCast;
       currentSpellCast = size_t(-1);
       castNextTime     = 0;
@@ -4686,6 +4731,7 @@ bool Npc::tickCast(uint64_t dt) {
       auto& spl = owner.script().spellDesc(active->spellId());
       castNextTime += uint64_t(spl.time_per_mana);
       ++manaInvested;
+      startSpellTargetEffect(false);
       return true;
       }
     case SpellCode::SPL_DONTINVEST:
@@ -4706,6 +4752,7 @@ bool Npc::tickCast(uint64_t dt) {
 void Npc::endCastSpell(bool playerCtrl) {
   if(castLevel<CS_Invest_0 || castLevel>CS_Invest_Last)
     return;
+  stopSpellTargetEffect();
   int32_t castLvl = int(castLevel)-int(CS_Invest_0);
   if(!playerCtrl) {
     castLevel = CastState(castLvl+CS_Cast_0);
@@ -4809,6 +4856,12 @@ bool Npc::isEnemy(const Npc &other) const {
   }
 
 bool Npc::isDead() const {
+  // https://github.com/Try/OpenGothic/pull/1113#issuecomment-8163277032
+  // monsters (perceptions?) care about HP and ignore ai-state/bs
+  return attribute(ATR_HITPOINTS)<=0;
+  }
+
+bool Npc::isInStateDead() const {
   return owner.script().isDead(*this);
   }
 

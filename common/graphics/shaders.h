@@ -94,8 +94,8 @@ class Shaders {
     Tempest::RenderPipeline  hdrOutput;
 
     // AA
-    Tempest::RenderPipeline  smaaEdges[uint32_t(AaPreset::PRESETS_COUNT)];
-    Tempest::RenderPipeline  smaaWeights[uint32_t(AaPreset::PRESETS_COUNT)];
+    Tempest::RenderPipeline  smaaEdges[uint32_t(AaPreset::Count)];
+    Tempest::RenderPipeline  smaaWeights[uint32_t(AaPreset::Count)];
     Tempest::RenderPipeline  smaaBlend;
     Tempest::ComputePipeline taa, taaSharpen;
     struct {

@@ -273,7 +273,7 @@ CommandLine::CommandLine(int argc, const char** argv) {
       if(i<argc) {
         try {
           const int arg = std::max(0, intArg(argv[i]));
-          aaPresetId = std::clamp(arg, 0, int32_t(AaPreset::PRESETS_COUNT)-1);
+          aaPresetId = std::clamp(arg, 0, int32_t(AaPreset::Count)-1);
           }
         catch (const std::exception& e) {
           Log::i("failed to read anti-aliasing preset: \"", std::string(argv[i]), "\"");

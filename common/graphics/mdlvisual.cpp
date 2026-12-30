@@ -366,9 +366,9 @@ void MdlVisual::dropShield(Npc& npc) {
   npc.delItem(itm->clsId(),1);
   }
 
-void MdlVisual::startEffect(World& owner, Effect&& vfx, int32_t slot, bool noSlot) {
-  uint64_t timeUntil = vfx.effectPrefferedTime();
-  if(timeUntil!=0)
+void MdlVisual::startEffect(World& owner, Effect&& vfx, int32_t slot, bool noSlot, bool persistent) {
+  uint64_t timeUntil = persistent ? uint64_t(-1) : vfx.effectPrefferedTime();
+  if(!persistent && timeUntil!=0)
     timeUntil+=owner.tickCount();
 
   if(skeleton==nullptr)
@@ -380,6 +380,7 @@ void MdlVisual::startEffect(World& owner, Effect&& vfx, int32_t slot, bool noSlo
   for(auto& i:effects) {
     if(i.id==slot && !i.noSlot) {
       i.timeUntil = timeUntil;
+      i.persistent = persistent;
       i.view = std::move(vfx);
       i.view.bindAttaches(*skInst,*skeleton);
       syncAttaches();
@@ -388,10 +389,11 @@ void MdlVisual::startEffect(World& owner, Effect&& vfx, int32_t slot, bool noSlo
     }
 
   PfxSlot slt;
-  slt.id        = slot;
-  slt.timeUntil = timeUntil;
-  slt.noSlot    = noSlot;
-  slt.view      = std::move(vfx);
+  slt.id         = slot;
+  slt.timeUntil  = timeUntil;
+  slt.noSlot     = noSlot;
+  slt.persistent = persistent;
+  slt.view       = std::move(vfx);
   slt.view.bindAttaches(*skInst,*skeleton);
   effects.push_back(std::move(slt));
   syncAttaches();
@@ -449,6 +451,18 @@ void MdlVisual::restoreLightSpell(World& world, Npc& npc, int32_t spell, uint64_
   // Restore the remaining lifetime, without recasting, consuming mana/items,
   // or restarting the light's full duration at every load.
   effects.back().timeUntil = world.tickCount()+std::min(remaining,UINT64_MAX-world.tickCount());
+  }
+
+void MdlVisual::stopPersistentEffects() {
+  for(size_t i=0;i<effects.size();) {
+    if(!effects[i].persistent) {
+      ++i;
+      continue;
+      }
+    effects[i] = std::move(effects.back());
+    effects.pop_back();
+    }
+  syncAttaches();
   }
 
 void MdlVisual::setNpcEffect(World& owner, Npc& npc, std::string_view s, zenkit::NpcFlag flags) {
@@ -673,8 +687,10 @@ void MdlVisual::stopAnim(Npc& npc, std::string_view anim) {
   skInst->stopAnim(anim);
   // Avoid issues with pfx on/off events within looped animations. Such as for Rupert and Bulko.
   // Spell and script effects (noSlot) outlive animations: using a lever must not put out the Light spell.
-  if(anim.empty())
-    std::erase_if(effects,[](const PfxSlot& e){ return !e.noSlot; });
+  if(anim.empty()) {
+    std::erase_if(effects,[](const PfxSlot& e){ return !e.noSlot && !e.persistent; });
+    syncAttaches();
+    }
   if(!skInst->hasAnim())
     startAnimAndGet(npc,AnimationSolver::Idle,0,fgtMode,npc.walkMode());
   }

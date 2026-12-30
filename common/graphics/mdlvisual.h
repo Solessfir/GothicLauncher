@@ -64,12 +64,13 @@ class MdlVisual final {
     void                           setMagicWeapon(Effect&& spell, World& owner);
     void                           setMagicWeaponKey(World& owner, SpellFxKey key, int32_t keyLvl=0);
 
-    void                           startEffect (World& owner, Effect&& pfx, int32_t slot, bool noSlot);
+    void                           startEffect (World& owner, Effect&& pfx, int32_t slot, bool noSlot, bool persistent = false);
     void                           stopEffect  (const VisualFx& vfx);
     void                           stopEffect  (int32_t slot);
     bool                           isSpellActive(int32_t spell, uint64_t now) const;
     uint64_t                       spellRemainingTime(int32_t spell, uint64_t now) const;
     void                           restoreLightSpell(World& world, Npc& npc, int32_t spell, uint64_t remaining);
+    void                           stopPersistentEffects();
     void                           setNpcEffect(World& owner, Npc& npc, std::string_view s, zenkit::NpcFlag flags);
     void                           setFatness  (float f);
     void                           emitBlockEffect(Npc& dst, Npc& src);
@@ -143,6 +144,7 @@ class MdlVisual final {
       uint64_t    timeUntil=0;
       int         id=0;
       bool        noSlot = false;
+      bool        persistent = false;
       };
 
     struct TorchSlot {

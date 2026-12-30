@@ -205,7 +205,7 @@ void Renderer::setupSettings() {
   // FSR and DLSS at full resolution are their native anti-aliasing (DLSS: DLAA).
   const int32_t aaArg    = CommandLine::inst().aaPreset();
   const int32_t aaChoice = Gothic::settingsGetI("ENGINE","antiAliasing");
-  settings.aaPreset    = uint32_t(std::clamp(aaArg>=0 ? aaArg : std::min(aaChoice, 2), 0, int32_t(AaPreset::PRESETS_COUNT)-1));
+  settings.aaPreset    = uint32_t(std::clamp(aaArg>=0 ? aaArg : std::min(aaChoice, 2), 0, int32_t(AaPreset::Count)-1));
   settings.aaEnabled   = (settings.aaPreset>0) && (settings.vidResIndex==0) && !shaders.motionVectors;
   settings.taaEnabled  = shaders.motionVectors && settings.vidResIndex==0 && aaChoice<4;
   settings.fsrEnabled  = shaders.motionVectors && !settings.taaEnabled;
@@ -2953,7 +2953,8 @@ void Renderer::prepareMicrorendering(Encoder<CommandBuffer>& cmd, const WorldVie
   const uint32_t maxProbes   = microrendering.maxProbes;
   const uint32_t maxSurfels  = microrendering.maxSurfels;
   const uint32_t gbufferSize = microrendering.atlasDim * 16;
-  const Size     bins        = {(zbuffer.w() + 7) / 8, (zbuffer.h() + 3) / 4};
+  const auto     tiles       = tileCount(zbuffer.size(), 16);
+  const Size     bins        = {tiles.w + 1, tiles.h + 1};
 
   const auto& scene   = wview.sceneGlobals().uboGlobal[SceneGlobals::V_Main];
   const auto& bvh     = wview.landscapeBvh();
@@ -3709,6 +3710,8 @@ void Renderer::drawAmbient(Encoder<CommandBuffer>& cmd, const WorldView& view) {
     cmd.setBinding(5, microrendering.surfelBins);
     cmd.setBinding(6, microrendering.surfels);
     cmd.setBinding(7, zbuffer, Sampler::nearest());
+    cmd.setBinding(8, microrendering.hashTable);
+    cmd.setBinding(9, microrendering.gbufDepth, Sampler::nearest());
     cmd.setPipeline(shaders.microrendering.finalGather);
     }
   else if(settings.zCloudShadowScale) {
