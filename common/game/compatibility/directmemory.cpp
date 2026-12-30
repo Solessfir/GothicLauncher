@@ -284,6 +284,17 @@ void DirectMemory::tick(uint64_t dt) {
     pl->handle().compat_interact_mob = mob==nullptr ? 0 : int32_t(mobPointer(*mob));
     }
   syncNpcTransforms();
+
+  // The original engine does not reset OTHER after the state of a character, so the functions of a frame still find the player there.
+  // Quests start talks from them with AI_StartState(npc,ZS_Talk): without OTHER the talk is refused, and a black screen that its dialog has to end stays forever
+  struct OtherScope {
+    zenkit::DaedalusSymbol&                   other;
+    std::shared_ptr<zenkit::DaedalusInstance> prev;
+    ~OtherScope() { other.set_instance(prev); }
+    } scope{*vm.global_other(),vm.global_other()->get_instance()};
+  if(auto* pl = gameScript.world().player(); pl!=nullptr && scope.prev==nullptr)
+    scope.other.set_instance(pl->handlePtr());
+
   //TODO: propper hook-engine
   if(auto* sym = vm.find_symbol_by_name("_FF_Hook")) {
     vm.call_function(sym);
