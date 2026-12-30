@@ -10,6 +10,7 @@
 #include "animmath.h"
 
 #include <cmath>
+#include <cstring>
 #include <algorithm>
 #include <stdexcept>
 
@@ -138,10 +139,31 @@ void Pose::load(Serialize &fin, const AnimationSolver& solver) {
     i.seq = solver.solveFrm(name);
     }
   fin.read(lastUpdate);
+  // Older saves could hold more than 255 layers, but only the low byte of the count. The value is then not a time, but the start of
+  // the next layer: the length of the name and its first four letters.
+  while((lastUpdate>>40)!=0) {
+    const uint32_t len     = uint32_t(lastUpdate);
+    const uint32_t letters = uint32_t(lastUpdate>>32);
+    if(len<sizeof(letters) || len>256)
+      throw std::runtime_error("Invalid saved animation layer");
+    name.resize(len);
+    std::memcpy(name.data(),&letters,sizeof(letters));
+    fin.readBytes(name.data()+sizeof(letters),len-sizeof(letters));
+    Layer l;
+    fin.read(l.sAnim,l.bs,l.sBlend);
+    l.seq = solver.solveFrm(name);
+    lay.push_back(l);
+    fin.read(lastUpdate);
+    }
   fin.read(combo.bits);
   removeIf(lay,[](const Layer& l){
     return l.seq==nullptr;
     });
+  // the same saves have copies of an animation piled up on one layer
+  for(size_t i=0; i<lay.size(); ++i) {
+    const auto id = lay[i].seq->layer;
+    lay.erase(std::remove_if(lay.begin()+std::ptrdiff_t(i+1),lay.end(),[id](const Layer& l){ return l.seq->layer==id; }),lay.end());
+    }
   fin.read(name);
   for(auto& i:lay) {
     if(i.seq->name==name)
@@ -349,6 +371,14 @@ void Pose::processLayers(AnimationSolver& solver, uint64_t tickCount) {
   if(hasTransitions==0)
     return;
 
+  // layers [0,done) are processed, layers after cur are not yet
+  auto findOther = [this](auto id, size_t done, size_t cur) -> Layer* {
+    for(size_t i=0; i<lay.size(); ++i)
+      if((i<done || i>cur) && lay[i].seq->layer==id)
+        return &lay[i];
+    return nullptr;
+    };
+
   size_t ret    = 0;
   bool   doSort = false;
   for(size_t i=0; i<lay.size(); ++i) {
@@ -359,7 +389,19 @@ void Pose::processLayers(AnimationSolver& solver, uint64_t tickCount) {
         needToUpdate = true;
         onRemoveLayer(l);
 
-        if(next!=nullptr) {
+        // A gesture can end in an animation of another layer. A layer plays one animation: the same or a newer one stays, an older one is replaced.
+        Layer* other = next!=nullptr && next->layer!=l.seq->layer ? findOther(next->layer,ret,i) : nullptr;
+        if(other!=nullptr) {
+          if(other->seq!=next && other->sAnim<l.sAnim) {
+            onRemoveLayer(*other);
+            other->seq    = next;
+            other->sAnim  = tickCount;
+            other->sBlend = 0;
+            other->comb   = l.comb;
+            onAddLayer(*other);
+            }
+          }
+        else if(next!=nullptr) {
           if(l.seq==rotation)
             rotation = next;
           doSort  = l.seq->layer!=next->layer;
@@ -372,6 +414,8 @@ void Pose::processLayers(AnimationSolver& solver, uint64_t tickCount) {
           l.seq   = next;
           l.sAnim = tickCount;
           onAddLayer(l);
+          if(ret!=i)
+            lay[ret] = l;
           ret++;
           }
         continue;
