@@ -67,6 +67,7 @@ class Inventory final {
     static void  transfer(Inventory& to, Inventory& from, Npc *fromNpc, size_t cls, size_t count, World &wrld);
 
     Item*  getItem(size_t instance);
+    static bool canRansack(const Item& it);
     Item*  addItem(std::unique_ptr<Item>&& p);
     Item*  addItem(std::string_view name, size_t count, World &owner);
     Item*  addItem(size_t cls, size_t count, World &owner);

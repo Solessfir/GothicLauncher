@@ -93,13 +93,17 @@ void Inventory::Iterator::skipHidden() {
       ++at;
     }
   if(type==T_Ransack) {
-    // Weapons on the belt or back can be taken in every game, see Item::isLootable for the rest
-    while(at<it.size() && !it[at]->isLootable() && !isWeapon(*it[at])) {
+    while(at<it.size() && !canRansack(*it[at])) {
       ++at;
       }
     }
   }
 
+
+bool Inventory::canRansack(const Item& it) {
+  // Weapons on the belt or back can be taken in every game, see Item::isLootable for the rest
+  return it.isLootable() || isWeapon(it);
+  }
 
 Inventory::Inventory() {
   }

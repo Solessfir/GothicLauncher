@@ -810,7 +810,10 @@ void InventoryMenu::onTakeStuff() {
       }
     // As in Gothic 1, worn items stay on the hero. Armor of that game could not be taken off the body again
     else if(!it.isEquipped() && (it->isLootable() || !it->isArmor())) {
-      player->moveItem(it->clsId(),*trader,itemCount);
+      // the body keeps equal items in one stack, and a worn stack is not shown
+      auto* worn = trader->getItem(it->clsId());
+      if(worn==nullptr || Inventory::canRansack(*worn))
+        player->moveItem(it->clsId(),*trader,itemCount);
       }
     }
   else if(state==State::Equip) {
