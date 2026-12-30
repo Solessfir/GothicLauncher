@@ -4366,6 +4366,7 @@ bool Npc::closeWeapon(bool noAnim) {
     }
   hnpc->weapon      = 0;
   // clear spell-cast state
+  stopSpellTargetEffect();
   castLevel        = CS_NoCast;
   currentSpellCast = size_t(-1);
   castNextTime     = 0;
