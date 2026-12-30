@@ -523,6 +523,11 @@ int InventoryMenu::headerHeight() const {
   return int(34*Gothic::interfaceScale(this));
   }
 
+int InventoryMenu::headerWidth(std::string_view title) const {
+  const float scale = Gothic::interfaceScale(this);
+  return std::max(slotSize().w*2,Resources::font(scale).textSize(title).w+int(8*scale)*2);
+  }
+
 void InventoryMenu::paintEvent(PaintEvent &e) {
   if(player==nullptr || state==State::Closed)
     return;
@@ -548,18 +553,22 @@ void InventoryMenu::paintNumOverlay(PaintEvent& e) {
   }
 
 bool InventoryMenu::touchBegin(Point pos) {
-  touchHeld = false;
-  touchDrop = false;
+  touchHeld    = false;
+  touchDrop    = false;
+  touchTakeAll = false;
   if(player==nullptr || state==State::Closed || state==State::LockPicking || wheelActive)
     return false;
-  auto drop = dropButtonRect();
-  if(!drop.isEmpty()) {
+  auto isOver = [&](const Rect& r) {
     // The header is thin for a finger
     const int slop = int(8*Gothic::interfaceScale(this));
-    drop = Rect(drop.x-slop,drop.y-slop,drop.w+2*slop,drop.h+2*slop);
-    }
-  if(pos.y<gridTop() && drop.contains(pos)) {
+    return !r.isEmpty() && pos.y<gridTop() && Rect(r.x-slop,r.y-slop,r.w+2*slop,r.h+2*slop).contains(pos);
+    };
+  if(isOver(dropButtonRect())) {
     touchDrop = true;
+    return true;
+    }
+  if(isOver(takeAllButtonRect())) {
+    touchTakeAll = true;
     return true;
     }
   const auto before = page;
@@ -579,6 +588,10 @@ void InventoryMenu::touchHold() {
     return;
   if(touchDrop) {
     dropSelected(LootMode::Stack);
+    return;
+    }
+  if(touchTakeAll) {
+    takeAll();
     return;
     }
   if(!activePage().is(&player->inventory())) {
@@ -606,7 +619,7 @@ void InventoryMenu::touchHold() {
 void InventoryMenu::touchMove(Point pos) {
   // Dragging scrolls the grid the touch started in by whole rows
   const int cellH = slotSize().h;
-  if(player==nullptr || state==State::Closed || wheelActive || touchDrop || cellH<=0)
+  if(player==nullptr || state==State::Closed || wheelActive || touchDrop || touchTakeAll || cellH<=0)
     return;
   auto&        pg        = activePage();
   auto&        sel       = activePageSel();
@@ -626,13 +639,18 @@ void InventoryMenu::touchMove(Point pos) {
 void InventoryMenu::touchEnd(bool tap) {
   if(player==nullptr || state==State::Closed) {
     // A scene can close the inventory while the finger is still down
-    touchHeld = false;
-    touchDrop = false;
+    touchHeld    = false;
+    touchDrop    = false;
+    touchTakeAll = false;
     return;
     }
   if(touchDrop) {
     if(tap && !touchHeld)
       dropSelected(LootMode::Normal);
+    }
+  else if(touchTakeAll) {
+    if(tap && !touchHeld)
+      takeAll();
     }
   else if(tap && touchWasSelected && !touchHeld) {
     const size_t id = selectedItem();
@@ -641,8 +659,9 @@ void InventoryMenu::touchEnd(bool tap) {
     takeCount = 0;
     touchReselect = state==State::Equip && selectedItem()!=id;
     }
-  touchHeld = false;
-  touchDrop = false;
+  touchHeld    = false;
+  touchDrop    = false;
+  touchTakeAll = false;
   }
 
 void InventoryMenu::setTouchInput(bool enabled) {
@@ -704,11 +723,20 @@ Rect InventoryMenu::dropButtonRect() const {
   if(!touchInput || state!=State::Equip || wheelActive)
     return Rect();
   // Above the grid, opposite the gold counter
-  const float scale = Gothic::interfaceScale(this);
-  const int   right = w()-std::max(43,margins().right);
-  const int   tw    = Resources::font(scale).textSize(UiText::tr("Drop")).w;
-  const int   bw    = std::max(slotSize().w*2,tw+int(16*scale));
-  return Rect(right-int(columsCount)*slotSize().w,headerTop(),bw,headerHeight());
+  const int right = w()-std::max(43,margins().right);
+  return Rect(right-int(columsCount)*slotSize().w,headerTop(),headerWidth(UiText::tr("Drop")),headerHeight());
+  }
+
+Rect InventoryMenu::takeAllButtonRect() const {
+  if(!touchInput || (state!=State::Chest && state!=State::Ransack) || wheelActive || pageOth==nullptr || pageOth->size()==0)
+    return Rect();
+  // Above the right end of the grid, further right if the name of the chest or the body is long
+  const auto title = chest!=nullptr ? chest->displayName() : trader->displayName();
+  const int  left  = std::max(43,margins().left);
+  const int  bw    = headerWidth(UiText::tr("Take all"));
+  const int  gap   = int(8*Gothic::interfaceScale(this));
+  const int  x     = std::max(left+int(columsCount)*slotSize().w-bw, left+headerWidth(title)+gap);
+  return Rect(x,headerTop(),bw,headerHeight());
   }
 
 size_t InventoryMenu::pagesCount() const {
@@ -849,6 +877,33 @@ void InventoryMenu::dropSelected(LootMode mode) {
   update();
   }
 
+void InventoryMenu::takeAll() {
+  if(player==nullptr || pageOth==nullptr || (state!=State::Chest && state!=State::Ransack))
+    return;
+  std::vector<size_t> items;
+  for(auto it=pageOth->iterator(); it.isValid(); ++it)
+    items.push_back(it->clsId());
+
+  const auto openState = state;
+  for(size_t id:items) {
+    // Scripts of mods run for every taken item and can close the inventory
+    if(state!=openState)
+      return;
+    const auto   from  = state==State::Chest ? &chest->inventory() : &trader->inventory();
+    const size_t count = from->itemCount(id);
+    // Worn and spare copies are listed separately, but are taken together
+    if(count==0)
+      continue;
+    if(state==State::Chest)
+      player->addItem(id,*chest,count); else
+      player->addItem(id,*trader,count);
+    }
+  if(!items.empty())
+    Feedback::play(Feedback::Effect::Confirm);
+  adjustScroll();
+  update();
+  }
+
 void InventoryMenu::adjustScroll() {
   auto& page = activePage();
   auto& sel  = activePageSel();
@@ -892,6 +947,12 @@ void InventoryMenu::drawAll(Painter &p, Npc &player, DrawPass pass) {
     if(pass==DrawPass::Back)
       drawHeader(p,trader->displayName(),left,top);
     drawItems(p,pass,*pageOth,pageLocal[0],left,iy,wcount,hcount);
+    }
+
+  if(pass==DrawPass::Back) {
+    const auto rect = takeAllButtonRect();
+    if(!rect.isEmpty())
+      drawHeader(p,UiText::tr("Take all"),rect.x,rect.y);
     }
 
   if(pass==DrawPass::Back)
@@ -1024,8 +1085,7 @@ void InventoryMenu::drawHeader(Painter &p, std::string_view title, int x, int y)
 
   const int   tw    = fnt.textSize(title).w;
   const int   th    = fnt.textSize(title).h;
-  const int   padd  = int(8*scale);
-  const int   dw    = std::max(slotSize().w*2, tw+padd*2);
+  const int   dw    = headerWidth(title);
   const int   dh    = headerHeight();
 
   if(tex) {

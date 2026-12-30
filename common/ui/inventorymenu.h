@@ -74,7 +74,7 @@ class InventoryMenu : public Tempest::Widget {
     void  touchHold();
     void  touchMove(Tempest::Point pos);
     void  touchEnd(bool tap);
-    // The Drop button is only for touch: keyboard, mouse and gamepad have their own ways to drop
+    // The Drop and Take all buttons are only for touch
     void  setTouchInput(bool enabled);
     void  openWheel(Npc& pl, WheelKind kind=WheelKind::Equipment);
     void  openQuickWheel(Npc& pl, size_t slot);
@@ -155,6 +155,7 @@ class InventoryMenu : public Tempest::Widget {
     bool                      touchWasSelected = false;
     bool                      touchHeld = false;
     bool                      touchDrop = false;
+    bool                      touchTakeAll = false;
     // The item was used up or dropped and the selection moved on: another tap must not drop or use the next item
     bool                      touchReselect = false;
     bool                      touchInput = false;
@@ -179,12 +180,14 @@ class InventoryMenu : public Tempest::Widget {
 
     Tempest::Size             slotSize() const;
     int                       headerHeight() const;
+    int                       headerWidth(std::string_view title) const;
     int                       infoHeight() const;
     bool                      hasSideInfo() const;
     int                       headerTop() const;
     int                       gridTop() const;
     Tempest::Rect             infoRect() const;
     Tempest::Rect             dropButtonRect() const;
+    Tempest::Rect             takeAllButtonRect() const;
     size_t                    pagesCount() const;
 
     const Page&               activePage();
@@ -201,6 +204,7 @@ class InventoryMenu : public Tempest::Widget {
     void          onTakeStuff();
     size_t        selectedItem();
     void          dropSelected(LootMode mode);
+    void          takeAll();
     void          adjustScroll();
     void          drawAll   (Tempest::Painter& p, Npc& player, DrawPass pass);
     void          drawItems (Tempest::Painter& p, DrawPass pass, const Page &inv, PageLocal &sel, int x, int y, int wcount, int hcount);
