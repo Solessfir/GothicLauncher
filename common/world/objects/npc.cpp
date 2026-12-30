@@ -4047,6 +4047,10 @@ void Npc::moveItem(size_t id, Interactive &to, size_t count) {
   Inventory::transfer(to.inventory(),invent,this,id,count,owner);
   }
 
+void Npc::moveItem(size_t id, Npc &to, size_t count) {
+  Inventory::transfer(to.invent,invent,this,id,count,owner);
+  }
+
 void Npc::sellItem(size_t id, Npc &to, size_t count) {
   if(id==owner.script().goldId()->index())
     return;

@@ -387,6 +387,7 @@ class Npc final {
     void      addItem    (size_t id, Interactive& chest, size_t count=1);
     void      addItem    (size_t id, Npc& from,          size_t count=1);
     void      moveItem   (size_t id, Interactive& to,    size_t count=1);
+    void      moveItem   (size_t id, Npc& to,            size_t count=1);
     void      sellItem   (size_t id, Npc& to,            size_t count=1);
     void      buyItem    (size_t id, Npc& from,          size_t count=1);
     void      dropItem   (size_t id,                     size_t count=1);

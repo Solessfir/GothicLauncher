@@ -467,7 +467,7 @@ bool InventoryMenu::selectCellAt(Point pos) {
   uint8_t pg = 0;
   if(pageOth!=nullptr && inGrid(left))
     pg = 0;
-  else if(state!=State::Ransack && inGrid(right-wcount*cell.w))
+  else if(inGrid(right-wcount*cell.w))
     pg = 1;
   else
     return false;
@@ -712,7 +712,7 @@ Rect InventoryMenu::dropButtonRect() const {
   }
 
 size_t InventoryMenu::pagesCount() const {
-  if(state==State::Chest || state==State::Trade)
+  if(state==State::Chest || state==State::Trade || state==State::Ransack)
     return 2;
   return 1;
   }
@@ -808,6 +808,10 @@ void InventoryMenu::onTakeStuff() {
     if(page.is(&trader->inventory())) {
       player->addItem(it->clsId(),*trader,itemCount);
       }
+    // As in Gothic 1, worn items stay on the hero. Armor of that game could not be taken off the body again
+    else if(!it.isEquipped() && (it->isLootable() || !it->isArmor())) {
+      player->moveItem(it->clsId(),*trader,itemCount);
+      }
     }
   else if(state==State::Equip) {
     player->dropItem(it->clsId(),itemCount);
@@ -887,11 +891,9 @@ void InventoryMenu::drawAll(Painter &p, Npc &player, DrawPass pass) {
     drawItems(p,pass,*pageOth,pageLocal[0],left,iy,wcount,hcount);
     }
 
-  if(state!=State::Ransack) {
-    if(pass==DrawPass::Back)
-      drawGold (p,player,right-2*slotSize().w,top);
-    drawItems(p,pass,*pagePl,pageLocal[1],right-wcount*slotSize().w,iy,wcount,hcount);
-    }
+  if(pass==DrawPass::Back)
+    drawGold (p,player,right-2*slotSize().w,top);
+  drawItems(p,pass,*pagePl,pageLocal[1],right-wcount*slotSize().w,iy,wcount,hcount);
 
   if(pass==DrawPass::Back)
     drawInfo(p);
