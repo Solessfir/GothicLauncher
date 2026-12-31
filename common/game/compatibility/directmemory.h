@@ -171,6 +171,7 @@ class DirectMemory {
       zenkit::DaedalusSymbol* worldName        = nullptr;
       };
     ArcholosCallbacks archolos;
+    bool              sentriesChecked = false;
 
     static constexpr ptr32_t OCINFORMATIONMANAGER = 11191384;
 
@@ -194,6 +195,7 @@ class DirectMemory {
     void        callArcholos(std::string_view func);
     void        setupArcholos();
     void        tickArcholos();
+    void        releaseSilbachSentries();
     bool        askArcholos(zenkit::DaedalusSymbol* func, bool fallback, Npc* self = nullptr, Npc* other = nullptr);
 
     struct ScriptVar {

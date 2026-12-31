@@ -8,6 +8,7 @@
 #include "commandline.h"
 #include "hookaddresses.h"
 #include "logbudget.h"
+#include "game/questlog.h"
 #include "utils/string_frm.h"
 #include "world/objects/item.h"
 #include "world/objects/npc.h"
@@ -15,6 +16,8 @@
 
 using namespace Tempest;
 using namespace Compatibility;
+
+static constexpr size_t AIV_PARTYMEMBER = 15;
 
 // Archolos 2.0 no longer hooks some places of the engine from its scripts. Its list of engine patches (KM_Patches.mod)
 // calls functions of the scripts by name there, and these are the same calls.
@@ -85,7 +88,44 @@ bool DirectMemory::askArcholos(zenkit::DaedalusSymbol* func, bool fallback, Npc*
   return ret;
   }
 
+/// The sentries of Silbach can go on eating after Q102: silent, out of the focus of an armed hero and ignored by the monsters.
+/// Archolos 2.0.4 repairs a save only once (Q102_FIXSILBACH). It lets them talk, but they stay in the scene, and a game that gets
+/// there after the repair is not repaired at all.
+void DirectMemory::releaseSilbachSentries() {
+  constexpr int RepairDone = 2;
+  auto* eating = vm.find_symbol_by_name("Q102_SENTRY_EAT");
+  auto* repair = vm.find_symbol_by_name("INIT_ALWAYS.Q102_FIXSILBACH");
+  auto* quest  = vm.find_symbol_by_name("MIS_Q103");
+  auto* state  = vm.find_symbol_by_name("ZS_STAND_EATING_ONLYMEAT");
+  auto* start  = vm.find_symbol_by_name("B_STARTOTHERROUTINE");
+  if(!CommandLine::inst().isArcholos2() || eating==nullptr || repair==nullptr || quest==nullptr || state==nullptr || start==nullptr)
+    return;
+  // the repair also resets Viktor and the doors, and needs the flag for that
+  if(repair->get_int()!=RepairDone || quest->get_int()<int(QuestLog::Status::Running))
+    return;
+  for(auto name:{"MIL_707_HARRY","MIL_708_DICKON","MIL_709_KIPPER","MIL_710_FOLKARD"}) {
+    auto* sym = vm.find_symbol_by_name(name);
+    auto* npc = sym==nullptr ? nullptr : gameScript.world().findNpcByInstance(sym->index());
+    if(npc==nullptr)
+      continue;
+    eating->set_int(0);
+    npc->handle().aivar[AIV_PARTYMEMBER] = 0;
+    if(!npc->isInRoutine(ScriptFn(state->index())))
+      continue;
+    try {
+      vm.call_function(start,npc->handlePtr(),std::string_view("START"));
+      }
+    catch(const std::exception& e) {
+      Log::e("DMA: ",start->name()," has failed: ",e.what());
+      }
+    }
+  }
+
 void DirectMemory::tickArcholos() {
+  if(!sentriesChecked) {
+    sentriesChecked = true;
+    releaseSilbachSentries();
+    }
   if(archolos.perFrame!=nullptr) {
     try {
       vm.call_function(archolos.perFrame);
@@ -109,7 +149,6 @@ bool DirectMemory::canUntransform() {
   }
 
 bool DirectMemory::canFocusNpc(Npc& player, Npc& npc) {
-  constexpr size_t AIV_PARTYMEMBER = 15;
   if(archolos.canFocusNpc!=nullptr)
     return askArcholos(archolos.canFocusNpc,true,&npc);
   // CoM 1.x (HIDEFOCUSFORPARTYMEMBERS): the companions are not in the focus of a player with a weapon
@@ -117,7 +156,6 @@ bool DirectMemory::canFocusNpc(Npc& player, Npc& npc) {
   }
 
 bool DirectMemory::showsFocusBar(Npc& npc) {
-  constexpr size_t AIV_PARTYMEMBER = 15;
   if(archolos.showFocusBar!=nullptr)
     return askArcholos(archolos.showFocusBar,true,&npc);
   return !hidesPartyFocus() || npc.handle().aivar[AIV_PARTYMEMBER]==0;
