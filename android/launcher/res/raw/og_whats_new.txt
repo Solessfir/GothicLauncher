@@ -1,3 +1,8 @@
+0.8.17
+- Archolos 2.0: the game no longer freezes when you shoot a crossbow or drink a speed potion
+- Archolos 2.0: bows and crossbows shoot again in saves made before a game update
+- Archolos 2.0: the accounting ledger counts the gold you earn and spend in trades
+
 0.8.16
 - Archolos 2.0: the launcher shows Update when the game gets a new version on Steam or GOG, and downloads only the parts that changed
 - Archolos 2.0: the guards of Silbach no longer stay stuck eating meat, silent and out of focus. Update the game to 2.0.4 first, then load a save
