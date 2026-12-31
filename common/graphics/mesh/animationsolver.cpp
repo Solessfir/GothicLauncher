@@ -56,6 +56,13 @@ bool AnimationSolver::hasOverlay(const Skeleton* sk) const {
   return false;
   }
 
+int AnimationSolver::overlayDepth(const Skeleton* sk) const {
+  for(size_t i=overlay.size(); i>0; --i)
+    if(overlay[i-1].skeleton==sk)
+      return int(overlay.size()-i);
+  return -1;
+  }
+
 void AnimationSolver::addOverlay(const Skeleton* sk, uint64_t time) {
   if(sk==nullptr)
     return;

@@ -854,8 +854,16 @@ void DirectMemory::setupEngineText() {
   }
 
 zenkit::DaedalusNakedCall DirectMemory::repeat(zenkit::DaedalusVm& vm) {
-  const int               len = vm.pop_int();
-  zenkit::DaedalusSymbol* i   = std::get<zenkit::DaedalusSymbol*>(vm.pop_reference());
+  int len = 0;
+  try {
+    len = vm.pop_int();
+    }
+  catch(const zenkit::DaedalusScriptError& e) {
+    // without a count END would take the loop for an endless 'while'
+    if(logBudget("repeat-count"))
+      Log::e("DMA: REPEAT is skipped: ",e.what());
+    }
+  zenkit::DaedalusSymbol* i = std::get<zenkit::DaedalusSymbol*>(vm.pop_reference());
 
   auto rp = vm.instruction_at(vm.pc());
   if(len==0 || i==nullptr) {

@@ -19,6 +19,33 @@ using namespace Compatibility;
 
 static constexpr size_t AIV_PARTYMEMBER = 15;
 
+/// An overlay hides the ones below it, so a learned weapon skill takes the sprint away until the sprint is on top again
+static void refreshSprintOverlays(Npc& npc) {
+  constexpr std::string_view Sprint      = "HUMANS_SPRINT.MDS";
+  constexpr std::string_view TorchSprint = "HUMANS_TORCH_SPRINT.MDS";
+
+  auto moveToTop = [&npc](std::string_view overlay) {
+    npc.delOverlay(overlay);
+    npc.addOverlay(overlay,0);
+    };
+
+  const int sprint = npc.overlayDepth(Sprint);
+  // spelled as in the scripts: Resources keeps a skeleton for every spelling
+  for(auto name:{"HUMANS_1HST1.mds","HUMANS_1HST2.MDS","humans_2hST1.mds","humans_2hST2.mds","HUMANS_SPEAR.mds",
+                 "humans_BowT1.mds","humans_BowT2.mds","humans_CBowT1.mds","humans_CBowT2.mds"}) {
+    const int skill = npc.overlayDepth(name);
+    if(skill>=0 && (sprint<0 || skill<sprint)) {
+      moveToTop(Sprint);
+      break;
+      }
+    }
+
+  if(!npc.isUsingTorch())
+    npc.delOverlay(TorchSprint);
+  else if(npc.overlayDepth(TorchSprint)!=0)
+    moveToTop(TorchSprint);
+  }
+
 // Archolos 2.0 no longer hooks some places of the engine from its scripts. Its list of engine patches (KM_Patches.mod)
 // calls functions of the scripts by name there, and these are the same calls.
 
@@ -56,6 +83,25 @@ void DirectMemory::setupArcholos() {
       return mob==nullptr ? 0 : int32_t(mobPointer(*mob));
       });
     }
+
+  // the scripts look for the overlays of a character in the memory of the engine
+  if(function("OCNPC_HASOVERLAY")!=nullptr) {
+    vm.override_function("OCNPC_HASOVERLAY",[](std::shared_ptr<zenkit::INpc> ref, std::string_view overlay) -> int32_t {
+      auto* npc = ref==nullptr ? nullptr : reinterpret_cast<Npc*>(ref->user_ptr);
+      return npc!=nullptr && npc->hasOverlay(overlay);
+      });
+    }
+  if(function("BUFF_SPEED_TICK")!=nullptr && function("BUFF_GETNPC")!=nullptr) {
+    vm.override_function("BUFF_SPEED_TICK",[this](int buff) {
+      auto  ref = handles.instanceAt(ptr32_t(vm.call_function<int>("BUFF_GETNPC",buff)));
+      auto* npc = dynamic_cast<zenkit::INpc*>(ref.get());
+      if(npc!=nullptr && npc->user_ptr!=nullptr)
+        refreshSprintOverlays(*reinterpret_cast<Npc*>(npc->user_ptr));
+      });
+    }
+  // It makes the engine look up the aiming animations again after a change of the overlays. addOverlay() and delOverlay() do that.
+  if(function("FIXAIMANIMS")!=nullptr)
+    vm.override_function("FIXAIMANIMS",[](std::shared_ptr<zenkit::INpc>) {});
 
   // They hide the items of a body that must not be looted by changing the engine's list of the items. canLoot() decides that here.
   for(auto name:{"B_FUCKITEMFLAGS","B_UNFUCKITEMFLAGS"})

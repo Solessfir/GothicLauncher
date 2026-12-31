@@ -919,6 +919,10 @@ bool Npc::hasOverlay(const Skeleton* sk) const {
   return visual.hasOverlay(sk);
   }
 
+int Npc::overlayDepth(std::string_view sk) const {
+  return visual.overlayDepth(Resources::loadSkeleton(sk));
+  }
+
 void Npc::addOverlay(std::string_view sk, uint64_t time) {
   auto skelet = Resources::loadSkeleton(sk);
   addOverlay(skelet,time);

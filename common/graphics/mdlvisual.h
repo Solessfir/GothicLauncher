@@ -40,6 +40,7 @@ class MdlVisual final {
     std::string_view               visualSkeletonScheme() const;
 
     bool                           hasOverlay(const Skeleton*  sk) const;
+    int                            overlayDepth(const Skeleton* sk) const;
     void                           addOverlay(const Skeleton*  sk, uint64_t time);
     void                           delOverlay(std::string_view sk);
     void                           delOverlay(const Skeleton*  sk);

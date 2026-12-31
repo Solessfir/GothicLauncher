@@ -92,6 +92,10 @@ bool MdlVisual::hasOverlay(const Skeleton* sk) const {
   return solver.hasOverlay(sk);
   }
 
+int MdlVisual::overlayDepth(const Skeleton* sk) const {
+  return solver.overlayDepth(sk);
+  }
+
 // Mdl_ApplyOverlayMdsTimed, Mdl_ApplyOverlayMds
 void MdlVisual::addOverlay(const Skeleton *sk, uint64_t time) {
   solver.addOverlay(sk,time);
