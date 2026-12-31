@@ -322,9 +322,14 @@ auto GameScript::dmaJournalEntry(std::string_view page, int index) -> JournalEnt
   return dma==nullptr ? JournalEntry() : dma->journalEntry(page,index);
   }
 
-void GameScript::dmaTradeBegin() {
+void GameScript::dmaTradeBegin(Npc& trader) {
   if(dma!=nullptr)
-    dma->eventTradeBegin();
+    dma->eventTradeBegin(trader);
+  }
+
+void GameScript::dmaTradeEnd() {
+  if(dma!=nullptr)
+    dma->eventTradeEnd();
   }
 
 void GameScript::dmaSpellBegin(Npc& caster) {

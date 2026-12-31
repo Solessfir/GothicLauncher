@@ -113,9 +113,13 @@ InventoryMenu::~InventoryMenu() {
 void InventoryMenu::close() {
   wheelActive=false;
   if(state!=State::Closed) {
-    if(state==State::Trade)
-      Gothic::inst().emitGlobalSound("TRADE_CLOSE"); else
+    if(state==State::Trade) {
+      Gothic::inst().emitGlobalSound("TRADE_CLOSE");
+      if(auto* world = Gothic::inst().world())
+        world->script().dmaTradeEnd();
+      } else {
       Gothic::inst().emitGlobalSound("INV_CLOSE");
+      }
     }
   renderer.reset(true);
   takeTimer.stop();
@@ -160,7 +164,7 @@ void InventoryMenu::trade(Npc &pl, Npc &tr) {
   adjustScroll();
   update();
   Gothic::inst().emitGlobalSound("TRADE_OPEN");
-  pl.world().script().dmaTradeBegin();
+  pl.world().script().dmaTradeBegin(tr);
   }
 
 bool InventoryMenu::ransack(Npc &pl, Npc &tr) {

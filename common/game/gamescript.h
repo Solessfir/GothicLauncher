@@ -167,7 +167,8 @@ class GameScript final {
     bool         dmaCanArrowHit(Npc& shooter, Npc& target) const;
     uint32_t     dmaLockPickBreakRange(uint32_t fallback) const;
     void         dmaShoot(Npc& npc);
-    void         dmaTradeBegin();
+    void         dmaTradeBegin(Npc& trader);
+    void         dmaTradeEnd();
     void         dmaDialogSelection(Npc& npc, const std::vector<DlgChoice>& choices, size_t selected);
     void         dmaDialogSelectionEnd();
     auto         dmaJournalPage(std::string_view page) -> JournalPage;

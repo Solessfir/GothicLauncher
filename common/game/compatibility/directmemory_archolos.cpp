@@ -246,9 +246,17 @@ void DirectMemory::eventShoot(Npc& npc) {
   fireHook(HookAdr::DoShootArrow,r);
   }
 
-void DirectMemory::eventTradeBegin() {
+/// Archolos 2.0 counts the gold of a trade when the hero has no trader any more
+void DirectMemory::eventTradeBegin(Npc& trader) {
+  if(auto* hero = gameScript.world().player())
+    hero->handle().compat_trader = int32_t(ptrOf(trader));
   HookRegs r;
   fireHook(HookAdr::TradeBegin,r);
+  }
+
+void DirectMemory::eventTradeEnd() {
+  if(auto* hero = gameScript.world().player())
+    hero->handle().compat_trader = 0;
   }
 
 /// oCAIArrow::ReportCollisionToAI: the hook sets the chance of a hit to zero for the arrows of the player at the companions

@@ -103,7 +103,8 @@ class DirectMemory {
     bool        canArrowHit(Npc& shooter, Npc& target);
     uint32_t    lockPickBreakRange(uint32_t fallback);
     void        eventShoot(Npc& npc);
-    void        eventTradeBegin();
+    void        eventTradeBegin(Npc& trader);
+    void        eventTradeEnd();
     void        eventDialogSelection(Npc& npc, const std::vector<GameScript::DlgChoice>& choices, size_t selected);
     void        eventDialogSelectionEnd();
     void        eventTalk(Npc& npc);

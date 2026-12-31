@@ -2883,6 +2883,7 @@ void DirectMemory::setupInstanceAliases() {
   reg("OCNPC.FOCUS_VOB",       &N::compat_focus_vob);
   reg("OCNPC.INTERACTMOB",     &N::compat_interact_mob);
   reg("OCNPC.MAG_BOOK",        &N::compat_magic_book);
+  reg("OCNPC.TRADER",          &N::compat_trader);
   reg("OCNPC.MASS",            &N::body_mass);
   reg("OCNPC.DAILY_ROUTINE",   &N::daily_routine);
   reg("OCNPC.STARTAISTATE",    &N::start_aistate);
