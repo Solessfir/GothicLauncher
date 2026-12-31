@@ -2397,7 +2397,7 @@ int GameScript::wld_getday() {
 
 void GameScript::wld_playeffect(std::string_view visual, std::shared_ptr<zenkit::DaedalusInstance> sourceId, std::shared_ptr<zenkit::DaedalusInstance> targetId,
                                 int effectLevel, int damage, int damageType, int isProjectile) {
-  if(aiProcessPolicy>=NpcProcessPolicy::AiFar2)
+  if(aiProcessPolicy == NpcProcessPolicy::AiFar)
     return;
 
   // TODO: effectLevel
@@ -4274,13 +4274,13 @@ bool GameScript::infomanager_hasfinished() {
   }
 
 void GameScript::snd_play(std::string_view file) {
-  if(aiProcessPolicy>=NpcProcessPolicy::AiFar2)
+  if(aiProcessPolicy == NpcProcessPolicy::AiFar)
     return;
   Gothic::inst().emitGlobalSound(file);
   }
 
 void GameScript::snd_play3d(std::shared_ptr<zenkit::INpc> npcRef, std::string_view fileS) {
-  if(aiProcessPolicy>=NpcProcessPolicy::AiFar2)
+  if(aiProcessPolicy == NpcProcessPolicy::AiFar)
     return;
 
   Npc* npc = findNpc(npcRef);

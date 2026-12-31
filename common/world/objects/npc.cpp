@@ -452,6 +452,10 @@ void Npc::loadAiState(Serialize& fin) {
   fin.read(waitTime,faiWaitTime);
   fin.read(outWaitTime);
   fin.read(reinterpret_cast<uint8_t&>(aiPolicy));
+  // AiFar2 was removed, saves of any earlier build can hold it
+  if(aiPolicy > NpcProcessPolicy::AiFar)
+    aiPolicy = NpcProcessPolicy::AiFar;
+
   fin.read(aiState.funcIni,aiState.funcLoop,aiState.funcEnd,aiState.sTime,aiState.eTime,aiState.started,aiState.loopNextTime);
   fin.read(aiPrevState);
 
@@ -724,7 +728,7 @@ void Npc::onNoHealth(bool death, HitSound sndMask) {
   //  this quirk has important interaction with merchant npc's.
   // Example:
   //   Sengrath's crossbow lacks MISSION flag and would be removed on ZS_Dead start
-  if(aiPolicy==NpcProcessPolicy::AiFar || aiPolicy==NpcProcessPolicy::AiFar2)
+  if(aiPolicy == NpcProcessPolicy::AiFar)
     aiState.started = true;
   // Note: clear perceptions for William in Jarkentar
   for(size_t i=0;i<PERC_Count;++i)
@@ -1765,7 +1769,7 @@ bool Npc::implGoTo(uint64_t dt, float destDist) {
     return false;
     }
 
-  if(go2.flag==GT_Way && aiPolicy==NpcProcessPolicy::AiFar2 && isAtDeadPoint()) {
+  if(go2.flag==GT_Way && aiPolicy==NpcProcessPolicy::AiFar && isAtDeadPoint()) {
     // Archolos 2.0 connects TOT to the way net: the villagers of Silbach would walk home from there across the island.
     // The original engine inserts a character that is away from the player right at his routine point
     placeAtWayEnd();
@@ -1776,10 +1780,10 @@ bool Npc::implGoTo(uint64_t dt, float destDist) {
   // that the scripts should have switched off would hold the scene for ever
   const Npc* player = owner.player();
   if(go2.wp!=nullptr && !isInAir() && !isSwim() && !isDive() && !isDown() && interactive()==nullptr && owner.script().hasDma() &&
-     player!=nullptr && ((aiPolicy==NpcProcessPolicy::AiFar2 && go2.flag!=GT_Point) || (player->position()-position()).length()<4000.f) &&
+     player!=nullptr && ((aiPolicy==NpcProcessPolicy::AiFar && go2.flag!=GT_Point) || (player->position()-position()).length()<4000.f) &&
      (go2.flag==GT_Way || go2.flag==GT_NextFp || go2.flag==GT_Point)) {
     // The ones out of sight push each other around in a crowd without getting anywhere
-    const float moved = aiPolicy==NpcProcessPolicy::AiFar2 ? 500.f : 60.f;
+    const float moved = aiPolicy==NpcProcessPolicy::AiFar ? 500.f : 60.f;
     if((position()-goStuckPos).length()>moved) {
       goStuckPos  = position();
       goStuckTime = 0;
@@ -1790,7 +1794,7 @@ bool Npc::implGoTo(uint64_t dt, float destDist) {
                int(bodyStateMasked()),", waits: ani ",aniWaitTime>=owner.tickCount()," wait ",waitTime>=owner.tickCount()," out ",outWaitTime>owner.tickCount(),
                ", from ",position().x," ",position().y," ",position().z," to ",go2.wp->position().x," ",go2.wp->position().y," ",go2.wp->position().z,")");
         goStuckTime = 0;
-        if(aiPolicy==NpcProcessPolicy::AiFar2) {
+        if(aiPolicy==NpcProcessPolicy::AiFar) {
           placeAtWayEnd();
           return false;
           }
@@ -2872,7 +2876,7 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
           go2.set(wpoint);
           attachToPoint(wpoint);
           } else
-        if(aiPolicy==NpcProcessPolicy::AiFar2 && !MoveAlgo::isClose(*this,*act.point)) {
+        if(aiPolicy==NpcProcessPolicy::AiFar && !MoveAlgo::isClose(*this,*act.point)) {
           // Away from the player the original engine takes a character out of the world and inserts it again at its routine point,
           // so a character the scripts parked on a lone point comes back (the villagers of CoM wait on TOT2 during the prologue)
           placeAt(*act.point);
@@ -3053,7 +3057,7 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
         }
       break;
     case AI_SndPlay:
-      if(aiPolicy<NpcProcessPolicy::AiFar2)
+      if(aiPolicy!=NpcProcessPolicy::AiFar)
         Gothic::inst().emitGlobalSound(act.s0);
       break;
     case AI_StopFx:
@@ -3422,7 +3426,7 @@ bool Npc::startState(ScriptFn id, std::string_view wp, gtime endTime, bool noFin
       setPerceptionDisable(PercType(i));
   }
 
-  if(wp=="TOT" && aiPolicy!=NpcProcessPolicy::Player && aiPolicy!=NpcProcessPolicy::AiNormal) {
+  if(wp=="TOT" && aiPolicy==NpcProcessPolicy::AiFar) {
     // workaround for Pedro removal script
     auto& point = owner.deadPoint();
     attachToPoint(nullptr);
@@ -3522,7 +3526,7 @@ void Npc::tickRoutine() {
     return;
     }
 
-  const bool fastPath = (aiPolicy==NpcProcessPolicy::AiFar2 && routines.empty()); //HACK: don't process far away Npc
+  const bool fastPath = (aiPolicy == NpcProcessPolicy::AiFar && routines.empty()); // HACK: don't process far away Npc
   if(aiState.loopNextTime<=owner.tickCount()) {
     aiState.loopNextTime = owner.tickCount() + perceptionTimeClampt();
     int loop = LOOP_CONTINUE;

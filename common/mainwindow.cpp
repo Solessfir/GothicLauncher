@@ -44,7 +44,7 @@ MainWindow::MainWindow(Device& device)
   : Window(Maximized),device(device),swapchain(device,hwnd()),
     atlas(device),rootMenu(keycodec),inventory(keycodec),
     dialogs(inventory),document(keycodec),
-    console(*this),
+    console(*this,player),
     player(dialogs,inventory)
 #if defined(__MOBILE_PLATFORM__)
     ,mobileUi([this](TouchInput::Command cmd, bool pressed){ onTouchCommand(cmd,pressed); },
@@ -2079,7 +2079,7 @@ void MainWindow::onWorldLoaded() {
     pl->multSpeed(1.f);
   startCameraPending = CommandLine::inst().startCamera()!=nullptr;
   // Only the first world: later loads and level changes keep their own time
-  if(const int32_t t = CommandLine::inst().startTime(); t>=0 && !startTimeApplied) {
+  if(const int32_t t = CommandLine::inst().timeAfterLoad(); t>=0 && !startTimeApplied) {
     startTimeApplied = true;
     if(auto world = Gothic::inst().world())
       world->setDayTime(t/60, t%60);

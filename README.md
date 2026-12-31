@@ -227,9 +227,13 @@ Rendering distance is not customizable. Android settings are listed in [android/
 | `-save q`                      | load the quicksave (save_slot_0.sav) on start                                      |
 | `-save q<number>`              | load the rotating quicksave save_quick_<number>.sav on start                       |
 | `-lastSave`                    | load the newest save on start, or show the main menu if there is none              |
-| `-window`                      | windowed mode                                                                      |
+| `-window`, `-zWindow`          | windowed mode                                                                      |
 | `-camera <pitch> <yaw> <zoom>` | camera after loading: degrees, yaw relative to the player, zoom 0..1               |
 | `-time <hh:mm>`                | time of day after the first load                                                   |
+| `-time:<hh>:<mm>`              | time of day at the start of a new game; 8:00 is the default                        |
+| `-3d:<worldname.zen>`          | same as `-w` (original game compatibility)                                         |
+| `-player:<instance>`           | script instance of the player; PC_HERO is the default                              |
+| `-zNoMusic`, `-zNoSound`       | disable the music, or sound effects and speech                                     |
 | `-benchmark`                   | run the benchmark                                                                  |
 | `-v`, `-validation`            | enable validation layers for the graphics API                                      |
 | `-dx12`                        | use DirectX 12 instead of Vulkan (Windows only)                                    |

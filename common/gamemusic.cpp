@@ -6,6 +6,7 @@
 
 #include "game/definitions/musicdefinitions.h"
 #include "dmusic/mixer.h"
+#include "commandline.h"
 #include "resources.h"
 #include "dmusic.h"
 #include <algorithm>
@@ -678,7 +679,7 @@ void GameMusic::stopMusic() {
   }
 
 void GameMusic::setupSettings() {
-  const int   musicEnabled  = Gothic::settingsGetI("SOUND",    "musicEnabled");
+  const bool  musicEnabled  = Gothic::settingsGetI("SOUND",    "musicEnabled")!=0 && !CommandLine::inst().isMusicDisabled();
   const float musicVolume   = Gothic::settingsGetF("SOUND",    "musicVolume");
   const int   providerIndex = Gothic::settingsGetI("INTERNAL", "soundProviderIndex");
 
@@ -705,7 +706,7 @@ void GameMusic::setupSettings() {
       sound.play();
     }
 
-  setEnabled(musicEnabled != 0);
+  setEnabled(musicEnabled);
   sound.setVolume(musicVolume);
   recordedSound.setVolume(musicVolume);
   outgoingSound.setVolume(musicVolume);

@@ -38,6 +38,7 @@ class Serialize {
       Current    = 57,
       MinVersion = 36,
 
+      Last_2026  = 56,
       Last_2025  = 53,
       Last_2024  = 49,
       Last_2023  = 46,

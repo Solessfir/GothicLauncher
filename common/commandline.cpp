@@ -24,6 +24,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 
 #include "utils/installdetect.h"
 #include "utils/fileutil.h"
@@ -62,9 +63,13 @@ static const char* helpText =
   "  -save q                load the quicksave (save_slot_0.sav) on start\n"
   "  -save q<number>        load the rotating quicksave save_quick_<number>.sav on start\n"
   "  -lastSave              load the newest save on start, or show the main menu if there is none\n"
-  "  -window                windowed mode\n"
+  "  -window, -zWindow      windowed mode\n"
   "  -camera <pitch> <yaw> <zoom>  camera after loading: degrees, yaw relative to the player, zoom 0..1\n"
   "  -time <hh:mm>          time of day after the first load\n"
+  "  -time:<hh>:<mm>        time of day at the start of a new game; 8:00 is the default\n"
+  "  -3d:<worldname.zen>    same as -w (original game compatibility)\n"
+  "  -player:<instance>     script instance of the player; PC_HERO is the default\n"
+  "  -zNoMusic, -zNoSound   disable the music, or sound effects and speech\n"
   "  -benchmark             run the benchmark\n"
   "  -v, -validation        enable validation layers for the graphics API\n"
   "  -dx12                  use DirectX 12 instead of Vulkan (Windows only)\n"
@@ -107,6 +112,28 @@ static int intArg(std::string_view v) {
   return (std::stoi(std::string(v)));
   }
 
+// Arguments of the original game: '-name' or '-name:value', case-insensitive
+static bool vanillaArg(std::string_view arg, std::string_view name, std::string_view& value) {
+  const size_t sep = arg.find(':');
+  const auto   eq  = [](char a, char b) { return std::tolower(uint8_t(a))==std::tolower(uint8_t(b)); };
+  if(!std::ranges::equal(arg.substr(0,sep),name,eq))
+    return false;
+  value = sep!=std::string_view::npos ? arg.substr(sep+1) : std::string_view();
+  return true;
+  }
+
+static bool timeArg(std::string_view v, gtime& ret) {
+  int32_t    hour = 0, min = 0;
+  const auto end  = v.data()+v.size();
+  const auto h    = std::from_chars(v.data(),end,hour);
+  const bool sep  = h.ec==std::errc() && h.ptr!=end && *h.ptr==':';
+  const auto m    = std::from_chars(sep ? h.ptr+1 : end,end,min);
+  if(m.ec!=std::errc() || m.ptr!=end || hour<0 || hour>23 || min<0 || min>59)
+    return false;
+  ret = gtime(hour,min);
+  return true;
+  }
+
 static std::u16string u16Argv(const char** argv, int i) {
 #ifdef __WINDOWS__
   // argv is in the system code page, the wide command line is not
@@ -141,6 +168,7 @@ CommandLine::CommandLine(int argc, const char** argv) {
   std::string_view mod;
   for(int i=1;i<argc;++i) {
     std::string_view arg = argv[i];
+    std::string_view value;
     if(arg=="-help" || arg=="-h" || arg=="-?" || arg=="--help") {
       printHelp();
       std::exit(0);
@@ -313,6 +341,25 @@ CommandLine::CommandLine(int argc, const char** argv) {
           shadowDisable = shadowDisable | method;
           }
         }
+      }
+    else if(vanillaArg(arg,"-3d",value)) {
+      wrldDef = value.substr(value.find_last_of("\\/")+1);
+      }
+    else if(vanillaArg(arg,"-player",value)) {
+      plDef = value;
+      }
+    else if(vanillaArg(arg,"-time",value)) {
+      if(!timeArg(value,startTimeDef))
+        Log::e("failed to read -time:<hh>:<mm>: \"", value, "\"");
+      }
+    else if(vanillaArg(arg,"-zWindow",value)) {
+      isWindow = true;
+      }
+    else if(vanillaArg(arg,"-zNoMusic",value)) {
+      noMusic = true;
+      }
+    else if(vanillaArg(arg,"-zNoSound",value)) {
+      noSound = true;
       }
     else {
       Log::i("unrecognized commandline option: \"", arg, "\"");
