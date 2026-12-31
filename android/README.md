@@ -166,7 +166,7 @@ Windows plugins such as Union DLLs do not run on Android.
 ## Transfer saves from PC
 
 Only **OpenGothic** `save_slot_N.sav` and `save_quick_N.sav` files transfer; original Gothic 1 or Gothic II saves cannot be converted by renaming.
-Use matching OpenGothic versions and game/mod data. Keep backups until the imported save loads successfully.
+Saves only transfer between builds of this project, such as its Windows or Linux build; the original OpenGothic uses a different save format. Use matching versions and game/mod data. Keep backups until the imported save loads successfully.
 
 PC saves are in OpenGothic's working directory, usually beside `log.txt`.
 Android saves are in `/sdcard/Android/data/org.opengothic.gothic2notr/files/`, not its `Gothic2` subfolder.
