@@ -971,6 +971,23 @@ void GameScript::initializeInstanceItem(const std::shared_ptr<zenkit::IItem>& it
   vm.init_instance(item, sym);
   }
 
+/// Saves written after an update of the scripts, by a build that did not remap these members, hold the numbers of the old scripts
+void GameScript::refreshItemSymbols(zenkit::IItem& item) {
+  if((item.magic==0 && item.munition==0) || item.symbol_index()==uint32_t(-1))
+    return;
+  auto [it,isNew] = itemSymbols.try_emplace(item.symbol_index());
+  if(isNew) {
+    auto* sym   = vm.find_symbol_by_index(item.symbol_index());
+    auto  saved = sym->get_instance();
+    auto  fresh = std::make_shared<zenkit::IItem>();
+    vm.init_instance(fresh,sym);
+    sym->set_instance(saved);
+    it->second = {fresh->magic,fresh->munition};
+    }
+  item.magic    = it->second.magic;
+  item.munition = it->second.munition;
+  }
+
 void GameScript::saveQuests(Serialize &fout) {
   quests.save(fout);
   fout.write(uint32_t(dlgKnownInfos.size()));

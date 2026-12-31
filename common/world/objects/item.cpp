@@ -51,19 +51,23 @@ Item::Item(World &owner, Serialize &fin, Type type)
 
   fin.read(h->id,h->name,h->name_id,h->hp,h->hp_max,h->main_flag);
   fin.read(reinterpret_cast<int&>(h->flags),h->weight,h->value,h->damage_type,h->damage_total,h->damage);
-  fin.read(h->wear,h->protection,h->nutrition,h->cond_atr,h->cond_value,h->change_atr,h->change_value,h->magic);
+  fin.read(h->wear,h->protection,h->nutrition,h->cond_atr,h->cond_value,h->change_atr,h->change_value);
+  h->magic      = fin.readSymbolInt();
   h->on_equip   = fin.readSymbolInt();
   h->on_unequip = fin.readSymbolInt();
   for(auto& i:h->on_state)
     i = fin.readSymbolInt();
-  fin.read(h->owner,h->owner_guild,h->disguise_guild,h->visual,h->visual_change);
+  h->owner      = fin.readSymbolInt();
+  fin.read(h->owner_guild,h->disguise_guild,h->visual,h->visual_change);
   fin.read(h->effect,h->visual_skin,h->scheme_name,h->material);
-  fin.read(h->munition,h->spell,h->range,h->mag_circle);
+  h->munition   = fin.readSymbolInt();
+  fin.read(h->spell,h->range,h->mag_circle);
   fin.read(h->description,h->text,h->count);
   fin.read(h->inv_zbias,h->inv_rot_x,h->inv_rot_y,h->inv_rot_z,h->inv_animate);
   fin.read(amount);
   fin.read(pos,equipped,itSlot);
   fin.read(mat);
+  owner.script().refreshItemSymbols(*h);
 
   if(type!=T_Inventory) {
     if(!FileExt::hasExt(hitem->visual,"ZEN"))
@@ -127,14 +131,17 @@ void Item::save(Serialize &fout) const {
   fout.writeSymbol(h.symbol_index());
   fout.write(h.id,h.name,h.name_id,h.hp,h.hp_max,h.main_flag);
   fout.write(reinterpret_cast<int&>(h.flags),h.weight,h.value,h.damage_type,h.damage_total,h.damage);
-  fout.write(h.wear,h.protection,h.nutrition,h.cond_atr,h.cond_value,h.change_atr,h.change_value,h.magic);
+  fout.write(h.wear,h.protection,h.nutrition,h.cond_atr,h.cond_value,h.change_atr,h.change_value);
+  fout.writeSymbolInt(h.magic);
   fout.writeSymbolInt(h.on_equip);
   fout.writeSymbolInt(h.on_unequip);
   for(auto i:h.on_state)
     fout.writeSymbolInt(i);
-  fout.write(h.owner,h.owner_guild,h.disguise_guild,h.visual,h.visual_change);
+  fout.writeSymbolInt(h.owner);
+  fout.write(h.owner_guild,h.disguise_guild,h.visual,h.visual_change);
   fout.write(h.effect,h.visual_skin,h.scheme_name,h.material);
-  fout.write(h.munition,h.spell,h.range,h.mag_circle);
+  fout.writeSymbolInt(h.munition);
+  fout.write(h.spell,h.range,h.mag_circle);
   fout.write(h.description,h.text,h.count);
   fout.write(h.inv_zbias,h.inv_rot_x,h.inv_rot_y,h.inv_rot_z,h.inv_animate);
   fout.write(amount);

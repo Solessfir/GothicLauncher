@@ -85,6 +85,7 @@ class GameScript final {
 
     void         initializeInstanceNpc(const std::shared_ptr<zenkit::INpc>& npc, size_t instance);
     void         initializeInstanceItem(const std::shared_ptr<zenkit::IItem>& item, size_t instance);
+    void         refreshItemSymbols(zenkit::IItem& item);
     void         resetVarPointers();
 
     void         initDialogs();
@@ -333,6 +334,11 @@ class GameScript final {
     template <typename C, typename R, typename ... P>
     struct DetermineSignature<R(C::*)(P...)> {
       using signature = R(P...);
+      };
+
+    struct ItemSymbols {
+      int32_t magic    = 0;
+      int32_t munition = 0;
       };
 
     struct GlobalOutput : AiOuputPipe {
@@ -635,6 +641,7 @@ class GameScript final {
     zenkit::CutsceneLibrary                                     dialogs;
     AsyncSpeech                                                 speech;
     std::unordered_map<size_t,AiState>                          aiStates;
+    std::unordered_map<uint32_t,ItemSymbols>                    itemSymbols;
     std::unique_ptr<AiOuputPipe>                                aiDefaultPipe;
 
     QuestLog                                                    quests;
