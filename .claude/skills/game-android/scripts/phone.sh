@@ -5,6 +5,7 @@
 #   tap X Y | swipe X1 Y1 X2 Y2 [ms] | hold X Y ms | key KEYCODE_BACK
 #   mute <Game> / unmute <Game>   back up User/<Game>/Gothic.ini and turn sound off / restore it and verify
 #   play <Game> "<args>"      start a game through the launcher, e.g. play Gothic2 "-save q1"
+#                             the phone closes the game after OG_PLAY_LIMIT seconds (120)
 #   stop                      force-stop the launcher and the game
 #   wake                      wake the screen and dismiss the keyguard (no settings change)
 #   saves <Game>              list the saves of a game, newest first
@@ -13,6 +14,7 @@
 set -e
 PKG=org.opengothic.launcher
 FILES=/sdcard/Android/data/$PKG/files
+LIMIT=/data/local/tmp/og-play-limit
 # A device passed in by the caller wins over machine.local.env, which may set it empty
 caller_device=$OG_ADB_DEVICE
 env="$(dirname "$0")/../../machine.local.env"
@@ -40,9 +42,11 @@ case "$cmd" in
   unmute) ini=$FILES/User/$1/Gothic.ini
           $A shell "test -f $ini.claude-bak" || { echo "phone.sh: no backup to restore"; exit 1; }
           $A shell "cp $ini.claude-bak $ini && cmp $ini $ini.claude-bak && rm $ini.claude-bak" && echo restored ;;
-  play)   $A shell am start -n $PKG/org.opengothic.app.LauncherActivity --es game "$1" --es args "'$2'" >/dev/null ;;
-  stop)   $A shell am force-stop $PKG ;;
+  play)   $A shell am start -n $PKG/org.opengothic.app.LauncherActivity --es game "$1" --es args "'$2'" >/dev/null
+          # a forgotten game heats the phone: the phone closes it itself, also when this session is gone
+          $A shell "nohup sh -c 'echo \$\$ > $LIMIT; sleep ${OG_PLAY_LIMIT:-120}; test \"\$(cat $LIMIT)\" = \$\$ && am force-stop $PKG' >/dev/null 2>&1 &" ;;
+  stop)   $A shell "rm -f $LIMIT; am force-stop $PKG" ;;
   saves)  $A shell "ls -lt $FILES/User/$1/ | grep '\.sav'" ;;
   log)    $A shell "cat $FILES/User/$1/log.txt" ;;
-  *)      sed -n '2,15p' "$0"; exit 1 ;;
+  *)      sed -n '2,16p' "$0"; exit 1 ;;
 esac
