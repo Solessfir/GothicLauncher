@@ -158,11 +158,13 @@ public final class DownloadService extends Service {
             // Files of 2.0 from an earlier attempt would override the ones of the version downloaded now
             if (game != Library.ARCHOLOS2 && GameFiles.isArcholos2(staging)) GameFiles.delete(staging);
             String voices = "";
+            String build;
             if ("gog".equals(s.source)) {
                 GogStore gogStore = new GogStore(this);
                 gog = new GogSession();
                 gogSession = gog;
                 gog.resume(gogStore);
+                takeInstalled(root, s);
                 gog.download(game, staging, s.language, gogStore, new GogSession.Progress() {
                     @Override
                     public void status(String text) {
@@ -180,6 +182,8 @@ public final class DownloadService extends Service {
                         update(s);
                     }
                 });
+                build = gog.build();
+                gogStore.saveBuild(game, build, gog.published());
             } else {
                 SteamStore store = new SteamStore(this);
                 SteamStore.Session saved = store.load();
@@ -193,6 +197,7 @@ public final class DownloadService extends Service {
                     update(s);
                     steam.claimFree(game.appId);
                 }
+                takeInstalled(root, s);
                 voices = getSharedPreferences("launcher", MODE_PRIVATE).getString("voices_" + game.steamKey(), "");
                 steam.download(game, staging, s.language, voices, new SteamSession.Progress() {
                     @Override
@@ -206,6 +211,8 @@ public final class DownloadService extends Service {
                         update(s);
                     }
                 });
+                build = steam.build();
+                store.saveBuild(game, build, steam.published());
             }
 
             s.status = App.text(R.string.og_finishing);
@@ -221,7 +228,11 @@ public final class DownloadService extends Service {
             if (target.exists()) GameFiles.delete(target);
             if (!staging.renameTo(target)) throw new SteamSession.Failure(App.text(R.string.og_err_move_game), false);
             if (!voices.isEmpty()) GameFiles.selectVoice(target, GameFiles.voiceCode(voices));
-            getSharedPreferences("launcher", MODE_PRIVATE).edit().putString("source_" + game.steamKey(), s.source).apply();
+            getSharedPreferences("launcher", MODE_PRIVATE).edit()
+                    .putString("source_" + game.steamKey(), s.source)
+                    .putString("build_" + game.steamKey(), build)
+                    .remove("taken_" + game.steamKey())
+                    .apply();
             s.done = true;
         } catch (GogSession.Failure e) {
             if (e.signIn) new GogStore(this).clear();
@@ -249,7 +260,23 @@ public final class DownloadService extends Service {
         }
     }
 
+    /**
+     * A repair or an update works on the installed files. They move into the download folder only once the store has answered,
+     * so without a connection the game stays playable.
+     */
+    private void takeInstalled(File root, Downloads.State s) throws IOException, SteamSession.Failure {
+        final Library.Game game = s.game;
+        if (!Library.installed(root, game)) return;
+        // Cancelling deletes the download folder, so the game must not get there any more
+        if (s.stop != Downloads.State.NONE) throw new SteamSession.Failure(App.text(R.string.og_paused), false);
+        File staging = Library.staging(root, game);
+        if (staging.exists()) GameFiles.delete(staging);
+        getSharedPreferences("launcher", MODE_PRIVATE).edit().putBoolean("taken_" + game.steamKey(), true).apply();
+        if (!new File(root, game.folder).renameTo(staging)) throw new SteamSession.Failure(App.text(R.string.og_err_move_game), false);
+    }
+
     private void removeStaging(Library.Game game) {
+        getSharedPreferences("launcher", MODE_PRIVATE).edit().remove("taken_" + game.steamKey()).apply();
         File root = Library.root(this);
         if (root == null) return;
         try {

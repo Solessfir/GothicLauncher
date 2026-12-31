@@ -173,6 +173,11 @@ final class Importer {
         File target = new File(root, g.folder);
         if (target.exists()) GameFiles.delete(target);
         if (!game.renameTo(target)) throw new IOException(App.text(R.string.og_err_move_game));
+        // A copy from elsewhere has no known version or language to update
+        App.prefs().edit().remove("source_" + g.steamKey()).remove("build_" + g.steamKey()).apply();
+        // The error of a failed download would stay on the installed game
+        Downloads.State download = Downloads.get(g);
+        if (download != null && !download.active()) Downloads.forget(g);
         if (packaged) GameFiles.moveMissing(staging, Library.user(root, g));
         try {
             GameFiles.delete(staging);

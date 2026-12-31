@@ -136,6 +136,20 @@ final class SteamStore {
         return ret;
     }
 
+    void saveBuild(Library.Game game, String build, long published) {
+        prefs.edit().putString("build_" + game.steamKey(), build).putLong("published_" + game.steamKey(), published).apply();
+    }
+
+    /** When the build came out, in milliseconds, 0 when unknown. */
+    long published(Library.Game game) {
+        return prefs.getLong("published_" + game.steamKey(), 0);
+    }
+
+    /** The build the store offers now, or null until the library was read. */
+    String build(Library.Game game) {
+        return prefs.getString("build_" + game.steamKey(), null);
+    }
+
     void clear() {
         prefs.edit().clear().apply();
         try {

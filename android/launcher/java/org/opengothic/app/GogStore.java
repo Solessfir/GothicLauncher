@@ -139,6 +139,20 @@ final class GogStore {
         return ret;
     }
 
+    void saveBuild(Library.Game game, String build, long published) {
+        prefs.edit().putString("build_" + game.gogKey(), build).putLong("published_" + game.gogKey(), published).apply();
+    }
+
+    /** When the build came out, in milliseconds, 0 when unknown. */
+    long published(Library.Game game) {
+        return prefs.getLong("published_" + game.gogKey(), 0);
+    }
+
+    /** The build the store offers now, or null until the library was read. */
+    String build(Library.Game game) {
+        return prefs.getString("build_" + game.gogKey(), null);
+    }
+
     void clear() {
         prefs.edit().clear().apply();
         try {

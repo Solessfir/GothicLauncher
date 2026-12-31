@@ -1,9 +1,14 @@
 package org.opengothic.app;
 
+import java.io.EOFException;
 import java.io.File;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.io.RandomAccessFile;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -363,6 +368,45 @@ final class GameFiles {
             // A game that never started has no Gothic.ini yet
         }
         return null;
+    }
+
+    /** When the last archive of the game was written, 0 without any. */
+    static long lastWritten(File game) {
+        File[] list = child(game, "Data") == null ? null : child(game, "Data").listFiles();
+        long ret = 0;
+        if (list != null) for (File f : list) if (f.isFile()) ret = Math.max(ret, f.lastModified());
+        return ret;
+    }
+
+    /** Whether the file holds the bytes with this MD5 at the position. */
+    static boolean hasPart(RandomAccessFile file, long at, long size, String md5, byte[] buffer) throws IOException {
+        if (at + size > file.length()) return false;
+        MessageDigest digest;
+        try {
+            digest = MessageDigest.getInstance("MD5");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IOException(e);
+        }
+        file.seek(at);
+        for (long left = size; left > 0; ) {
+            int n = file.read(buffer, 0, (int) Math.min(buffer.length, left));
+            if (n < 0) return false;
+            digest.update(buffer, 0, n);
+            left -= n;
+        }
+        return String.format("%032x", new BigInteger(1, digest.digest())).equalsIgnoreCase(md5);
+    }
+
+    static void copyPart(File from, long at, long size, OutputStream out, byte[] buffer) throws IOException {
+        try (RandomAccessFile in = new RandomAccessFile(from, "r")) {
+            in.seek(at);
+            for (long left = size; left > 0; ) {
+                int n = in.read(buffer, 0, (int) Math.min(buffer.length, left));
+                if (n < 0) throw new EOFException(from.getName());
+                out.write(buffer, 0, n);
+                left -= n;
+            }
+        }
     }
 
     static void delete(File f) throws IOException {

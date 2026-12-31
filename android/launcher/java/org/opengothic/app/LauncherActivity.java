@@ -527,10 +527,14 @@ public final class LauncherActivity extends AppCompatActivity {
             setText(status, getString(R.string.og_importing, Importer.percent));
             showProgress(Importer.percent / 100.f);
             actions(0, null, 0, null, 0, null);
-        } else if (Library.installed(root, game)) {
+        } else if (Library.installed(root, game) && (d == null || !d.active())) {
             setText(status, Library.classic(root, game) ? getString(R.string.og_installed) + " · " + getString(R.string.og_edition_classic) : version + getString(R.string.og_installed));
+            if (d != null && d.error != null) {
+                setText(status, d.error);
+                status.setTextColor(ContextCompat.getColor(this, R.color.og_error));
+            }
             moreVisible = true;
-            actions(R.string.og_play, this::play, 0, null, 0, null);
+            actions(R.string.og_play, this::play, updateAvailable(root, game) ? R.string.og_update : 0, () -> askGameUpdate(game), 0, null);
         } else if (d != null && d.active()) {
             if (d.queued) {
                 setText(status, getString(R.string.og_queued));
@@ -538,7 +542,7 @@ public final class LauncherActivity extends AppCompatActivity {
                 setText(status, d.total > 0 ? getString(R.string.og_downloading_progress, d.describe()) : d.status);
                 showProgress(d.total > 0 ? d.fraction() : -1);
             }
-            actions(0, null, R.string.og_pause, () -> DownloadService.pause(this, game), R.string.og_cancel, () -> DownloadService.cancel(this, game));
+            actions(0, null, R.string.og_pause, () -> DownloadService.pause(this, game), R.string.og_cancel, () -> cancelDownload(game));
         } else if (d != null && d.error != null) {
             setText(status, d.error);
             status.setTextColor(ContextCompat.getColor(this, R.color.og_error));
@@ -549,7 +553,7 @@ public final class LauncherActivity extends AppCompatActivity {
             String resumeSource = prefs.getString("source_" + game.steamKey(), steamSignedIn ? "steam" : "gog");
             boolean canResume = "gog".equals(resumeSource) ? gogSignedIn : steamSignedIn;
             actions(canResume ? R.string.og_resume : 0, () -> startDownload(game, prefs.getString("language_" + game.steamKey(), ""), resumeSource),
-                    0, null, R.string.og_cancel, () -> DownloadService.cancel(this, game));
+                    0, null, R.string.og_cancel, () -> cancelDownload(game));
         } else if (signedIn) {
             Set<Integer> steamOwned = steamSignedIn ? store.owned() : null;
             Set<Integer> gogOwned = gogSignedIn ? gogStore.owned() : null;
@@ -746,17 +750,52 @@ public final class LauncherActivity extends AppCompatActivity {
         return null;
     }
 
-    /** Puts the game back into its download folder so the store can repair or reinstall it. */
+    /** Only Archolos 2.0 still gets new versions. */
+    private boolean updateAvailable(File root, Library.Game game) {
+        if (game != Library.ARCHOLOS2) return false;
+        String source = prefs.getString("source_" + game.steamKey(), "");
+        boolean gog = "gog".equals(source);
+        String newest = gog ? gogStore.build(game) : "steam".equals(source) && steamAvailable() ? store.build(game) : null;
+        if (newest == null || newest.isEmpty()) return false;
+        String key = "build_" + game.steamKey();
+        String installed = prefs.getString(key, null);
+        if (installed != null) return !newest.equals(installed);
+        // Launchers before 0.8.16 did not keep the build: files written after it came out belong to it
+        long published = gog ? gogStore.published(game) : store.published(game);
+        if (published == 0) return false;
+        if (GameFiles.lastWritten(new File(root, game.folder)) < published) return true;
+        prefs.edit().putString(key, newest).apply();
+        return false;
+    }
+
+    private void askGameUpdate(Library.Game game) {
+        new FocusDialog(this)
+                .setTitle(game.title)
+                .setMessage(R.string.og_game_update_body)
+                .setPositiveButton(R.string.og_update, (d, which) -> repair(game))
+                .setNegativeButton(R.string.og_cancel, null)
+                .show();
+    }
+
+    /** Cancelling deletes the download folder, which holds the whole game during a repair or an update. */
+    private void cancelDownload(Library.Game game) {
+        if (!prefs.getBoolean("taken_" + game.steamKey(), false)) {
+            DownloadService.cancel(this, game);
+            return;
+        }
+        AlertDialog dialog = new FocusDialog(this)
+                .setTitle(getString(R.string.og_uninstall_title, game.title))
+                .setMessage(R.string.og_uninstall_body)
+                .setPositiveButton(R.string.og_uninstall, (d, which) -> DownloadService.cancel(this, game))
+                .setNegativeButton(R.string.og_cancel, null)
+                .show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(ContextCompat.getColor(this, R.color.og_error));
+    }
+
+    /** The store checks the installed files and downloads what does not match. */
     private void repair(Library.Game game) {
         String source = repairSource(game);
         if (source == null) return;
-        File root = Library.root(this);
-        if (root == null) return;
-        File staging = Library.staging(root, game);
-        if (staging.exists() || !new File(root, game.folder).renameTo(staging)) {
-            message(getString(R.string.og_err_move_game));
-            return;
-        }
         String defaultLang = "gog".equals(source) ? Library.gogPhoneLanguage() : "english";
         startDownload(game, prefs.getString("language_" + game.steamKey(), defaultLang), source);
     }
@@ -1187,7 +1226,8 @@ public final class LauncherActivity extends AppCompatActivity {
         group = menuGroup(groups);
         addMenuRow(group, popup, R.drawable.og_ic_feedback, R.string.og_feedback, R.color.og_muted, R.color.og_text, () -> askReport(game(), null));
         addMenuRow(group, popup, R.drawable.og_ic_heart, R.string.og_donate, R.color.og_accent, R.color.og_text, this::showDonate);
-        if (Library.installed(root, game())) {
+        Downloads.State download = Downloads.get(game());
+        if (Library.installed(root, game()) && (download == null || !download.active())) {
             group = menuGroup(groups);
             addMenuRow(group, popup, R.drawable.og_ic_delete, R.string.og_uninstall, R.color.og_error, R.color.og_error, this::confirmUninstall);
         }

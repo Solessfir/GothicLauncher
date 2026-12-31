@@ -204,6 +204,7 @@
     <string name="og_no_music_title">%1$s has no music</string>
     <string name="og_no_music_body">The music files are missing from this copy of the game (_work/Data/Music), so it plays without music. Import a complete copy to get the music back.</string>
     <string name="og_repair">Repair</string>
+    <string name="og_game_update_body">Checks the game files with the store and downloads only the parts that changed. Saves stay. The game cannot be played until the update is finished.</string>
 
     <string name="og_controls">Controls</string>
     <string name="og_controls_tab_touch">Touch</string>

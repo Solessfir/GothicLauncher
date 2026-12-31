@@ -202,6 +202,7 @@
     <string name="og_no_music_title">%1$s no tiene música</string>
     <string name="og_no_music_body">A esta copia del juego le faltan los archivos de música (_work/Data/Music), así que se juega sin música. Importa una copia completa para recuperar la música.</string>
     <string name="og_repair">Reparar</string>
+    <string name="og_game_update_body">Los archivos del juego se comparan con la tienda y solo se descargan las partes que han cambiado. Las partidas se conservarán. No podrás jugar hasta que termine la actualización.</string>
 
     <string name="og_controls">Controles</string>
     <string name="og_controls_tab_touch">Táctil</string>

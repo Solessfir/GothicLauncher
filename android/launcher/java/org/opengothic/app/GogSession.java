@@ -14,17 +14,22 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
+import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.text.ParsePosition;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -121,6 +126,8 @@ final class GogSession {
     private volatile boolean cancelled;
     private String accessToken;
     private String userId = "";
+    private String build;
+    private long published;
 
     void cancel() {
         cancelled = true;
@@ -197,6 +204,7 @@ final class GogSession {
                 if (g.gogId != 0 && supported.contains(g.gogId)) {
                     Map<String, Long> sizes = fetchLanguages(g);
                     if (!sizes.isEmpty()) store.saveLanguages(g, sizes);
+                    store.saveBuild(g, build, published);
                 }
             }
         } catch (Failure e) {
@@ -215,7 +223,20 @@ final class GogSession {
         return ret;
     }
 
-    /** Downloads the game's GOG Gen 2 depot files directly into staging (only Data, _work, System ini files). */
+    /** The build of the last game this session asked about, changes with every version. */
+    String build() {
+        return build;
+    }
+
+    /** When that build came out, in milliseconds, 0 when unknown. */
+    long published() {
+        return published;
+    }
+
+    /**
+     * Downloads the game's GOG Gen 2 depot files directly into staging (only Data, _work, System ini files). Files already there
+     * are checked, and only the parts that do not match are downloaded.
+     */
     void download(Library.Game game, File staging, String language, GogStore store, Progress progress) throws Failure {
         ExecutorService pool = null;
         try {
@@ -342,10 +363,23 @@ final class GogSession {
                                    AtomicLong doneBytes, long totalBytes, AtomicLong lastReport,
                                    Progress progress) throws IOException, Failure, JSONException {
         File outFile = new File(staging, df.relPath);
-        if (outFile.isFile() && outFile.length() == df.size) {
-            long done = doneBytes.addAndGet(df.size);
-            reportProgress(done, totalBytes, lastReport, progress);
-            return;
+        byte[] buf = new byte[64 * 1024];
+        // An update can change an archive and keep its size, so the size alone does not tell
+        boolean[] have = new boolean[df.chunks.size()];
+        if (outFile.isFile()) {
+            boolean complete = outFile.length() == df.size;
+            try (RandomAccessFile old = new RandomAccessFile(outFile, "r")) {
+                long at = 0;
+                for (int i = 0; i < have.length; ++i) {
+                    checkCancelled();
+                    Chunk c = df.chunks.get(i);
+                    have[i] = GameFiles.hasPart(old, at, c.size, c.md5, buf);
+                    complete &= have[i];
+                    at += c.size;
+                    if (have[i]) reportProgress(doneBytes.addAndGet(c.size), totalBytes, lastReport, progress);
+                }
+            }
+            if (complete) return;
         }
         File parent = outFile.getParentFile();
         if (parent != null && !parent.isDirectory()) {
@@ -357,11 +391,13 @@ final class GogSession {
         }
         File part = new File(parent, outFile.getName() + ".part");
         try (FileOutputStream out = new FileOutputStream(part)) {
-            byte[] buf = new byte[64 * 1024];
-            for (Chunk c : df.chunks) {
+            long at = 0;
+            for (int i = 0; i < have.length; ++i) {
                 checkCancelled();
-                if (c.size == 0) continue;
-                downloadChunk(df.productId, c, links, out, buf, doneBytes, totalBytes, lastReport, progress);
+                Chunk c = df.chunks.get(i);
+                if (have[i]) GameFiles.copyPart(outFile, at, c.size, out, buf);
+                else if (c.size > 0) downloadChunk(df.productId, c, links, out, buf, doneBytes, totalBytes, lastReport, progress);
+                at += c.size;
             }
         } catch (IOException | Failure | JSONException e) {
             if (part.exists()) part.delete();
@@ -436,6 +472,9 @@ final class GogSession {
         }
         if (chosen == null && game.branch != null) throw new IOException("No build " + game.branch + " for " + game.gogId);
         if (chosen == null) chosen = items.optJSONObject(0);
+        build = chosen.optString("build_id", "");
+        Date date = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.ROOT).parse(chosen.optString("date_published"), new ParsePosition(0));
+        published = date == null ? 0 : date.getTime();
         String link = chosen.getString("link");
         return getZlibJson(link);
     }

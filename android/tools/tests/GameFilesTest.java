@@ -93,6 +93,27 @@ public class GameFilesTest {
         GameFiles.classicIni(notr.toFile());
         check(Files.readAllBytes(notr.resolve("system/g2_classic.ini")).length == 1, "Steam's Classic ini is kept");
 
+        Path parts = root.resolve("parts.bin");
+        Files.write(parts, "oldsame".getBytes(StandardCharsets.UTF_8));
+        String same = "51037a4a37730f52c8732586d3aaa316"; // md5 of "same"
+        byte[] buffer = new byte[3];
+        try (RandomAccessFile in = new RandomAccessFile(parts.toFile(), "r")) {
+            check(GameFiles.hasPart(in, 3, 4, same, buffer), "An unchanged part is found");
+            check(!GameFiles.hasPart(in, 2, 4, same, buffer), "Changed bytes of the same size are noticed");
+            check(!GameFiles.hasPart(in, 5, 4, same, buffer), "A part past the end is missing");
+        }
+        ByteArrayOutputStream copy = new ByteArrayOutputStream();
+        GameFiles.copyPart(parts.toFile(), 3, 4, copy, buffer);
+        check("same".equals(copy.toString("UTF-8")), "Only the part is copied");
+
+        Path dated = root.resolve("dated");
+        file(dated.resolve("DATA/old.mod"), new byte[] {1});
+        file(dated.resolve("DATA/new.mod"), new byte[] {1});
+        Files.setLastModifiedTime(dated.resolve("DATA/old.mod"), java.nio.file.attribute.FileTime.fromMillis(1000));
+        Files.setLastModifiedTime(dated.resolve("DATA/new.mod"), java.nio.file.attribute.FileTime.fromMillis(5000));
+        check(GameFiles.lastWritten(dated.toFile()) == 5000, "The newest archive dates the installation");
+        check(GameFiles.lastWritten(root.resolve("nothing").toFile()) == 0, "No archives, no date");
+
         Path empty = root.resolve("empty");
         Files.createDirectories(empty.resolve("Data"));
         check(GameFiles.detect(empty.toFile()) == null, "No worlds, no game");

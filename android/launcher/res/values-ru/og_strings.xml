@@ -202,6 +202,7 @@
     <string name="og_no_music_title">В %1$s нет музыки</string>
     <string name="og_no_music_body">В этой копии игры нет файлов музыки (_work/Data/Music), поэтому она идёт без музыки. Импортируйте полную копию игры, чтобы вернуть музыку.</string>
     <string name="og_repair">Восстановить</string>
+    <string name="og_game_update_body">Файлы игры будут сверены с магазином, скачаются только изменившиеся части. Сохранения останутся. Играть можно будет после завершения обновления.</string>
 
     <string name="og_controls">Управление</string>
     <string name="og_controls_tab_touch">Сенсор</string>

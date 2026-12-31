@@ -202,6 +202,7 @@
     <string name="og_no_music_title">%1$s nie ma muzyki</string>
     <string name="og_no_music_body">W tej kopii gry brakuje plików muzyki (_work/Data/Music), więc gra działa bez muzyki. Zaimportuj pełną kopię gry, aby odzyskać muzykę.</string>
     <string name="og_repair">Napraw</string>
+    <string name="og_game_update_body">Pliki gry zostaną porównane ze sklepem, a pobrane będą tylko zmienione części. Zapisy zostaną. Grać będzie można po zakończeniu aktualizacji.</string>
 
     <string name="og_controls">Sterowanie</string>
     <string name="og_controls_tab_touch">Dotyk</string>

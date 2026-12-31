@@ -451,6 +451,7 @@ final class SteamSession implements Closeable {
             Map<String, Long> sizes = languages(g);
             Log.i(TAG, "library: " + g.folder + " " + sizes);
             store.saveLanguages(g, sizes);
+            store.saveBuild(g, build, published);
         }
         store.saveOwned(mine);
         PersonaStateCallback self = profile();
@@ -580,11 +581,30 @@ final class SteamSession implements Closeable {
         }
     }
 
+    private String build;
+    private long published;
+
+    /** The build of the last game this session asked about, changes with every version. */
+    String build() {
+        return build;
+    }
+
+    /** When that build came out, in milliseconds, 0 when unknown. */
+    long published() {
+        return published;
+    }
+
     /** Windows depots of the app as DepotDownloader would consider them. */
     private List<Depot> depots(Library.Game game) throws Failure {
         List<Depot> ret = new ArrayList<>();
+        build = null;
+        published = 0;
         PICSProductInfo info = appInfo(game.appId);
         if (info == null) return ret;
+        String branch = game.branch != null ? game.branch : "public";
+        KeyValue newest = info.getKeyValues().get("depots").get("branches").get(branch);
+        build = newest.get("buildid").getValue();
+        published = newest.get("timeupdated").asLong(0) * 1000;
         boolean free = info.getKeyValues().get("common").get("FreeToDownload").asBoolean(false);
         for (KeyValue depot : info.getKeyValues().get("depots").getChildren()) {
             if (!depot.getName().matches("[0-9]+") || depot.getChildren().isEmpty()) continue;
@@ -594,7 +614,7 @@ final class SteamSession implements Closeable {
             if (os != null && !os.isEmpty() && !os.contains("windows")) continue;
             if ("1".equals(config.get("lowviolence").getValue()) || "1".equals(config.get("steamdeck").getValue())) continue;
             boolean fromApp = depot.get("depotfromapp").getValue() != null;
-            KeyValue manifest = depot.get("manifests").get(game.branch != null ? game.branch : "public");
+            KeyValue manifest = depot.get("manifests").get(branch);
             // DepotDownloader would take the default branch's files for a depot the branch does not have
             if (game.branch != null && !fromApp && manifest.get("gid").getValue() == null) continue;
             // Archolos 2.0 keeps empty depots for the languages and voice packs it no longer has

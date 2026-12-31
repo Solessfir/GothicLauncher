@@ -202,6 +202,7 @@
     <string name="og_no_music_title">%1$s hat keine Musik</string>
     <string name="og_no_music_body">In dieser Kopie des Spiels fehlen die Musikdateien (_work/Data/Music), daher läuft es ohne Musik. Importiere eine vollständige Kopie, um die Musik zurückzuholen.</string>
     <string name="og_repair">Reparieren</string>
+    <string name="og_game_update_body">Die Spieldateien werden mit dem Store abgeglichen, nur geänderte Teile werden heruntergeladen. Spielstände bleiben erhalten. Das Spiel lässt sich erst nach dem Update wieder starten.</string>
 
     <string name="og_controls">Steuerung</string>
     <string name="og_controls_tab_touch">Touch</string>
