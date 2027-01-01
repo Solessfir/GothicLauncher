@@ -66,6 +66,8 @@
     <string name="og_unsupported_title">Sorry, this phone is not supported</string>
     <string name="og_try_anyway">Try anyway</string>
     <string name="og_no_vulkan">The games need Vulkan 1.1 graphics, which this phone does not have.</string>
+    <string name="og_low_memory_title">Not enough memory for Archolos</string>
+    <string name="og_low_memory_body">Archolos needs a device with 6 GB of RAM or more, and this one has %1$.1f GB. Android will most likely close the game while it loads.</string>
     <string name="og_problem_crash">%1$s crashed</string>
     <string name="og_problem_frozen">%1$s stopped responding</string>
     <string name="og_problem_error">%1$s stopped with an error</string>

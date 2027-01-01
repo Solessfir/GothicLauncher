@@ -1,6 +1,7 @@
 package org.opengothic.app;
 
 import android.Manifest;
+import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.ApplicationExitInfo;
 import android.annotation.TargetApi;
@@ -1687,7 +1688,7 @@ public final class LauncherActivity extends AppCompatActivity {
         }, "problem-report").start();
     }
 
-    /** On a phone known not to run the games, warns once per reason; true while the warning shows. */
+    /** On a device known not to run the game, warns once per reason; true while the warning shows. */
     private boolean warnUnsupported(final Runnable then) {
         final String blocked = Updates.blocked(this);
         if (blocked != null) {
@@ -1698,13 +1699,26 @@ public final class LauncherActivity extends AppCompatActivity {
                     .show();
             return true;
         }
-        final String reason = Updates.unsupported(this);
-        if (reason == null || reason.equals(prefs.getString("unsupported_ok", null))) return false;
+        return warnOnce("unsupported_ok", R.string.og_unsupported_title, Updates.unsupported(this), then)
+                || warnOnce("low_memory_ok", R.string.og_low_memory_title, lowMemory(), then);
+    }
+
+    /** Why Android would close this game while it loads, or null. Archolos takes 2.5 to 3.5 GB, the other games about 0.6 GB. */
+    private String lowMemory() {
+        if (!game().folder.startsWith("Archolos")) return null;
+        ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
+        getSystemService(ActivityManager.class).getMemoryInfo(memory);
+        // Devices sold with 6 GB report 5.5 and more
+        return memory.totalMem < 5_000_000_000L ? getString(R.string.og_low_memory_body, memory.totalMem / 1e9) : null;
+    }
+
+    private boolean warnOnce(String key, int title, final String reason, final Runnable then) {
+        if (reason == null || reason.equals(prefs.getString(key, null))) return false;
         new FocusDialog(this)
-                .setTitle(R.string.og_unsupported_title)
+                .setTitle(title)
                 .setMessage(reason)
                 .setPositiveButton(R.string.og_try_anyway, (d, which) -> {
-                    prefs.edit().putString("unsupported_ok", reason).apply();
+                    prefs.edit().putString(key, reason).apply();
                     then.run();
                 })
                 .setNegativeButton(R.string.og_cancel, null)
