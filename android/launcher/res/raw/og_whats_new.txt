@@ -1,3 +1,7 @@
+0.8.18
+- The game no longer crashes when it gets dark on phones with older Adreno drivers, such as the Redmi Note 10 Pro
+- Archolos 2.0: the game no longer crashes when you take certain quest items, such as the weeds in the job from Lokvar in Silbach
+
 0.8.17
 - Archolos 2.0: the game no longer freezes when you shoot a crossbow or drink a speed potion
 - Archolos 2.0: bows and crossbows shoot again in saves made before a game update
