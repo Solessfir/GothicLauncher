@@ -105,7 +105,7 @@ Other supported preferences include:
 
 - `[GAME] useGothic1Controls`: `0` modern combat (Android default), `1` classic combat. Both settings work in Gothic 1 and Gothic II on Android.
 - `[GAME] skipEmptyLoot`: `1` skips empty bodies; `0` restores interaction with them. Empty chests remain accessible (all platforms).
-- `[GAME] subTitles`, `subTitlesPlayer`: dialogue subtitles. `subTitlesNoise`: also for talks outside of dialogs near the hero, on by default in Archolos, elsewhere the game's own `Gothic.ini` decides.
+- `[GAME] subTitles`, `subTitlesPlayer`: dialogue subtitles. `subTitlesNoise` (Nearby subtitles in the game settings): also for talks outside of dialogs near the hero, on by default in Archolos, elsewhere the game's own `Gothic.ini` decides.
 - `[GAME] subtitleScale`, `dialogueScale`, `journalScale`: size of the spoken lines, the dialogue choices and the journal text (its labels grow a little less, to stay inside their frames), from `0` (normal) to `1` (twice as large); sliders in the game settings.
 - `[SOUND] soundEnabled`, `musicEnabled`, `soundVolume`, `musicVolume`: enable flags and volumes (0–1).
 - `[VIDEO] zVidBrightness`, `zVidContrast`, `zVidGamma`: image adjustments.

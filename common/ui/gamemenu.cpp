@@ -651,6 +651,8 @@ void GameMenu::initExtraOptions() {
      "Default: one quicksave. 1-20: rotate through separate quicksave slots."},
     {"ANDROID_INSTANT_PICKUP", "Instant pickup", "skipPickupAnimation", "Off|On",
      "Take items at once, without bending down for them."},
+    {"ANDROID_SUBTITLE_NOISE", "Nearby subtitles", "subTitlesNoise", "Off|On",
+     "Subtitles for people who talk near you, outside of dialogs.", "GAME", "MENUITEM_GAME_SUB_TITLES"},
     {"ANDROID_SUBTITLE_SIZE", "Subtitle size", "subtitleScale", "",
      "Size of the spoken lines, up to twice as large.", "GAME", "MENUITEM_GAME_SUB_TITLES"},
     {"ANDROID_DIALOGUE_SIZE", "Dialogue text size", "dialogueScale", "",
