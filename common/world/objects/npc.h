@@ -375,8 +375,8 @@ class Npc final {
     Item*     activeWeapon();
     Item*     getItem    (size_t id);
     Item*     addItem    (size_t id, size_t amount);
-    Item*     addItem    (std::unique_ptr<Item>&& i);
-    Item*     takeItem   (Item& i, bool animate = true);
+    void      addItem    (std::unique_ptr<Item>&& i);
+    bool      takeItem   (Item& i, bool animate = true);
     void      onWldItemRemoved(const Item& itm);
     void      delItem    (size_t id, uint32_t amount);
     void      useItem    (size_t item);

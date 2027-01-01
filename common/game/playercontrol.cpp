@@ -758,7 +758,7 @@ bool PlayerControl::interact(Item &item) {
     return true;
   if(!canInteract())
     return false;
-  return pl->takeItem(item)!=nullptr;
+  return pl->takeItem(item);
   }
 
 void PlayerControl::moveFocus(FocusAction act) {

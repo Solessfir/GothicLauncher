@@ -3355,7 +3355,7 @@ void Npc::nextAiAction(AiQueue& queue, uint64_t dt) {
     case AI_TakeItem:{
       if(act.item==nullptr)
         break;
-      if(takeItem(*act.item)==nullptr)
+      if(!takeItem(*act.item))
         queue.pushFront(std::move(act));
       break;
       }
@@ -3958,15 +3958,13 @@ void Npc::resumeAiRoutine() {
   }
 
 Item* Npc::addItem(const size_t item, size_t count) {
-  Item* ret = invent.addItem(item,count,owner);
-  notifyItemTaken(ret);
-  return ret;
+  notifyItemTaken(invent.addItem(item,count,owner));
+  // a script of the mod may have removed it already
+  return invent.getItem(item);
   }
 
-Item* Npc::addItem(std::unique_ptr<Item>&& i) {
-  Item* ret = invent.addItem(std::move(i));
-  notifyItemTaken(ret);
-  return ret;
+void Npc::addItem(std::unique_ptr<Item>&& i) {
+  notifyItemTaken(invent.addItem(std::move(i)));
   }
 
 /// Ikarus and LeGo mods hook oCNpcInventory::Insert, the quests of such mods wait for the items that the player takes
@@ -3977,17 +3975,17 @@ void Npc::notifyItemTaken(Item* it) {
     owner.script().dmaItemTaken(*this,*it);
   }
 
-Item* Npc::takeItem(Item& item, bool animate) {
+bool Npc::takeItem(Item& item, bool animate) {
   if(interactive()!=nullptr)
-    return nullptr;
+    return false;
   if(item.isTorchBurn() && (isUsingTorch() || weaponState()!=WeaponState::NoWeapon))
-    return nullptr;
+    return false;
 
   auto state = bodyStateMasked();
   // The hero takes items while walking or running, without stopping for the animation
   const bool onTheMove = isPlayer() && (state==BS_WALK || state==BS_RUN || state==BS_SPRINT);
   if(state!=BS_STAND && state!=BS_SNEAK && state!=BS_SWIM && state!=BS_DIVE && !onTheMove) {
-    return nullptr;
+    return false;
     }
 
   const Animation::Sequence* sq = nullptr;
@@ -4005,35 +4003,36 @@ Item* Npc::takeItem(Item& item, bool animate) {
       sq = setAnimAngGet(Npc::Anim::ItmGet,Pose::calcAniCombVert(dpos));
       }
     if(sq==nullptr)
-      return nullptr;
+      return false;
     }
 
   std::unique_ptr<Item> ptr = owner.takeItem(item);
   if(ptr!=nullptr && ptr->isTorchBurn()) {
    if(!toggleTorch())
-     return nullptr;
+     return false;
     size_t torchId = owner.script().findSymbolIndex("ItLsTorch");
     if(torchId!=size_t(-1))
-      return nullptr;
+      return false;
     ptr.reset(new Item(owner,torchId,Item::T_Inventory));
     }
 
-  auto it = ptr.get();
-  if(it==nullptr)
-    return nullptr;
+  if(ptr==nullptr)
+    return false;
 
-  it = addItem(std::move(ptr));
-  if(isPlayer() && it!=nullptr)
-    owner.sendPassivePerc(*this,*this,*it,PERC_ASSESSTHEFT);
+  // A script of the mod may remove the item as soon as it is taken, so nothing below may use it after addItem
+  const std::string name(ptr->displayName());
+  if(isPlayer())
+    owner.sendPassivePerc(*this,*this,*ptr,PERC_ASSESSTHEFT);
+  addItem(std::move(ptr));
 
   if(sq!=nullptr)
     implAniWait(uint64_t(sq->totalTime()));
-  if(it!=nullptr && animate && (waterPickup || CommandLine::inst().isArcholos2()) && isPlayer()) {
+  if(animate && (waterPickup || CommandLine::inst().isArcholos2()) && isPlayer()) {
     auto* received = owner.script().getVm().find_symbol_by_name("PRINT_ADDON_ERHALTEN");
     if(received!=nullptr && received->type()==zenkit::DaedalusDataType::STRING)
-      Gothic::inst().onPrint(std::string(it->displayName())+received->get_string());
+      Gothic::inst().onPrint(name+received->get_string());
     }
-  return it;
+  return true;
   }
 
 void Npc::onWldItemRemoved(const Item& itm) {
