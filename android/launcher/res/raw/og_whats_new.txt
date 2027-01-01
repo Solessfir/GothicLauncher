@@ -1,3 +1,9 @@
+0.8.20
+- Weapons no longer stop dealing damage after you leave a level with a weapon drawn and return with it put away. Saves with this problem are repaired when you load them
+- After returning to a level you left transformed by a spell, turning back no longer brings back your old inventory
+- Archolos: needs about half a gigabyte less memory, and about a gigabyte less on devices with 4 GB or less, where large textures are less detailed
+- Archolos: the launcher warns you before the download and the start when the device has too little memory for the game
+
 0.8.19
 - Archolos: the story no longer stops after the oath of the city guard. Load a save from before the oath
 - Archolos 2.0: recipes, such as the bow plans, teach you again in saves made before a game update
