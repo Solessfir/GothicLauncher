@@ -1,12 +1,23 @@
 #include "protomesh.h"
 
 #include <Tempest/Log>
+#include <algorithm>
+#include <bit>
 
 #include "graphics/mesh/submesh/packedmesh.h"
 #include "graphics/mesh/skeleton.h"
 #include "physics/physicmeshshape.h"
 
 using namespace Tempest;
+
+static uint16_t toHalf(float v) {
+  const uint32_t bits = std::bit_cast<uint32_t>(std::clamp(v, -65504.f, 65504.f));
+  const uint32_t sign = (bits >> 16) & 0x8000;
+  const uint32_t abs  = bits & 0x7FFFFFFF;
+  if(abs < 0x38800000) // less than 2^-14, which is nothing for an offset in centimeters
+    return uint16_t(sign);
+  return uint16_t(sign | ((abs - 0x38000000 + 0x1000) >> 13));
+  }
 
 ProtoMesh::Attach::~Attach() {
   }
@@ -63,10 +74,10 @@ ProtoMesh::ProtoMesh(PackedMesh&& pm, const std::vector<zenkit::MorphAnimation>&
     }
 
   morphIndex   = Resources::ssbo(Tempest::Uninitialized, indexSz*aniList.size());
-  morphSamples = Resources::ssbo(Tempest::Uninitialized, samplesCnt*sizeof(Vec4));
+  morphSamples = Resources::ssbo(Tempest::Uninitialized, samplesCnt*sizeof(MorphSample));
 
-  std::vector<int32_t> remapId;
-  std::vector<Vec4>    samples;
+  std::vector<int32_t>     remapId;
+  std::vector<MorphSample> samples;
 
   samplesCnt = 0;
   morph.resize(aniList.size());
@@ -74,7 +85,7 @@ ProtoMesh::ProtoMesh(PackedMesh&& pm, const std::vector<zenkit::MorphAnimation>&
     remap(aniList[i],pm.verticesId,remapId,samples,samplesCnt);
 
     morphIndex  .update(remapId.data(), i*indexSz,               remapId.size()*sizeof(remapId[0]));
-    morphSamples.update(samples.data(), samplesCnt*sizeof(Vec4), samples.size()*sizeof(Vec4)      );
+    morphSamples.update(samples.data(), samplesCnt*sizeof(MorphSample), samples.size()*sizeof(MorphSample));
 
     morph[i] = mkAnimation(aniList[i]);
     morph[i].index = (i*indexSz)/sizeof(int32_t);
@@ -353,7 +364,7 @@ void ProtoMesh::setupScheme(std::string_view s) {
 void ProtoMesh::remap(const zenkit::MorphAnimation& a,
                       const std::vector<uint32_t>& vertId,
                       std::vector<int32_t>&        remap,
-                      std::vector<Tempest::Vec4>&  samples,
+                      std::vector<MorphSample>&    samples,
                       size_t idOffset) {
   size_t indexSz = ((vertId.size()+3)/4)*4;
   remap.resize(indexSz);
@@ -371,7 +382,7 @@ void ProtoMesh::remap(const zenkit::MorphAnimation& a,
   samples.resize(a.samples.size());
   for(size_t i=0; i<a.samples.size(); ++i) {
     auto& s = a.samples[i];
-    samples[i] = Tempest::Vec4(s.x,s.y,s.z,0);
+    samples[i] = {{toHalf(s.x),toHalf(s.y),toHalf(s.z),0}};
   }
 }
 

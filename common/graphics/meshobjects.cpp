@@ -57,8 +57,8 @@ void MeshObjects::Mesh::setSkeleton(const Skeleton *sk) {
 
 void MeshObjects::Mesh::setPose(const Tempest::Matrix4x4& obj, const Pose &p) {
   if(anim!=nullptr)
-    anim->set(p.transform());
-  implSetObjMatrix(obj,p.transform());
+    anim->set(p.transform(),p.boneCount());
+  implSetObjMatrix(obj,p.transform(),p.boneCount());
   }
 
 void MeshObjects::Mesh::setAsGhost(bool g) {
@@ -185,14 +185,18 @@ MeshObjects::Mesh &MeshObjects::Mesh::operator =(MeshObjects::Mesh &&other) {
   }
 
 void MeshObjects::Mesh::setObjMatrix(const Tempest::Matrix4x4 &mt) {
-  implSetObjMatrix(mt,skeleton==nullptr ? nullptr : skeleton->tr.data());
+  if(skeleton==nullptr)
+    implSetObjMatrix(mt,nullptr,0); else
+    implSetObjMatrix(mt,skeleton->tr.data(),skeleton->tr.size());
   }
 
-void MeshObjects::Mesh::implSetObjMatrix(const Tempest::Matrix4x4& mt, const Tempest::Matrix4x4* tr) {
+void MeshObjects::Mesh::implSetObjMatrix(const Tempest::Matrix4x4& mt, const Tempest::Matrix4x4* tr, size_t trCount) {
+  // A part without a bone in the skeleton is not shown
+  static const Tempest::Matrix4x4 hidden(0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0);
   const size_t binds = (binder==nullptr ? 0 : binder->bind.size());
   for(size_t i=0; i<binds; ++i) {
     auto id = binder->bind[i];
-    sub[i].setObjMatrix(tr[id]);
+    sub[i].setObjMatrix(id<trCount ? tr[id] : hidden);
     }
   for(size_t i=binds; i<subCount; ++i)
     sub[i].setObjMatrix(mt);

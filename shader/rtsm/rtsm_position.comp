@@ -44,7 +44,7 @@ layout(binding = 8, std430) readonly buffer Ibo { uint    indexes [];    } ibo[]
 layout(binding = 9, std430) readonly buffer Vbo { float   vertices[];    } vbo[];
 
 layout(binding = 10, std430) readonly buffer MId  { int   index[];       } morphId[];
-layout(binding = 11, std430) readonly buffer MSmp { vec4  samples[];     } morph[];
+layout(binding = 11, std430) readonly buffer MSmp { uvec2 samples[];     } morph[];
 
 #include "rtsm/rtsm_scratch.glsl"
 
@@ -157,6 +157,10 @@ MorphDesc pullMorphDesc(uint i) {
   return ret;
   }
 
+vec3 unpackMorph(uvec2 s) {
+  return vec3(unpackHalf2x16(s.x), unpackHalf2x16(s.y).x);
+  }
+
 vec3 pullMorphOffset(const uint meshletId, const uint bucketId, const uint laneId, const uint animPtr) {
   nonuniformEXT uint bId = bucketId;
   uint vboOffset = meshletId * MaxVert + laneId;
@@ -175,10 +179,10 @@ vec3 pullMorphOffset(const uint meshletId, const uint bucketId, const uint laneI
 
   uint  f0 = md.sample0;
   uint  f1 = md.sample1;
-  vec3  a  = morph[bId].samples[f0 + index].xyz;
-  vec3  b  = morph[bId].samples[f1 + index].xyz;
+  uvec2 a  = morph[bId].samples[f0 + index];
+  uvec2 b  = morph[bId].samples[f1 + index];
 
-  return mix(a,b,alpha) * intensity;
+  return mix(unpackMorph(a),unpackMorph(b),alpha) * intensity;
   }
 
 uvec2 pullMeshlet(const uint meshletId, const uint bucketId) {

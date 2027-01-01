@@ -43,11 +43,19 @@ class Animation final {
       bool pfxStop = false;
       };
 
+    // Same 16-bit values as in the file, the unpacked samples take more than twice the memory
+    struct Sample final {
+      uint16_t rotation[3] = {};
+      uint16_t position[3] = {};
+      };
+
     struct AnimData final {
       Tempest::Vec3                               translate={};
       Tempest::Vec3                               moveTr={};
 
-      std::vector<zenkit::AnimationSample>        samples;
+      std::vector<Sample>                         samples;
+      float                                       positionMin  =0;
+      float                                       positionScale=0;
       std::vector<uint32_t>                       nodeIndex;
       std::vector<Tempest::Vec3>                  tr;
       bool                                        hasMoveTr=false;
@@ -69,6 +77,9 @@ class Animation final {
       std::vector<uint64_t>                       defParFrame;
       std::vector<uint64_t>                       defWindow;
 
+      void                                        setSamples(const zenkit::ModelAnimation& src);
+      auto                                        sample(size_t id) const -> zenkit::AnimationSample;
+      auto                                        samplePosition(size_t id) const -> Tempest::Vec3;
       void                                        setupMoveTr();
       void                                        setupEvents(float fpsRate);
       };

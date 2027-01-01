@@ -94,11 +94,16 @@ class ProtoMesh {
     const Tempest::Vec3*           bbox() const;
 
   private:
+    // Half floats, for unpackHalf2x16
+    struct MorphSample final {
+      uint16_t v[4] = {};
+      };
+
     void                           setupScheme(std::string_view s);
     void                           remap(const zenkit::MorphAnimation& a,
                                          const std::vector<uint32_t>& vertId,
                                          std::vector<int32_t>& remapId,
-                                         std::vector<Tempest::Vec4>& samples,
+                                         std::vector<MorphSample>& samples,
                                          size_t idOffset);
 
     Morph                          mkAnimation(const zenkit::MorphAnimation& a);

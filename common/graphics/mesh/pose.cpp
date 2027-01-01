@@ -115,14 +115,16 @@ void Pose::save(Serialize &fout) {
   fout.write(itemUseSt,itemUseDestSt);
   fout.write(headRotX,headRotY);
 
-  for(auto& i:hasSamples)
-    fout.write(uint8_t(i));
-  for(auto& i:base)
-    fout.write(i);
-  for(auto& i:prev)
-    fout.write(i);
-  for(auto& i:tr)
-    fout.write(i);
+  // The format stores the largest skeleton for every model
+  auto identity = Matrix4x4::mkIdentity();
+  for(size_t i=0; i<Resources::MAX_NUM_SKELETAL_NODES; ++i)
+    fout.write(uint8_t(i<numBones ? hasSamples[i] : S_None));
+  for(size_t i=0; i<Resources::MAX_NUM_SKELETAL_NODES; ++i)
+    fout.write(i<numBones ? base[i] : zenkit::AnimationSample());
+  for(size_t i=0; i<Resources::MAX_NUM_SKELETAL_NODES; ++i)
+    fout.write(i<numBones ? prev[i] : zenkit::AnimationSample());
+  for(size_t i=0; i<Resources::MAX_NUM_SKELETAL_NODES; ++i)
+    fout.write(i<numBones ? tr[i] : identity);
   }
 
 void Pose::load(Serialize &fin, const AnimationSolver& solver) {
@@ -178,15 +180,17 @@ void Pose::load(Serialize &fin, const AnimationSolver& solver) {
   fin.read(headRotX,headRotY);
   needToUpdate = true;
 
-  numBones = skeleton==nullptr ? 0 : skeleton->nodes.size();
-  for(auto& i:hasSamples)
-    fin.read(reinterpret_cast<uint8_t&>(i));
-  for(auto& i:base)
-    fin.read(i);
-  for(auto& i:prev)
-    fin.read(i);
-  for(auto& i:tr)
-    fin.read(i);
+  auto readBones = [&fin](auto& out, auto value) {
+    for(size_t i=0; i<Resources::MAX_NUM_SKELETAL_NODES; ++i) {
+      fin.read(value);
+      if(i<out.size())
+        out[i] = static_cast<std::decay_t<decltype(out[i])>>(value);
+      }
+    };
+  readBones(hasSamples, uint8_t());
+  readBones(base,       zenkit::AnimationSample());
+  readBones(prev,       zenkit::AnimationSample());
+  readBones(tr,         Matrix4x4());
   }
 
 void Pose::setFlags(Pose::Flags f) {
@@ -219,15 +223,11 @@ void Pose::setSkeleton(const Skeleton* sk) {
   if(skeleton==sk)
     return;
   skeleton = sk;
-  for(auto& i:tr)
-    i.identity();
-  if(skeleton!=nullptr) {
-    numBones = skeleton->tr.size();
-    } else {
-    numBones = 0;
-    }
-  for(auto& i:hasSamples)
-    i = S_None;
+  numBones = skeleton!=nullptr ? skeleton->tr.size() : 0;
+  hasSamples.assign(numBones, S_None);
+  base      .assign(numBones, zenkit::AnimationSample());
+  prev      .assign(numBones, zenkit::AnimationSample());
+  tr        .assign(numBones, Matrix4x4::mkIdentity());
   trY          = skeleton!=nullptr ? skeleton->rootTr.y : 0;
   needToUpdate = true;
   if(lay.size()>0) //TODO
@@ -503,8 +503,8 @@ bool Pose::updateFrame(const Animation::Sequence &s, BodyState bs, uint64_t sBle
     frameB = d.numFrames-1-frameB;
     }
 
-  auto* sampleA = &d.samples[size_t(frameA*idSize)];
-  auto* sampleB = &d.samples[size_t(frameB*idSize)];
+  const auto sampleA = size_t(frameA*idSize);
+  const auto sampleB = size_t(frameB*idSize);
 
   const uint64_t blendMax = std::max(s.blendOut,s.blendIn);
   const uint64_t blend    = std::max<uint64_t>(0, now-sBlend);
@@ -513,7 +513,7 @@ bool Pose::updateFrame(const Animation::Sequence &s, BodyState bs, uint64_t sBle
     size_t idx = d.nodeIndex[i];
     if(idx>=numBones)
       continue;
-    auto smp = mix(sampleA[i],sampleB[i],a);
+    auto smp = mix(d.sample(sampleA+i),d.sample(sampleB+i),a);
     if(i==0) {
       if(bs==BS_CLIMB)
         smp.position.y = trY;
@@ -566,7 +566,7 @@ void Pose::implMkSkeleton(const Matrix4x4 &mt) {
     size_t parent = nodes[i].parent;
     auto   mat    = hasSamples[i] ? mkMatrix(base[i]) : nodes[i].tr;
 
-    if(parent<Resources::MAX_NUM_SKELETAL_NODES)
+    if(parent<nodes.size())
       tr[i] = tr[parent]*mat; else
       tr[i] = mt*mat;
 
@@ -665,7 +665,7 @@ void Pose::onRemoveLayer(const Pose::Layer &l) {
     isFlyCombined--;
 
   for(auto id:l.seq->data->nodeIndex)
-    if(hasSamples[id]==S_Valid)
+    if(id<numBones && hasSamples[id]==S_Valid)
       hasSamples[id] = S_Old;
 
   for(auto& lx : lay) {
@@ -945,11 +945,12 @@ const Matrix4x4 Pose::rootBone() const {
   size_t id = 0;
   if(skeleton->rootNodes.size())
     id = skeleton->rootNodes[0];
-  return tr[id];
+  return bone(id);
   }
 
 const Tempest::Matrix4x4& Pose::bone(size_t id) const {
-  return tr[id];
+  static const auto identity = Matrix4x4::mkIdentity();
+  return id<tr.size() ? tr[id] : identity;
   }
 
 size_t Pose::boneCount() const {
@@ -1047,7 +1048,7 @@ bool Pose::implStopItemStateAnim(const AnimationSolver& solver, uint64_t tickCou
   }
 
 const Matrix4x4* Pose::transform() const {
-  return tr;
+  return tr.data();
   }
 
 Vec3 Pose::mkBaseTranslation() {

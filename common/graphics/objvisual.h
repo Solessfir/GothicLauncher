@@ -5,6 +5,8 @@
 #include "physics/physicmesh.h"
 #include "graphics/mdlvisual.h"
 
+#include <memory>
+
 class Npc;
 class World;
 
@@ -62,10 +64,11 @@ class ObjVisual {
       };
 
     union {
-      Mdl        mdl;
-      Mesh       mesh;
-      PfxEmitter pfx;
-      VobBundle  bundle;
+      // Much larger than the others, and most of the objects are not models
+      std::unique_ptr<Mdl> mdl;
+      Mesh                 mesh;
+      PfxEmitter           pfx;
+      VobBundle            bundle;
       };
     Type type = M_None;
 

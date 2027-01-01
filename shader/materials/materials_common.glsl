@@ -168,7 +168,7 @@ layout(binding = L_Sampler)          uniform  sampler   samplerMain;
 
 #if (MESH_TYPE==T_MORPH)
 layout(binding = L_MorphId,  std430) readonly buffer MId  { int     index[];       } morphId[];
-layout(binding = L_Morph,    std430) readonly buffer MSmp { vec4    samples[];     } morph[];
+layout(binding = L_Morph,    std430) readonly buffer MSmp { uvec2   samples[];     } morph[];
 #endif
 
 #if defined(GL_FRAGMENT_SHADER) && defined(FORWARD) && !defined(DEPTH_ONLY)

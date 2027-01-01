@@ -19,7 +19,9 @@ static size_t countBones(const Resources::VertexA* v, size_t n) {
 AnimMesh::AnimMesh(const PackedMesh& mesh)
   : bonesCount(countBones(mesh.verticesA.data(),mesh.verticesA.size())) {
   vbo  = Resources::vbo (mesh.verticesA.data(),mesh.verticesA.size());
+#if !defined(__ANDROID__)
   ibo  = Resources::ibo (mesh.indices.data(),  mesh.indices.size());
+#endif
   ibo8 = Resources::ssbo(mesh.indices8.data(), mesh.indices8.size());
 
   static_assert(size_t(StaticMesh::MaxLods)==size_t(PackedMesh::MaxLods));

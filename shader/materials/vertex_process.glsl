@@ -63,6 +63,10 @@ Vertex pullVertex(uint bucketId, uint id) {
   }
 
 #if (MESH_TYPE==T_MORPH)
+vec3 unpackMorph(uvec2 s) {
+  return vec3(unpackHalf2x16(s.x), unpackHalf2x16(s.y).x);
+  }
+
 vec3 morphOffset(uint bucketId, uint animPtr, uint vertexIndex) {
 #if defined(BINDLESS)
   nonuniformEXT uint i = bucketId;
@@ -83,10 +87,10 @@ vec3 morphOffset(uint bucketId, uint animPtr, uint vertexIndex) {
 
   uint  f0 = md.sample0;
   uint  f1 = md.sample1;
-  vec3  a  = morph[i].samples[f0 + index].xyz;
-  vec3  b  = morph[i].samples[f1 + index].xyz;
+  uvec2 a  = morph[i].samples[f0 + index];
+  uvec2 b  = morph[i].samples[f1 + index];
 
-  return mix(a,b,alpha) * intensity;
+  return mix(unpackMorph(a),unpackMorph(b),alpha) * intensity;
   }
 #endif
 

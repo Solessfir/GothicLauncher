@@ -5,6 +5,7 @@
 #include "drawcommands.h"
 #include "instancestorage.h"
 
+#include <memory>
 #include <unordered_set>
 
 class SceneGlobals;
@@ -128,7 +129,7 @@ class VisualObjects final {
       uint64_t            timeShift = 0;
 
       Material::AlphaFunc alpha = Material::Solid;
-      MorphAnim           morphAnim[Resources::MAX_MORPH_LAYERS];
+      std::unique_ptr<MorphAnim[]> morphAnim; // few objects have it
       zenkit::AnimationType wind        = zenkit::AnimationType::NONE;
       float               windIntensity = 0;
       float               fatness       = 0;

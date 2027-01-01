@@ -69,7 +69,7 @@ class MeshObjects final {
         const PfxEmitterMesh* toMeshEmitter() const;
 
       private:
-        void implSetObjMatrix(const Tempest::Matrix4x4& mt, const Tempest::Matrix4x4* tr);
+        void implSetObjMatrix(const Tempest::Matrix4x4& mt, const Tempest::Matrix4x4* tr, size_t trCount);
 
         std::unique_ptr<Item[]> sub;
         size_t                  subCount=0;

@@ -3,6 +3,7 @@
 #include "utils/workers.h"
 
 #include <Tempest/Log>
+#include <algorithm>
 #include <cstdint>
 #include <atomic>
 
@@ -54,12 +55,16 @@ InstanceStorage::Id::~Id() {
     owner->free(rgn);
   }
 
-void InstanceStorage::Id::set(const Tempest::Matrix4x4* mat) {
+void InstanceStorage::Id::set(const Tempest::Matrix4x4* mat, size_t count) {
   if(owner==nullptr)
     return;
 
   auto data = reinterpret_cast<Matrix4x4*>(owner->dataCpu.data() + rgn.begin);
-  std::memcpy(data, mat, rgn.asize);
+  // A mesh can have more bones than the skeleton it is shown with
+  const size_t size = rgn.asize/sizeof(Matrix4x4);
+  count = std::min(count, size);
+  std::copy(mat, mat+count, data);
+  std::fill(data+count, data+size, Matrix4x4::mkIdentity());
 
   for(size_t i=0; i<rgn.asize; i+=blockSz)
     bitSet(owner->durty, (rgn.begin+i)/blockSz);

@@ -170,10 +170,10 @@ class Pose final {
 
     float                           headRotX = 0, headRotY = 0;
 
-    size_t                          numBones = 0;
-    SampleStatus                    hasSamples[Resources::MAX_NUM_SKELETAL_NODES] = {};
-    zenkit::AnimationSample         base      [Resources::MAX_NUM_SKELETAL_NODES] = {};
-    zenkit::AnimationSample         prev      [Resources::MAX_NUM_SKELETAL_NODES] = {};
-    Tempest::Matrix4x4              tr        [Resources::MAX_NUM_SKELETAL_NODES] = {};
-    Tempest::Matrix4x4              pos;
+    size_t                               numBones = 0;
+    std::vector<SampleStatus>            hasSamples;
+    std::vector<zenkit::AnimationSample> base;
+    std::vector<zenkit::AnimationSample> prev;
+    std::vector<Tempest::Matrix4x4>      tr;
+    Tempest::Matrix4x4                   pos;
   };

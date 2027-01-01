@@ -31,7 +31,7 @@ class InstanceStorage {
         ~Id();
 
         const size_t   size() const { return rgn.asize; }
-        void           set(const Tempest::Matrix4x4* anim);
+        void           set(const Tempest::Matrix4x4* mat, size_t count);
         void           set(const Tempest::Matrix4x4& obj, size_t offset);
         void           set(const void* data, size_t offset, size_t size);
 

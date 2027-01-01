@@ -9,8 +9,7 @@
 
 using namespace Tempest;
 
-static size_t roundup(size_t i) {
-  const size_t rounding = 1024;
+static size_t roundup(size_t i, size_t rounding = 1024) {
   if(i%rounding!=0)
     i += rounding-i%rounding;
   return i;
@@ -142,9 +141,8 @@ void DrawBuckets::commitMegaPool(Encoder<CommandBuffer>& cmd, MegaPool& pool, si
 
   const uint32_t targetMeshlets = std::max<uint32_t>(1, pool.usedMeshlets);
   if(targetMeshlets > pool.capacityMeshlets) {
-    uint32_t newCap = std::max<uint32_t>(1024, pool.capacityMeshlets*2);
-    while(newCap < targetMeshlets)
-      newCap *= 2;
+    // The first commit has the whole level, later ones add a few objects: doubling would leave half of it unused
+    const uint32_t newCap = uint32_t(roundup(targetMeshlets + targetMeshlets/8, 256));
 
     auto& device  = Resources::device();
     auto  newVbo  = device.ssbo(Tempest::Uninitialized, size_t(newCap) * PackedMesh::MaxVert * vertStride);

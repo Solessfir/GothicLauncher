@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstring>
 #include <cassert>
+#include <span>
 
 #include "graphics/mesh/submesh/animmesh.h"
 #include "graphics/mesh/submesh/bvhpartition.h"
@@ -462,14 +463,18 @@ void VisualObjects::startMMAnim(size_t i, std::string_view animName, float inten
   if(id==size_t(-1))
     return;
 
+  if(obj.morphAnim==nullptr)
+    obj.morphAnim = std::make_unique<MorphAnim[]>(Resources::MAX_MORPH_LAYERS);
   objectsMorph.insert(i);
+
+  const std::span<MorphAnim> layers(obj.morphAnim.get(), Resources::MAX_MORPH_LAYERS);
 
   auto& m = anim[id];
   if(timeUntil==uint64_t(-1) && m.duration>0)
     timeUntil = scene.tickCount + m.duration;
 
   // extend time of anim
-  for(auto& i:obj.morphAnim) {
+  for(auto& i:layers) {
     if(i.id!=id || i.timeUntil<scene.tickCount)
       continue;
     i.timeUntil = timeUntil;
@@ -478,7 +483,7 @@ void VisualObjects::startMMAnim(size_t i, std::string_view animName, float inten
     }
 
   // find same layer
-  for(auto& i:obj.morphAnim) {
+  for(auto& i:layers) {
     if(i.timeUntil<scene.tickCount)
       continue;
     if(anim[i.id].layer!=m.layer)
@@ -491,12 +496,12 @@ void VisualObjects::startMMAnim(size_t i, std::string_view animName, float inten
 
   size_t nId = 0;
   for(size_t i=0; i<Resources::MAX_MORPH_LAYERS; ++i) {
-    if(obj.morphAnim[nId].timeStart<=obj.morphAnim[i].timeStart)
+    if(layers[nId].timeStart<=layers[i].timeStart)
       continue;
     nId = i;
     }
 
-  auto& ani = obj.morphAnim[nId];
+  auto& ani = layers[nId];
   ani.id        = id;
   ani.timeStart = scene.tickCount;
   ani.timeUntil = timeUntil;

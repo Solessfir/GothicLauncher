@@ -1,7 +1,9 @@
 #include "animation.h"
 
 #include <Tempest/Log>
+#include <algorithm>
 #include <cctype>
+#include <cmath>
 
 #include "world/objects/npc.h"
 #include "world/objects/interactive.h"
@@ -11,6 +13,10 @@
 #include "resources.h"
 
 using namespace Tempest;
+
+// Packing of the rotations in the animation files
+static constexpr float RotationScale = 2.1f/65535.f;
+static constexpr float RotationMid   = 32767.f;
 
 static void setupTime(std::vector<uint64_t>& t0,const std::vector<int32_t>& inp,float fps){
   t0.resize(inp.size());
@@ -231,7 +237,7 @@ Animation::Sequence::Sequence(const zenkit::MdsAnimation& hdr, std::string_view 
   data->fpsRate   = p.fps;
   data->numFrames = p.frame_count;
   data->nodeIndex = std::move(p.node_indices);
-  data->samples   = std::move(p.samples);
+  data->setSamples(p);
 
   data->setupMoveTr();
   }
@@ -572,6 +578,45 @@ void Animation::Sequence::schemeName(char scheme[64]) const {
     }
   }
 
+void Animation::AnimData::setSamples(const zenkit::ModelAnimation& src) {
+  auto pack = [](float v) { return uint16_t(std::clamp(std::lround(v), 0l, 65535l)); };
+
+  positionMin       = src.sample_position_min;
+  positionScale     = src.sample_position_scale;
+  const float scale = positionScale != 0.f ? 1.f / positionScale : 0.f;
+
+  samples.resize(src.samples.size());
+  for(size_t i=0; i<samples.size(); ++i) {
+    auto& s                = src.samples[i];
+    samples[i].rotation[0] = pack(s.rotation.x / RotationScale + RotationMid);
+    samples[i].rotation[1] = pack(s.rotation.y / RotationScale + RotationMid);
+    samples[i].rotation[2] = pack(s.rotation.z / RotationScale + RotationMid);
+    samples[i].position[0] = pack((s.position.x - positionMin) * scale);
+    samples[i].position[1] = pack((s.position.y - positionMin) * scale);
+    samples[i].position[2] = pack((s.position.z - positionMin) * scale);
+    }
+  }
+
+zenkit::AnimationSample Animation::AnimData::sample(size_t id) const {
+  const auto& s   = samples[id];
+  const auto  pos = samplePosition(id);
+
+  zenkit::AnimationSample ret = {};
+  ret.position   = {pos.x, pos.y, pos.z};
+  ret.rotation.x  = (float(s.rotation[0]) - RotationMid) * RotationScale;
+  ret.rotation.y  = (float(s.rotation[1]) - RotationMid) * RotationScale;
+  ret.rotation.z  = (float(s.rotation[2]) - RotationMid) * RotationScale;
+  ret.rotation.w  = std::sqrt(std::max(0.f, 1.f - ret.rotation.x * ret.rotation.x - ret.rotation.y * ret.rotation.y -
+                                                ret.rotation.z * ret.rotation.z));
+  return ret;
+  }
+
+Vec3 Animation::AnimData::samplePosition(size_t id) const {
+  const auto& p = samples[id].position;
+  return Vec3(float(p[0]) * positionScale + positionMin, float(p[1]) * positionScale + positionMin,
+              float(p[2]) * positionScale + positionMin);
+  }
+
 void Animation::AnimData::setupMoveTr() {
   size_t sz = nodeIndex.size();
   if(sz==0)
@@ -581,20 +626,12 @@ void Animation::AnimData::setupMoveTr() {
     return;
 
   if(0<samples.size() && sz<=samples.size()) {
-    auto& a = samples[0].position;
-    auto& b = samples[samples.size()-sz].position;
-    moveTr.x = b.x-a.x;
-    moveTr.y = b.y-a.y;
-    moveTr.z = b.z-a.z;
+    const auto a = samplePosition(0);
+    moveTr = samplePosition(samples.size()-sz) - a;
 
     tr.resize(samples.size()/sz - 1);
-    for(size_t i=0, r=0; r<tr.size(); i+=sz,++r) {
-      auto& p  = tr[r];
-      auto& bi = samples[i].position;
-      p.x = bi.x-a.x;
-      p.y = bi.y-a.y;
-      p.z = bi.z-a.z;
-      }
+    for(size_t i=0, r=0; r<tr.size(); i+=sz,++r)
+      tr[r] = samplePosition(i) - a;
     static const float eps = 0.4f;
     for(auto& i:tr) {
       if(std::fabs(i.x)<eps && std::fabs(i.y)<eps && std::fabs(i.z)<eps)
@@ -604,11 +641,8 @@ void Animation::AnimData::setupMoveTr() {
       }
     }
 
-  if(0<samples.size()){
-    translate.x = samples[0].position.x;
-    translate.y = samples[0].position.y;
-    translate.z = samples[0].position.z;
-    }
+  if(0<samples.size())
+    translate = samplePosition(0);
   }
 
 void Animation::AnimData::setupEvents(float fpsRate) {
