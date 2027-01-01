@@ -52,6 +52,16 @@ struct ScopeCtx final {
   NpcProcessPolicy prev = NpcProcessPolicy::AiNormal;
   };
 
+/// Archolos 2.0 keeps the recipe that a document teaches in C_ITEM.HP, as the number of its instance
+static bool isRecipe(zenkit::DaedalusVm& vm, int32_t symbol) {
+  auto* sym = symbol>0 ? vm.find_symbol_by_index(uint32_t(symbol)) : nullptr;
+  if(sym==nullptr || sym->type()!=zenkit::DaedalusDataType::INSTANCE)
+    return false;
+  while(sym!=nullptr && sym->type()!=zenkit::DaedalusDataType::CLASS)
+    sym = vm.find_symbol_by_index(sym->parent());
+  return sym!=nullptr && sym->name()=="C_RECIPE";
+  }
+
 /// Calls a dialog or item callback. CoM reuses placeholder functions as such callbacks: some take an int parameter that
 /// their bodies never read, which gets a zero value here, and some return an int where the engine expects nothing.
 static int32_t callCallback(zenkit::DaedalusVm& vm, const zenkit::DaedalusSymbol* sym) {
@@ -973,7 +983,7 @@ void GameScript::initializeInstanceItem(const std::shared_ptr<zenkit::IItem>& it
 
 /// Saves written after an update of the scripts, by a build that did not remap these members, hold the numbers of the old scripts
 void GameScript::refreshItemSymbols(zenkit::IItem& item) {
-  if((item.magic==0 && item.munition==0) || item.symbol_index()==uint32_t(-1))
+  if((item.magic==0 && item.munition==0 && item.hp==0) || item.symbol_index()==uint32_t(-1))
     return;
   auto [it,isNew] = itemSymbols.try_emplace(item.symbol_index());
   if(isNew) {
@@ -982,10 +992,12 @@ void GameScript::refreshItemSymbols(zenkit::IItem& item) {
     auto  fresh = std::make_shared<zenkit::IItem>();
     vm.init_instance(fresh,sym);
     sym->set_instance(saved);
-    it->second = {fresh->magic,fresh->munition};
+    it->second = {fresh->magic,fresh->munition,isRecipe(vm,fresh->hp) ? fresh->hp : 0};
     }
   item.magic    = it->second.magic;
   item.munition = it->second.munition;
+  if(it->second.recipe!=0)
+    item.hp = it->second.recipe;
   }
 
 void GameScript::saveQuests(Serialize &fout) {

@@ -339,6 +339,7 @@ class GameScript final {
     struct ItemSymbols {
       int32_t magic    = 0;
       int32_t munition = 0;
+      int32_t recipe   = 0;
       };
 
     struct GlobalOutput : AiOuputPipe {
