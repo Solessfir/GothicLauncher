@@ -1063,6 +1063,10 @@ Item* Inventory::findByFlags(ItmFlags f, uint32_t num) const {
   return nullptr;
   }
 
+Item* Inventory::findByIndex(size_t id) const {
+  return id<items.size() ? items[id].get() : nullptr;
+  }
+
 Item* Inventory::bestItem(Npc &owner, ItmFlags f) {
   Item*   ret    = nullptr;
   int32_t value  = std::numeric_limits<int32_t>::min();

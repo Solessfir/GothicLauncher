@@ -2972,6 +2972,12 @@ int GameScript::npc_getinvitembyslot(std::shared_ptr<zenkit::INpc> npcRef, int c
   // be limited to the comments below.
   ItmFlags f = ITM_CAT_NONE;
   switch(cat) {
+    case 0: { // INV_NONE
+      // Archolos takes all items of the hero one by one with it, as items from 0 on
+      auto* itm = Gothic::inst().version().game==2 && slotnr>=0 ? npc->inventory().findByIndex(size_t(slotnr)) : nullptr;
+      storeItem(itm);
+      return itm!=nullptr ? int(itm->count()) : 0;
+      }
     case 1: // INV_WEAPON
       f = ItmFlags(ITM_CAT_NF|ITM_CAT_FF|ITM_CAT_MUN);
       break;
@@ -2997,9 +3003,7 @@ int GameScript::npc_getinvitembyslot(std::shared_ptr<zenkit::INpc> npcRef, int c
       f = ItmFlags(ITM_CAT_LIGHT|ITM_CAT_NONE);
       break;
     default:
-      // 0 is "no category" in the scripts of the mods: there is no item, it is not an error
-      if(cat!=0)
-        Log::e("Unknown item category ", cat);
+      Log::e("Unknown item category ", cat);
       storeItem(nullptr);
       return 0;
     }
