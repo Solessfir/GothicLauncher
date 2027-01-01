@@ -1,5 +1,6 @@
 #include "interactive.h"
 
+#include <algorithm>
 #include <Tempest/Painter>
 #include <Tempest/Log>
 
@@ -856,9 +857,10 @@ bool Interactive::attach(Npc& npc, Interactive::Pos& to) {
   setDir(npc,mat);
 
   if(vobType==zenkit::VirtualObjectType::oCMobLadder) {
-    if(&to!=&attPos[0])
-      state = -1; else
-      state = stepsCount;
+    // The order of the points depends on the mesh: some mods list the lower one first
+    const float y   = nodePosition(&npc,to).y;
+    const bool  top = std::all_of(attPos.begin(),attPos.end(),[&](const Pos& i) { return nodePosition(&npc,i).y<=y; });
+    state     = top ? stepsCount : -1;
     loopState = false;
     }
 
