@@ -27,6 +27,7 @@ final class GameFiles {
     private static final String[] SYSTEM_FILES = {"gothicgame.ini", "thechroniclesofmyrtana.ini"};
     static final String CLASSIC_INI = "g2_classic.ini";
     static final String ARCHOLOS2_PATCHES = "KM_Patches.mod";
+    private static final String MENU_SCRIPT = "MENU.DAT";
 
     private GameFiles() {
     }
@@ -60,12 +61,31 @@ final class GameFiles {
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create " + dir);
     }
 
-    /** Archives that do not start like a VDF, such as files an interrupted download left zeroed. */
+    /** Archives that do not start like a VDF, such as files an interrupted download left zeroed, and the scripts of Archolos 2.0 when missing. */
     static List<String> damaged(File game) {
         List<String> ret = new ArrayList<>();
         File data = child(game, "Data");
         if (data != null) damaged(data, ret);
+        if (isArcholos2(game) && !hasMenuScript(game)) ret.add(MENU_SCRIPT);
         return ret;
+    }
+
+    /** Archolos 2.0 has its scripts only in the archive of its language, KM_ScriptsXX.mod, so a copy without that archive looks complete but cannot start. */
+    private static boolean hasMenuScript(File game) {
+        File scripts = child(child(child(child(game, "_work"), "Data"), "Scripts"), "_compiled");
+        if (child(scripts, MENU_SCRIPT) != null) return true;
+        File[] list = child(game, "Data").listFiles();
+        if (list == null) return false;
+        for (File f : list) {
+            String name = f.getName().toLowerCase(Locale.ROOT);
+            if (!f.isFile() || !(name.endsWith(".vdf") || name.endsWith(".mod"))) continue;
+            try {
+                if (catalog(f, MENU_SCRIPT).contains(MENU_SCRIPT)) return true;
+            } catch (IOException e) {
+                // An unreadable archive does not bring the scripts either
+            }
+        }
+        return false;
     }
 
     private static void damaged(File dir, List<String> ret) {
@@ -327,13 +347,14 @@ final class GameFiles {
                 throw new IOException("Invalid catalog: " + vdf.getName());
             }
             in.seek(offset);
-            byte[] entry = new byte[80];
-            for (long i = 0; i < count; ++i) {
-                in.readFully(entry);
-                if ((u32(entry, 72) & 0x80000000L) != 0) continue;
-                int end = 0;
-                while (end < 64 && entry[end] != 0) ++end;
-                String name = new String(entry, 0, end, StandardCharsets.ISO_8859_1).trim().toUpperCase(Locale.ROOT);
+            // Read at once: a call per entry is slow for archives with thousands of files
+            byte[] entries = new byte[(int) count * 80];
+            in.readFully(entries);
+            for (int at = 0; at < entries.length; at += 80) {
+                if ((u32(entries, at + 72) & 0x80000000L) != 0) continue;
+                int length = 0;
+                while (length < 64 && entries[at + length] != 0) ++length;
+                String name = new String(entries, at, length, StandardCharsets.ISO_8859_1).trim().toUpperCase(Locale.ROOT);
                 if (name.endsWith(suffix)) names.add(name);
             }
         }

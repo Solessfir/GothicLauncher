@@ -195,10 +195,10 @@
     <string name="og_err_refused">Steam hat die Anmeldung abgelehnt.</string>
     <string name="og_err_refused_code">Steam hat die Anmeldung abgelehnt (%1$s).</string>
 
-    <string name="og_err_damaged">Einige heruntergeladene Dateien sind beschädigt. Tippe auf Erneut versuchen, um sie zu reparieren.</string>
+    <string name="og_err_damaged">Einige heruntergeladene Dateien sind beschädigt oder fehlen. Tippe auf Erneut versuchen, um sie zu reparieren.</string>
     <string name="og_damaged_title">%1$s muss repariert werden</string>
-    <string name="og_damaged_repair">Einige Spieldateien sind beschädigt. Die Reparatur prüft das Spiel mit Steam und lädt nur die beschädigten Teile herunter. Spielstände bleiben erhalten.</string>
-    <string name="og_damaged_reimport">Einige Spieldateien sind beschädigt. Melde dich bei Steam an, um sie zu reparieren, oder importiere das Spiel erneut.</string>
+    <string name="og_damaged_repair">Einige Spieldateien sind beschädigt oder fehlen. Die Reparatur prüft das Spiel mit Steam und lädt nur diese Teile herunter. Spielstände bleiben erhalten.</string>
+    <string name="og_damaged_reimport">Einige Spieldateien sind beschädigt oder fehlen. Melde dich bei Steam an, um sie zu reparieren, oder importiere das Spiel erneut.</string>
     <string name="og_no_music_title">%1$s hat keine Musik</string>
     <string name="og_no_music_body">In dieser Kopie des Spiels fehlen die Musikdateien (_work/Data/Music), daher läuft es ohne Musik. Importiere eine vollständige Kopie, um die Musik zurückzuholen.</string>
     <string name="og_repair">Reparieren</string>

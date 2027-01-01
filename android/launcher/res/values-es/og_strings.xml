@@ -195,10 +195,10 @@
     <string name="og_err_refused">Steam ha rechazado el inicio de sesión.</string>
     <string name="og_err_refused_code">Steam ha rechazado el inicio de sesión (%1$s).</string>
 
-    <string name="og_err_damaged">Algunos archivos descargados están dañados. Pulsa Reintentar para repararlos.</string>
+    <string name="og_err_damaged">Algunos archivos descargados están dañados o faltan. Pulsa Reintentar para repararlos.</string>
     <string name="og_damaged_title">%1$s necesita una reparación</string>
-    <string name="og_damaged_repair">Algunos archivos del juego están dañados. La reparación comprueba el juego con Steam y descarga solo las partes dañadas. Las partidas se conservarán.</string>
-    <string name="og_damaged_reimport">Algunos archivos del juego están dañados. Inicia sesión en Steam para repararlos o vuelve a importar el juego.</string>
+    <string name="og_damaged_repair">Algunos archivos del juego están dañados o faltan. La reparación comprueba el juego con Steam y descarga solo esas partes. Las partidas se conservarán.</string>
+    <string name="og_damaged_reimport">Algunos archivos del juego están dañados o faltan. Inicia sesión en Steam para repararlos o vuelve a importar el juego.</string>
     <string name="og_no_music_title">%1$s no tiene música</string>
     <string name="og_no_music_body">A esta copia del juego le faltan los archivos de música (_work/Data/Music), así que se juega sin música. Importa una copia completa para recuperar la música.</string>
     <string name="og_repair">Reparar</string>

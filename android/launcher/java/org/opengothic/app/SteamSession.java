@@ -15,6 +15,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -655,7 +656,11 @@ final class SteamSession implements Closeable {
         final Map<Integer, Long> depotSizes = new HashMap<>();
         final Set<Integer> counted = new HashSet<>();
         final List<Integer> picked = new ArrayList<>();
-        for (Depot d : depots(game)) {
+        final List<Depot> depots = depots(game);
+        final Set<String> languages = new LinkedHashSet<>();
+        for (Depot d : depots) if (!d.language.isEmpty()) languages.add(d.language);
+        if (!language.isEmpty() && !languages.isEmpty()) language = Library.storeLanguage(language, languages, "english");
+        for (Depot d : depots) {
             if (!wanted(d, language, voices)) continue;
             // Only a mode the account has added counts as installed
             if (d.id == Library.HARDCORE_APP && !depotAccess().contains(d.id)) continue;

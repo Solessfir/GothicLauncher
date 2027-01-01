@@ -82,6 +82,15 @@ public class GameFilesTest {
         check(!GameFiles.hasHardcore(archolos2.toFile()), "Hardcore is a separate download");
         file(archolos2.resolve("Data/KM_Patches_Hardcore.mod"), new byte[] {1});
         check(GameFiles.hasHardcore(archolos2.toFile()), "The Hardcore archive is found");
+        check(GameFiles.damaged(archolos2.toFile()).equals(java.util.Arrays.asList("MENU.DAT")), "Archolos 2.0 without its language archive is incomplete");
+        file(archolos2.resolve("Data/KM_ScriptsEN.mod"), new byte[0]);
+        check(!GameFiles.damaged(archolos2.toFile()).isEmpty(), "An empty language archive brings no scripts");
+        file(archolos2.resolve("Data/KM_ScriptsEN.mod"), vdf("MENU.DAT"));
+        check(GameFiles.damaged(archolos2.toFile()).isEmpty(), "The language archive brings the scripts");
+        Files.delete(archolos2.resolve("Data/KM_ScriptsEN.mod"));
+        file(archolos2.resolve("_work/Data/Scripts/_compiled/Menu.dat"), new byte[] {1});
+        check(GameFiles.damaged(archolos2.toFile()).isEmpty(), "Loose scripts count too");
+        check(GameFiles.damaged(notr.toFile()).isEmpty(), "Only Archolos 2.0 is checked for scripts");
 
         file(notr.resolve("Data/ModVDF/g2_classic.mod"), new byte[] {1});
         file(notr.resolve("Data/ModVDF/g2_classic_en.mod"), new byte[] {1});

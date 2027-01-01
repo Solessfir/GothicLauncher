@@ -195,10 +195,10 @@
     <string name="og_err_refused">Steam odrzucił logowanie.</string>
     <string name="og_err_refused_code">Steam odrzucił logowanie (%1$s).</string>
 
-    <string name="og_err_damaged">Część pobranych plików jest uszkodzona. Dotknij Spróbuj ponownie, aby je naprawić.</string>
+    <string name="og_err_damaged">Część pobranych plików jest uszkodzona lub ich brakuje. Dotknij Spróbuj ponownie, aby je naprawić.</string>
     <string name="og_damaged_title">%1$s wymaga naprawy</string>
-    <string name="og_damaged_repair">Część plików gry jest uszkodzona. Naprawa sprawdzi grę w Steam i pobierze tylko uszkodzone fragmenty. Zapisy zostaną.</string>
-    <string name="og_damaged_reimport">Część plików gry jest uszkodzona. Zaloguj się do Steam, aby je naprawić, albo zaimportuj grę ponownie.</string>
+    <string name="og_damaged_repair">Część plików gry jest uszkodzona lub ich brakuje. Naprawa sprawdzi grę w Steam i pobierze tylko te fragmenty. Zapisy zostaną.</string>
+    <string name="og_damaged_reimport">Część plików gry jest uszkodzona lub ich brakuje. Zaloguj się do Steam, aby je naprawić, albo zaimportuj grę ponownie.</string>
     <string name="og_no_music_title">%1$s nie ma muzyki</string>
     <string name="og_no_music_body">W tej kopii gry brakuje plików muzyki (_work/Data/Music), więc gra działa bez muzyki. Zaimportuj pełną kopię gry, aby odzyskać muzykę.</string>
     <string name="og_repair">Napraw</string>

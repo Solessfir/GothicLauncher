@@ -4,6 +4,7 @@ import android.content.Context;
 import org.opengothic.launcher.R;
 
 import java.io.File;
+import java.util.Collection;
 import java.util.Locale;
 
 /** The games of the launcher, where each one lives and what Steam calls it. */
@@ -188,6 +189,18 @@ final class Library {
             case "uk-UA": return "Українська";
             default: return code.isEmpty() ? code : Character.toUpperCase(code.charAt(0)) + code.substring(1);
         }
+    }
+
+    /**
+     * The store's own code for a language, which can be saved from the other store or be one the game does not have.
+     * A download without a language depot would lack the files of every language.
+     */
+    static String storeLanguage(String wanted, Collection<String> available, String fallback) {
+        if (available.contains(wanted)) return wanted;
+        for (String code : available) {
+            if (languageName(code).equals(languageName(wanted))) return code;
+        }
+        return fallback;
     }
 
     /** The GOG Gen 2 language code matching the phone, so the picker can preselect it. */

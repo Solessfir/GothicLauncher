@@ -28,6 +28,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -542,20 +543,13 @@ final class GogSession {
     }
 
     private static String normalizeLang(String lang, JSONArray depots) {
-        if (lang == null || lang.isEmpty()) return "en-US";
-        if (lang.contains("-")) return lang;
-        // Map short codes ("en", "de", "pl", ...) to matching BCP-47 tag present in depots
-        String prefix = "cz".equals(lang) ? "cs-" : (lang + "-");
+        Set<String> available = new LinkedHashSet<>();
         for (int i = 0; i < depots.length(); ++i) {
             JSONObject dep = depots.optJSONObject(i);
             JSONArray langs = dep == null ? null : dep.optJSONArray("languages");
-            if (langs == null) continue;
-            for (int j = 0; j < langs.length(); ++j) {
-                String l = langs.optString(j, "");
-                if (l.startsWith(prefix)) return l;
-            }
+            for (int j = 0; langs != null && j < langs.length(); ++j) available.add(langs.optString(j, ""));
         }
-        return "en-US";
+        return Library.storeLanguage(lang == null ? "" : lang, available, "en-US");
     }
 
     private static boolean depotMatchesLanguage(JSONObject dep, String wantedLang) {
