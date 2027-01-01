@@ -32,11 +32,14 @@
 #include "utils/atomicsave.h"
 #include "utils/fileext.h"
 #include "utils/gthfont.h"
+#include "utils/memoryinfo.h"
 #include "utils/saveloadprofile.h"
 #include "utils/workers.h"
 #include "world/worlddata.h"
+#include <cstring>
 #include <future>
 #include <mutex>
+#include <span>
 
 #include "gothic.h"
 #include "utils/string_frm.h"
@@ -59,8 +62,30 @@ static std::string_view trimTrailingSpace(std::string_view s) {
   return s;
   }
 
-static bool isFont(std::string_view name) {
-  return name.size()>=4 && std::equal(name.begin(), name.begin()+4, "FONT", [](char x, char y) { return std::toupper(uint8_t(x))==y; });
+// Skips the largest mip of a compressed DDS file with mips, if it is at least of the given size
+static std::span<uint8_t> skipLargestMip(std::vector<uint8_t>& dds, uint32_t minSize) {
+  enum : size_t { Height = 12, Width = 16, LinearSize = 20, MipCount = 28, FourCC = 84, Header = 128 };
+  auto at = [&dds](size_t offset) { uint32_t v=0; std::memcpy(&v,&dds[offset],sizeof(v)); return v; };
+
+  if(dds.size() < Header || std::memcmp(dds.data(), "DDS ", 4) != 0)
+    return dds;
+  const uint32_t w = at(Width), h = at(Height), mips = at(MipCount);
+  if(mips < 2 || std::max(w, h) < minSize || std::memcmp(&dds[FourCC], "DXT", 3) != 0)
+    return dds;
+
+  const size_t block = dds[FourCC + 3] == '1' ? 8 : 16;
+  const size_t skip  = size_t((w + 3) / 4) * size_t((h + 3) / 4) * block;
+  const size_t next  = size_t((w / 2 + 3) / 4) * size_t((h / 2 + 3) / 4) * block;
+  if(w < 8 || h < 8 || dds.size() < Header + skip + next)
+    return dds;
+
+  auto set = [&dds,skip](size_t offset, uint32_t v) { std::memcpy(&dds[skip+offset],&v,sizeof(v)); };
+  std::memmove(&dds[skip], &dds[0], Header);
+  set(Width, w / 2);
+  set(Height, h / 2);
+  set(LinearSize, uint32_t(next));
+  set(MipCount, mips - 1);
+  return std::span(dds).subspan(skip);
   }
 
 static Pixmap halfSize(const Pixmap& src) {
@@ -506,7 +531,12 @@ std::shared_ptr<const WorldData> Resources::loadWorld(std::string_view name, zen
     });
   {
     SaveLoadProfile::Timer time("load/landscape-pack");
-    data->visual = std::make_unique<PackedMesh>(data->world.world_mesh,PackedMesh::PK_VisualLnd);
+    auto visual = std::make_unique<PackedMesh>(data->world.world_mesh,PackedMesh::PK_VisualLnd);
+    if(!Shaders::options().doRtScene) {
+      // Only ray tracing reads them, other passes use indices8
+      decltype(visual->indices)().swap(visual->indices);
+      }
+    data->visual = std::move(visual);
     }
   data->landscape = physics.get();
   // Discard the raw mesh after both prepared representations are ready.
@@ -575,7 +605,7 @@ int64_t Resources::vdfTimestamp(const std::u16string& name) {
     }
   }
 
-Tempest::Texture2d* Resources::implLoadTexture(std::string_view cname, bool forceMips) {
+Tempest::Texture2d* Resources::implLoadTexture(std::string_view cname, bool forceMips, bool world) {
   if(cname.empty())
     return nullptr;
 
@@ -585,7 +615,7 @@ Tempest::Texture2d* Resources::implLoadTexture(std::string_view cname, bool forc
   if(it!=texCache.end())
     return it->second.get();
 
-  auto tex = implLoadTextureUncached(cname, forceMips);
+  auto tex = implLoadTextureUncached(cname, forceMips, world);
   if(!tex.isEmpty()) {
     std::unique_ptr<Texture2d> t{new Texture2d(std::move(tex))};
     Texture2d* ret=t.get();
@@ -596,7 +626,7 @@ Tempest::Texture2d* Resources::implLoadTexture(std::string_view cname, bool forc
   return nullptr;
   }
 
-Texture2d Resources::implLoadTextureUncached(std::string_view name, bool forceMips) {
+Texture2d Resources::implLoadTextureUncached(std::string_view name, bool forceMips, bool world) {
   if(name.empty())
     return Texture2d();
 
@@ -619,7 +649,7 @@ Texture2d Resources::implLoadTextureUncached(std::string_view name, bool forceMi
         auto dds = zenkit::to_dds(tex);
         auto ddsRead = zenkit::Read::from(dds);
 
-        return implLoadTextureUncached(name, *ddsRead, forceMips);
+        return implLoadTextureUncached(*ddsRead, forceMips, world);
         } else {
         auto rgba = tex.as_rgba8(0);
 
@@ -636,12 +666,12 @@ Texture2d Resources::implLoadTextureUncached(std::string_view name, bool forceMi
 
   if(auto* entry = Resources::vdfsIndex().find(name)) {
     auto reader = entry->open_read();
-    return implLoadTextureUncached(name, *reader, forceMips);
+    return implLoadTextureUncached(*reader, forceMips, world);
     }
   return Texture2d();
   }
 
-Texture2d Resources::implLoadTextureUncached(std::string_view name, zenkit::Read& data, bool forceMips) {
+Texture2d Resources::implLoadTextureUncached(zenkit::Read& data, bool forceMips, bool world) {
   try {
     std::vector<uint8_t> raw;
     data.seek(0, zenkit::Whence::END);
@@ -649,16 +679,21 @@ Texture2d Resources::implLoadTextureUncached(std::string_view name, zenkit::Read
     data.seek(0, zenkit::Whence::BEG);
     data.read(raw.data(), raw.size());
 
-    Tempest::MemReader rd((uint8_t*)raw.data(), raw.size());
+    std::span<uint8_t> dds = raw;
+    if(const uint32_t minSize = MemoryInfo::reducedTextureSize(); world && minSize>0) {
+      // Archolos has 500 MB of textures, more than devices with 4 GB can spare
+      dds = skipLargestMip(raw, minSize);
+      }
+
+    Tempest::MemReader rd(dds.data(), dds.size());
     Tempest::Pixmap    pm(rd);
 
     const bool useMipmap = forceMips || (pm.mipCount()>1); // do not generate mips, if original texture has has none
 
     const auto frm = pm.format();
     const bool dxt = frm==TextureFormat::DXT1 || frm==TextureFormat::DXT3 || frm==TextureFormat::DXT5;
-    if(dxt && !dev.properties().hasSamplerFormat(frm) && pm.mipCount()>1 && std::max(pm.w(),pm.h())>256 && !isFont(name)) {
+    if(world && dxt && !dev.properties().hasSamplerFormat(frm) && pm.mipCount()>1 && std::max(pm.w(),pm.h())>256) {
       // Without BC support (Mali) the texture is unpacked to RGBA8, 4-8 times the memory: Archolos ran out of memory on 8 GB phones.
-      // Only textures with mips: the ones without are 2D UI, often drawn at their pixel size.
       static std::once_flag once;
       std::call_once(once,[]() { Log::i("GPU has no BC formats: large textures load at half size"); });
       pm = halfSize(Tempest::Pixmap(pm,TextureFormat::RGBA8));
@@ -1027,12 +1062,17 @@ GthFont &Resources::implLoadFont(std::string_view name, FontType type, const flo
   }
 
 Texture2d Resources::loadTextureUncached(std::string_view name, bool forceMips) {
-  return inst->implLoadTextureUncached(name, forceMips);
+  return inst->implLoadTextureUncached(name, forceMips, false);
   }
 
 const Texture2d* Resources::loadTexture(std::string_view name, bool forceMips) {
   std::lock_guard<std::recursive_mutex> g(inst->sync);
-  return inst->implLoadTexture(name,forceMips);
+  return inst->implLoadTexture(name,forceMips,false);
+  }
+
+const Texture2d* Resources::loadWorldTexture(std::string_view name, bool forceMips) {
+  std::lock_guard<std::recursive_mutex> g(inst->sync);
+  return inst->implLoadTexture(name,forceMips,true);
   }
 
 const Texture2d* Resources::loadTexture(Tempest::Color color) {
@@ -1056,7 +1096,7 @@ const Texture2d* Resources::loadTexture(Tempest::Color color) {
 
 const Texture2d *Resources::loadTexture(std::string_view name, int32_t iv, int32_t ic) {
   if(name.size()>=128)
-    return loadTexture(name);
+    return loadWorldTexture(name);
 
   char v[16]={};
   char c[16]={};
@@ -1073,7 +1113,7 @@ const Texture2d *Resources::loadTexture(std::string_view name, int32_t iv, int32
   emplaceTag(buf2,'C');
   std::snprintf(buf1,sizeof(buf1),buf2,c);
 
-  return loadTexture(buf1);
+  return loadWorldTexture(buf1);
   }
 
 std::vector<const Texture2d*> Resources::loadTextureAnim(std::string_view name) {
@@ -1098,10 +1138,10 @@ std::vector<const Texture2d*> Resources::loadTextureAnim(std::string_view name) 
       if(at>sizeof(buf))
         return ret;
       }
-   auto t = loadTexture(buf);
+   auto t = loadWorldTexture(buf);
     if(t==nullptr) {
       string_frm buf2(buf,".TGA");
-      t = loadTexture(buf2);
+      t = loadWorldTexture(buf2);
       if(t==nullptr)
         return ret;
       }

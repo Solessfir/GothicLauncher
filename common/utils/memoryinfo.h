@@ -9,6 +9,29 @@
 #include <unistd.h>
 #endif
 
+namespace MemoryInfo {
+inline uint64_t deviceBytes() {
+#if defined(__ANDROID__)
+  static const uint64_t total = uint64_t(sysconf(_SC_PHYS_PAGES))*uint64_t(sysconf(_SC_PAGESIZE));
+  return total;
+#else
+  return uint64_t(-1);
+#endif
+  }
+
+// Phones sold with 4 GB or less, which have to spend speed and detail on memory.
+inline bool isLow() {
+  return deviceBytes()<5'000'000'000ull;
+  }
+
+// Textures from this size on lose their largest mip, 0 if all of them stay as they are.
+inline uint32_t reducedTextureSize() {
+  if(deviceBytes()<3'400'000'000ull)
+    return 512;
+  return isLow() ? 1024 : 0;
+  }
+}
+
 // Process resident memory excludes GPU allocations on most phones.
 inline std::string memoryInfo() {
 #if defined(__linux__)

@@ -165,8 +165,8 @@ void DirectMemory::setupEngineCalls() {
       auto* view = gameScript.world().view();
       if(view==nullptr)
         return;
-      const auto* source = Resources::loadTexture(original);
-      const auto* target = Resources::loadTexture(selected);
+      const auto* source = Resources::loadWorldTexture(original);
+      const auto* target = Resources::loadWorldTexture(selected);
       if(source==nullptr || target==nullptr) {
         Log::e("CoM house walls: missing texture ",source==nullptr ? std::string(original) : selected);
         return;

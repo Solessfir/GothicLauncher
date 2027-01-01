@@ -298,7 +298,7 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("GAME", "useQuickSaveKeys",    1);
   defaults->set("GAME", "skipEmptyLoot",       1);
   defaults->set("GAME", "usePotionKeys",       1);
-  defaults->set("ENGINE", "worldCacheMiB", 512);
+  defaults->set("ENGINE", "worldCacheMiB", MemoryInfo::isLow() ? 0 : 512);
   defaults->set("ENGINE", "cameraObstructionFade", 1);
   defaults->set("ENGINE", "cameraObstructionFadeDistance", 180.f);
   defaults->set("GAME", "cameraSwimming", 1);
