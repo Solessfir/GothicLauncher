@@ -603,7 +603,9 @@ bool Npc::resetPositionToTA() {
   //   return currentTaPoint()!=nullptr;
 
   attachToPoint(nullptr);
-  clearAiQueue();
+  // Wld_SetTime keeps the commands of the hero: Archolos queues his promotion to the city guard right before it
+  if(!isPlayer())
+    clearAiQueue();
 
   if(!isDead) {
     visual.stopAnim(*this,"");

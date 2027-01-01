@@ -418,6 +418,8 @@ void World::updateAnimation(uint64_t dt) {
   }
 
 void World::resetPositionToTA() {
+  if(npcPlayer!=nullptr)
+    npcPlayer->clearAiQueue();
   wobj.resetPositionToTA();
   }
 
