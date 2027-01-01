@@ -2723,11 +2723,7 @@ void GameScript::mdl_setvisualbody(std::shared_ptr<zenkit::INpc> npcRef, std::st
       npc->addItem(uint32_t(armor),1);
     npc->equipItem(uint32_t(armor));
     }
-  else if(armor<0) {
-    // NO_ARMOR is -1. CoM's NPC_ChangeFace passes 0 to retain the armor.
-    if(auto* equipped = npc->currentArmor())
-      npc->unequipItem(equipped->clsId());
-    }
+  // NO_ARMOR adds nothing and keeps the worn armor: CoM passes it for the hero at each load, haircut and mask
   }
 
 void GameScript::mdl_setmodelfatness(std::shared_ptr<zenkit::INpc> npcRef, float fat) {
