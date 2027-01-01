@@ -658,7 +658,9 @@ final class SteamSession implements Closeable {
         final List<Integer> picked = new ArrayList<>();
         final List<Depot> depots = depots(game);
         final Set<String> languages = new LinkedHashSet<>();
-        for (Depot d : depots) if (!d.language.isEmpty()) languages.add(d.language);
+        for (Depot d : depots) {
+            if (!d.fromApp && !d.optional && !d.language.isEmpty() && downloads(d)) languages.add(d.language);
+        }
         if (!language.isEmpty() && !languages.isEmpty()) language = Library.storeLanguage(language, languages, "english");
         for (Depot d : depots) {
             if (!wanted(d, language, voices)) continue;

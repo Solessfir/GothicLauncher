@@ -73,12 +73,19 @@ final class GameFiles {
     /** Archolos 2.0 has its scripts only in the archive of its language, KM_ScriptsXX.mod, so a copy without that archive looks complete but cannot start. */
     private static boolean hasMenuScript(File game) {
         File scripts = child(child(child(child(game, "_work"), "Data"), "Scripts"), "_compiled");
-        if (child(scripts, MENU_SCRIPT) != null) return true;
-        File[] list = child(game, "Data").listFiles();
+        return child(scripts, MENU_SCRIPT) != null || archivedMenuScript(child(game, "Data"));
+    }
+
+    private static boolean archivedMenuScript(File dir) {
+        File[] list = dir.listFiles();
         if (list == null) return false;
         for (File f : list) {
+            if (f.isDirectory()) {
+                if (archivedMenuScript(f)) return true;
+                continue;
+            }
             String name = f.getName().toLowerCase(Locale.ROOT);
-            if (!f.isFile() || !(name.endsWith(".vdf") || name.endsWith(".mod"))) continue;
+            if (!(name.endsWith(".vdf") || name.endsWith(".mod"))) continue;
             try {
                 if (catalog(f, MENU_SCRIPT).contains(MENU_SCRIPT)) return true;
             } catch (IOException e) {

@@ -88,6 +88,9 @@ public class GameFilesTest {
         file(archolos2.resolve("Data/KM_ScriptsEN.mod"), vdf("MENU.DAT"));
         check(GameFiles.damaged(archolos2.toFile()).isEmpty(), "The language archive brings the scripts");
         Files.delete(archolos2.resolve("Data/KM_ScriptsEN.mod"));
+        file(archolos2.resolve("Data/ModVDF/KM_ScriptsEN.mod"), vdf("MENU.DAT"));
+        check(GameFiles.damaged(archolos2.toFile()).isEmpty(), "Archives in subfolders count, the engine reads them too");
+        Files.delete(archolos2.resolve("Data/ModVDF/KM_ScriptsEN.mod"));
         file(archolos2.resolve("_work/Data/Scripts/_compiled/Menu.dat"), new byte[] {1});
         check(GameFiles.damaged(archolos2.toFile()).isEmpty(), "Loose scripts count too");
         check(GameFiles.damaged(notr.toFile()).isEmpty(), "Only Archolos 2.0 is checked for scripts");
