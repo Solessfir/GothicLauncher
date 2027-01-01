@@ -1,6 +1,9 @@
+0.8.22
+- Subtitles for people who talk near you, outside of the dialog window, can be turned on and off: Options > Game settings > Nearby subtitles. They are on by default in Archolos
+
 0.8.21
 - Archolos: ladders work in the right direction again, for example in the mill of Silbach. The hero no longer climbs down into the floor
-- Archolos: scenes and talks outside of the dialog window now have subtitles, also for people who talk near you. To turn them off, set subTitlesNoise=0 in the [GAME] section of Gothic.ini
+- Archolos: scenes and talks outside of the dialog window now have subtitles, also for people who talk near you
 
 0.8.20
 - Weapons no longer stop dealing damage after you leave a level with a weapon drawn and return with it put away. Saves with this problem are repaired when you load them
