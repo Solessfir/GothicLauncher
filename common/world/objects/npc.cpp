@@ -361,8 +361,10 @@ void Npc::load(Serialize &fin, size_t id, std::string_view directory) {
 
   setVisualBody(vHead,vTeeth,vColor,bdColor,body,head);
 
-  if(fin.setEntry("worlds/",fin.worldName(),directory,id,"/inventory"))
+  if(fin.setEntry("worlds/",fin.worldName(),directory,id,"/inventory")) {
     invent.load(fin,*this);
+    invent.repairWeaponStats(*this);
+    }
 
   walkStopChasmEnabled = true;
   if(fin.setEntry("worlds/",fin.worldName(),directory,id,"/compat-movement")) {
@@ -491,7 +493,8 @@ void Npc::loadTrState(Serialize& fin) {
   bool hasTr = false;
   fin.read(hasTr);
   if(hasTr)
-    transformSpl.reset(new TransformBack(*this, owner.script().getVm(), fin));
+    transformSpl.reset(new TransformBack(*this, owner.script().getVm(), fin)); else
+    transformSpl.reset();
   }
 
 bool Npc::setPosition(float ix, float iy, float iz) {

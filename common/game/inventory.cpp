@@ -117,6 +117,8 @@ bool Inventory::isEmpty() const {
 
 void Inventory::implLoad(Npc* owner, World& world, Serialize &s) {
   uint32_t sz=0;
+  // The hero is loaded over the copy of him that stayed in a visited world
+  active=nullptr;
   items.clear();
   s.read(sz);
   for(size_t i=0;i<sz;++i)
@@ -1109,6 +1111,21 @@ void Inventory::applyWeaponStats(Npc& owner, const Item &weapon, int sgn) {
   // assert inconsistent plus/minus
   for(size_t i=0; i<zenkit::DamageType::NUM; ++i) {
     assert(hnpc.damage[i]>=0);
+    }
+  }
+
+/// Older builds subtracted the damage of a weapon that was never added when the hero returned to a visited world
+void Inventory::repairWeaponStats(Npc& owner) {
+  auto&       hnpc   = owner.handle();
+  const Item* weapon = activeWeapon();
+  for(size_t i=0; i<zenkit::DamageType::NUM; ++i) {
+    int32_t damage = 0;
+    if(weapon!=nullptr) {
+      damage = weapon->handle().damage[i];
+      if(weapon->handle().damage_type & (1<<i))
+        damage += weapon->handle().damage_total;
+      }
+    hnpc.damage[i] = std::max(hnpc.damage[i],damage);
     }
   }
 

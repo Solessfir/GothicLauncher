@@ -95,6 +95,7 @@ class Inventory final {
     void   updateSwordView (Npc& owner);
     void   updateBowView   (Npc& owner);
     void   updateShieldView(Npc& owner);
+    void   repairWeaponStats(Npc& owner);
     void   updateRuneView  (Npc& owner);
     void   updateView      (Npc& owner);
 
