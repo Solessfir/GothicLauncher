@@ -616,8 +616,8 @@ final class SteamSession implements Closeable {
             if ("1".equals(config.get("lowviolence").getValue()) || "1".equals(config.get("steamdeck").getValue())) continue;
             boolean fromApp = depot.get("depotfromapp").getValue() != null;
             KeyValue manifest = depot.get("manifests").get(branch);
-            // DepotDownloader would take the default branch's files for a depot the branch does not have
-            if (game.branch != null && !fromApp && manifest.get("gid").getValue() == null) continue;
+            // Nothing to download: French of Archolos 2.0, for example. On a branch, DepotDownloader would take the default one's files.
+            if (!fromApp && manifest.get("gid").getValue() == null) continue;
             // Archolos 2.0 keeps empty depots for the languages and voice packs it no longer has
             if ("0".equals(manifest.get("size").getValue())) continue;
             ret.add(new Depot(Integer.parseInt(depot.getName()), language == null ? "" : language,
