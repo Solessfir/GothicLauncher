@@ -1,3 +1,6 @@
+0.8.23
+- Archolos: guards who take your things, as in the gold mine of the Araxos, really take them now and no longer start the same talk again and again. Your current save works, and you get everything back later
+
 0.8.22
 - Subtitles for people who talk near you, outside of the dialog window, can be turned on and off: Options > Game settings > Nearby subtitles. They are on by default in Archolos
 
