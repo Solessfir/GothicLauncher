@@ -40,6 +40,8 @@ class DialogMenu : public Tempest::Widget {
     void print      (std::string_view msg);
     void printScreen(std::string_view msg, int x, int y, int time, const GthFont &font);
     void drawMsg    (Tempest::Painter& p, int offsetY);
+    /// a line that is spoken outside of a dialog
+    void noiseTalk  (const Npc& npc, std::string_view msg);
 
     void keyDownEvent   (Tempest::KeyEvent&   event) override;
     void keyUpEvent     (Tempest::KeyEvent&   event) override;
@@ -126,6 +128,7 @@ class DialogMenu : public Tempest::Widget {
     bool hasPrintMsg() const;
     bool haveToShowSubtitles(bool isPl) const;
 
+    void paintSubtitle(Tempest::Painter& p, const Entry& e, std::string_view name, bool isPl);
     void drawTextMultiline(Tempest::Painter& p, int x, int y, int w, int h, std::string_view txt, bool isPl);
     Tempest::Size processTextMultiline(Tempest::Painter* p, int x, int y, int w, int h, std::string_view txt, bool isPl);
 
@@ -158,6 +161,10 @@ class DialogMenu : public Tempest::Widget {
     Entry                               current;
     Tempest::SoundEffect                currentSnd;
     bool                                curentIsPl=false;
+    Entry                               noise;
+    std::string                         noiseName;
+    bool                                noiseIsPl=false;
+    float                               noiseQDist=0;
     std::string                         subtitleName;
     uint32_t                            subtitleColor=0xFFFFFFFF;
     bool                                dlgTrade=false;
@@ -170,6 +177,7 @@ class DialogMenu : public Tempest::Widget {
     bool                                dlgAnimation        = true;
     bool                                showSubtitles       = true;
     bool                                showSubtitlesPlayer = true;
+    bool                                showSubtitlesNoise  = false;
     uint64_t                            choiceAnimTime      = 0;
     uint64_t                            queueWaitTime       = 0;   // how long the actions of the characters keep the choices back
 

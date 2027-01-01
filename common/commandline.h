@@ -54,6 +54,7 @@ class CommandLine {
     bool                doForceG2NR()       const { return forceG2NR;    }
     /// Archolos 2.0: everything is in the archives, and a list of engine patches calls functions of the scripts by name
     bool                isArcholos2()       const { return archolos2;    }
+    bool                isArcholos()        const { return archolos2 || gmod.ends_with(u"TheChroniclesOfMyrtana.ini"); }
     bool                isHardcore()        const { return archolos2 && hardcore; }
     int32_t             aaPreset()          const { return aaPresetId;   }
     int32_t             taa()               const { return isTaa;        }

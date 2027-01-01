@@ -329,6 +329,8 @@ Gothic::Gothic(GameModDescriptor desc) {
   defaults->set("GAME", "journalScale",        0.f);
   defaults->set("GAME", "showFps",             0);
   defaults->set("GAME", "subTitlesPlayer",     1);
+  // Many scenes of Archolos are talks outside of dialogs, its Gothic.ini turns these subtitles on
+  defaults->set("GAME", "subTitlesNoise",      CommandLine::inst().isArcholos());
 
   // switch related language options
   defaults->set("GAME", "language", -1);

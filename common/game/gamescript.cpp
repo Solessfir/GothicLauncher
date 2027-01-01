@@ -2086,6 +2086,8 @@ bool GameScript::aiOutput(Npc &npc, std::string_view outputname, bool overlay) {
   npc.setAiOutputBarrier(duration, overlay);
   npc.startFaceAnim("VISEME", 1, duration);
   world().addDlgSound(*sound, pos, WorldSound::talkRange);
+  if(!overlay)
+    Gothic::inst().onNoiseTalk(npc,outputname);
   return true;
   }
 

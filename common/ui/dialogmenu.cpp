@@ -64,6 +64,7 @@ void DialogMenu::setupSettings() {
   dlgAnimation        = Gothic::settingsGetI("GAME","animatedWindows");
   showSubtitles       = Gothic::settingsGetI("GAME","subTitles");
   showSubtitlesPlayer = Gothic::settingsGetI("GAME","subTitlesPlayer");
+  showSubtitlesNoise  = Gothic::settingsGetI("GAME","subTitlesNoise");
 
   const float volume = Gothic::settingsVoiceVolume();
   soundDevice.setGlobalVolume(volume);
@@ -101,8 +102,9 @@ void DialogMenu::tick(uint64_t dt) {
     return;
     }
 
-  if(remPrint>0 || choiceAnimTime>0 || current.time>0 || pscreen.size()>0)
+  if(remPrint>0 || choiceAnimTime>0 || current.time>0 || noise.time>0 || pscreen.size()>0)
     update();
+  noise.time -= std::min(noise.time,dt);
 
   if(remPrint<dt) {
     for(size_t i=1;i<MAX_PRINT;++i)
@@ -207,6 +209,7 @@ void DialogMenu::clear() {
   for(auto& i:printMsg)
     i=PScreen();
   pscreen.clear();
+  noise = Entry();
   }
 
 void DialogMenu::onWorldChanged() {
@@ -386,6 +389,34 @@ void DialogMenu::printScreen(std::string_view msg, int x, int y, int time, const
   update();
   }
 
+void DialogMenu::noiseTalk(const Npc& npc, std::string_view msg) {
+  static constexpr float MaxDist = 1000; // voices from farther away are hardly audible
+
+  if(!showSubtitlesNoise || !haveToShowSubtitles(npc.isPlayer()))
+    return;
+
+  auto game = Gothic::inst().gameSession();
+  auto hero = Gothic::inst().player();
+  if(game==nullptr || hero==nullptr)
+    return;
+
+  // the hero of a cutscene may stand anywhere
+  const bool  cutscene = hero->world().script().dmaInCamera();
+  const float qDist    = cutscene ? 0.f : hero->qDistTo(npc);
+  // a reply comes when the box of the line before it starts to close
+  const bool  busy     = noise.time>ANIM_TIME*3;
+  if(qDist>MaxDist*MaxDist || (busy && qDist>noiseQDist))
+    return;
+
+  noise.txt     = game->messageByName(msg);
+  noise.msgTime = game->messageTime(msg);
+  noise.time    = noise.txt.empty() ? 0 : noise.msgTime + (dlgAnimation ? ANIM_TIME * 2 : 0);
+  noiseName     = npc.isPlayer() ? "" : npc.displayName();
+  noiseIsPl     = npc.isPlayer();
+  noiseQDist    = qDist;
+  update();
+  }
+
 void DialogMenu::drawMsg(Tempest::Painter& p, int offsetY) {
   for(size_t i=0;i<MAX_PRINT;++i){
     auto& sc  = printMsg[i];
@@ -554,48 +585,50 @@ void DialogMenu::onEntry(const GameScript::DlgChoice &e) {
     }
   }
 
+void DialogMenu::paintSubtitle(Painter& p, const Entry& e, std::string_view name, bool isPl) {
+  const float    scale = Gothic::interfaceScale(this)*subtitleScale();
+  const uint64_t da    = dlgAnimation ? ANIM_TIME : 0;
+  const int      dw    = std::min(clientRect().w,int(600*scale));
+  const int      dh    = int(100*scale);
+  const int      dx    = SafeArea::center(w(),dw,margins().left,margins().right);
+  const int      dy    = std::max(20,margins().top);
+
+  subtitleName  = name;
+  subtitleColor = isPl ? 0xFFFFFFFFu : 0xFFFFFF1Au;
+  bool bottom   = false;
+  if(auto* world = Gothic::inst().world())
+    world->script().dmaDialogMessage(subtitleName,subtitleColor,bottom,isPl);
+  const int subtitleY = bottom ? std::max(dy,h()-dh-std::max(20,margins().bottom)) : dy;
+  if(ambient!=nullptr) {
+    float k = 1.f;
+    if(da>0 && e.time>e.msgTime+da)
+      k = 1.f-float(e.time-e.msgTime-da)/float(da);
+    else if(e.time<da)
+      k = float(e.time)/float(da);
+
+    const int dlgW = int(float(dw)*k);
+    const int dlgH = int(float(dh)*k);
+    p.setBrush(*ambient);
+    p.drawRect(dx+(dw-dlgW)/2, subtitleY+(dh-dlgH)/2, dlgW, dlgH,
+               0,0,ambient->w(),ambient->h());
+    }
+
+  if(e.time>da && e.time<e.msgTime+da)
+    drawTextMultiline(p,dx,subtitleY,dw,dh,e.txt,isPl);
+  }
+
 void DialogMenu::paintEvent(Tempest::PaintEvent &e) {
-  const float scale = Gothic::interfaceScale(this);
-  const auto  area  = clientRect();
+  const auto area = clientRect();
 
   Painter p(e);
-  const uint64_t da = dlgAnimation ? ANIM_TIME : 0;
-  const int      dw = std::min(area.w,int(600*scale*subtitleScale()));
-  const int      dh = int(100*scale*subtitleScale());
-  const int      dx = SafeArea::center(w(),dw,margins().left,margins().right);
-  const int      dy = std::max(20,margins().top);
-
   if(current.time>0 && trade.isOpen()==InventoryMenu::State::Closed && haveToShowSubtitles(curentIsPl)) {
-    subtitleName.clear();
+    std::string_view name;
     if(!curentIsPl && other!=nullptr)
-      subtitleName = (speaker!=nullptr && speaker!=pl) ? speaker->displayName() : other->displayName();
-    subtitleColor = curentIsPl ? 0xFFFFFFFFu : 0xFFFFFF1Au;
-    bool bottom = false;
-    if(auto* world = Gothic::inst().world())
-      world->script().dmaDialogMessage(subtitleName,subtitleColor,bottom,curentIsPl);
-    const int subtitleY = bottom ? std::max(dy,h()-dh-std::max(20,margins().bottom)) : dy;
-    if(ambient!=nullptr) {
-      int dlgW = dw;
-      int dlgH = dh;
-
-      if(current.time>current.msgTime+da) {
-        float k = 1.f-float(current.time-current.msgTime-da)/float(da);
-        dlgW = int(float(dlgW)*k);
-        dlgH = int(float(dlgH)*k);
-        }
-      else if(current.time<da) {
-        float k = float(current.time)/float(da);
-        dlgW = int(float(dlgW)*k);
-        dlgH = int(float(dlgH)*k);
-        }
-
-      p.setBrush(*ambient);
-      p.drawRect(dx+(dw-dlgW)/2, subtitleY+(dh-dlgH)/2, dlgW, dlgH,
-                 0,0,ambient->w(),ambient->h());
-      }
-
-    if(current.time>da && current.time<current.msgTime+da)
-      drawTextMultiline(p,dx,subtitleY,dw,dh,current.txt,curentIsPl);
+      name = (speaker!=nullptr && speaker!=pl) ? speaker->displayName() : other->displayName();
+    paintSubtitle(p,current,name,curentIsPl);
+    }
+  else if(noise.time>0 && !isActive()) {
+    paintSubtitle(p,noise,noiseName,noiseIsPl);
     }
 
   if(prompt.active)
