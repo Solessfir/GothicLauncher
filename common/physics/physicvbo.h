@@ -22,24 +22,25 @@ class PhysicVbo : public btTriangleIndexVertexArray {
 
     void                    addIndex(const std::vector<uint32_t>& index, size_t iboOff, size_t iboLen, zenkit::MaterialGroup material);
     void                    addIndex(const std::vector<uint32_t>& index, size_t iboOff, size_t iboLen, zenkit::MaterialGroup material, const char* sector);
-    zenkit::MaterialGroup   materialId(size_t segment) const;
-    auto                    sectorName(size_t segment) const -> const char*;
-    bool                    useQuantization() const;
+    // A segment is a range of triangles with the same material
+    size_t                  segment(int triangle) const;
+    zenkit::MaterialGroup   materialId(int triangle) const;
+    auto                    sectorName(int triangle) const -> const char*;
     bool                    isEmpty() const;
     size_t                  byteSize() const;
 
     void                    adjustMesh();
+    void                    shrinkToFit();
 
     std::string_view        validateSectorName(std::string_view name) const;
 
   private:
     PhysicVbo(const std::vector<Vertex>& v, size_t count);
 
-    void addSegment(size_t indexSize,size_t offset, zenkit::MaterialGroup material, const char* sector);
+    void addSegment(size_t offset, zenkit::MaterialGroup material, const char* sector);
 
     struct Segment {
       size_t                off;
-      int                   size;
       zenkit::MaterialGroup mat;
       const char*           sector=nullptr;
       };

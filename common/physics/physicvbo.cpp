@@ -1,19 +1,16 @@
 #include "physicvbo.h"
 
+#include <algorithm>
+
 #include "graphics/mesh/submesh/packedmesh.h"
 #include "collisionworld.h"
 
 PhysicVbo::PhysicVbo(PackedMesh&& packed)
   :PhysicVbo(packed.vertices, packed.lod0Vertices>0 ? packed.lod0Vertices : packed.vertices.size()) {
-  id = std::move(packed.indices);
   for(auto& i:packed.subMeshes)
-    if(!i.material.disable_collision && i.iboLength>0) {
-      addSegment(i.iboLength,i.iboOffset,i.material.group,nullptr);
-      }
-  for(size_t i=0;i<id.size();i+=3){
-    std::swap(id[i+1],id[i+2]);
-    }
-  adjustMesh();
+    if(!i.material.disable_collision)
+      addIndex(packed.indices,i.iboOffset,i.iboLength,i.material.group);
+  shrinkToFit();
   }
 
 PhysicVbo::PhysicVbo(const std::vector<Vertex>& v, size_t count)
@@ -45,53 +42,50 @@ void PhysicVbo::addIndex(const std::vector<uint32_t>& index, size_t iboOff, size
     id[off+i+2] = index[iboOff+i+1];
     }
 
-  addSegment(iboLen,off,material,sector);
+  addSegment(off,material,sector);
   adjustMesh();
   }
 
-void PhysicVbo::addSegment(size_t indexSize, size_t offset, zenkit::MaterialGroup material, const char* sector) {
-  btIndexedMesh meshIndex={};
-  meshIndex.m_numTriangles = int(indexSize/3);
-  meshIndex.m_numVertices  = int32_t(vert.size());
-
-  meshIndex.m_indexType           = PHY_INTEGER;
-  meshIndex.m_triangleIndexBase   = reinterpret_cast<const uint8_t*>(&id[0]);
-  meshIndex.m_triangleIndexStride = 3 * sizeof(id[0]);
-
-  meshIndex.m_vertexBase          = reinterpret_cast<const uint8_t*>(&vert[0]);
-  meshIndex.m_vertexStride        = sizeof(btVector3);
-
-  m_indexedMeshes.push_back(meshIndex);
-
+void PhysicVbo::addSegment(size_t offset, zenkit::MaterialGroup material, const char* sector) {
   Segment sgm;
   sgm.off    = offset;
-  sgm.size   = int(indexSize/3);
   sgm.mat    = material;
   sgm.sector = sector;
   segments.push_back(sgm);
+
+  // The compressed tree of Bullet addresses only 16 parts and the full one is four times larger, so all segments are one part.
+  if(m_indexedMeshes.size()==0) {
+    btIndexedMesh mesh = {};
+    mesh.m_numVertices         = int32_t(vert.size());
+    mesh.m_indexType           = PHY_INTEGER;
+    mesh.m_triangleIndexStride = 3 * sizeof(id[0]);
+    mesh.m_vertexBase          = reinterpret_cast<const uint8_t*>(&vert[0]);
+    mesh.m_vertexStride        = sizeof(btVector3);
+    m_indexedMeshes.push_back(mesh);
+    }
+  m_indexedMeshes[0].m_numTriangles = int(id.size() / 3);
   }
 
-zenkit::MaterialGroup PhysicVbo::materialId(size_t segment) const {
-  if(segment<segments.size())
-    return segments[segment].mat;
+size_t PhysicVbo::segment(int triangle) const {
+  if(triangle < 0)
+    return segments.size();
+  const size_t at   = size_t(triangle) * 3;
+  const auto   next = std::upper_bound(segments.begin(), segments.end(), at, [](size_t at, const Segment& s) { return at < s.off; });
+  return size_t(next - segments.begin()) - 1;
+  }
+
+zenkit::MaterialGroup PhysicVbo::materialId(int triangle) const {
+  const size_t id = segment(triangle);
+  if(id < segments.size())
+    return segments[id].mat;
   return zenkit::MaterialGroup::UNDEFINED;
   }
 
-const char* PhysicVbo::sectorName(size_t segment) const {
-  if(segment<segments.size())
-    return segments[segment].sector;
+const char* PhysicVbo::sectorName(int triangle) const {
+  const size_t id = segment(triangle);
+  if(id < segments.size())
+    return segments[id].sector;
   return nullptr;
-  }
-
-bool PhysicVbo::useQuantization() const {
-  constexpr int maxParts = (1 << MAX_NUM_PARTS_IN_BITS);
-  constexpr int maxTri   = (1 << (31 - MAX_NUM_PARTS_IN_BITS));
-  if(segments.size()>maxParts)
-    return false;
-  for(auto& i:segments)
-    if(i.size>maxTri)
-      return false;
-  return true;
   }
 
 bool PhysicVbo::isEmpty() const {
@@ -103,14 +97,15 @@ size_t PhysicVbo::byteSize() const {
          segments.capacity()*sizeof(Segment) + size_t(m_indexedMeshes.capacity())*sizeof(btIndexedMesh);
   }
 
-void PhysicVbo::adjustMesh(){
-  for(int i=0;i<m_indexedMeshes.size();++i) {
-    btIndexedMesh& meshIndex=m_indexedMeshes[i];
-    Segment&       sg       =segments[size_t(i)];
+void PhysicVbo::adjustMesh() {
+  if(m_indexedMeshes.size() > 0)
+    m_indexedMeshes[0].m_triangleIndexBase = reinterpret_cast<const uint8_t*>(id.data());
+  }
 
-    meshIndex.m_triangleIndexBase = reinterpret_cast<const uint8_t*>(&id[sg.off]);
-    meshIndex.m_numTriangles      = sg.size;
-    }
+void PhysicVbo::shrinkToFit() {
+  id.shrink_to_fit();
+  segments.shrink_to_fit();
+  adjustMesh();
   }
 
 std::string_view PhysicVbo::validateSectorName(std::string_view name) const {

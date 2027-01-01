@@ -634,6 +634,9 @@ std::shared_ptr<const DynamicWorld::Landscape> DynamicWorld::buildLandscape(cons
     }
   }
 
+  landMesh ->shrinkToFit();
+  waterMesh->shrinkToFit();
+
   result->bytes = sizeof(Landscape) + landVbo.capacity()*sizeof(btVector3) + landMesh->byteSize() + waterMesh->byteSize();
   result->bytes += sectors.capacity()*sizeof(std::string);
   for(const auto& sector:sectors)
@@ -641,7 +644,7 @@ std::shared_ptr<const DynamicWorld::Landscape> DynamicWorld::buildLandscape(cons
   auto shape = [&](PhysicVbo& mesh) -> std::unique_ptr<btCollisionShape> {
     if(mesh.isEmpty())
       return nullptr;
-    auto value = std::make_unique<btMultimaterialTriangleMeshShape>(&mesh,mesh.useQuantization(),true);
+    auto value = std::make_unique<btMultimaterialTriangleMeshShape>(&mesh,true,true);
     result->bytes += sizeof(*value) + value->getOptimizedBvh()->calculateSerializeBufferSize();
     return value;
     };
@@ -738,9 +741,9 @@ DynamicWorld::RayLandResult DynamicWorld::sweep(const Tempest::Vec3& from, const
         auto s  = reinterpret_cast<const btMultimaterialTriangleMeshShape*>(shape);
         auto mt = reinterpret_cast<const PhysicVbo*>(s->getMeshInterface());
 
-        size_t id = size_t(rayResult.m_localShapeInfo->m_shapePart);
-        matId  = mt->materialId(id);
-        sector = mt->sectorName(id);
+        auto& hit = *rayResult.m_localShapeInfo;
+        matId  = mt->materialId(hit.m_triangleIndex);
+        sector = mt->sectorName(hit.m_triangleIndex);
         }
       return ClosestRayResultCallback::addSingleResult(rayResult,normalInWorldSpace);
       }
@@ -796,13 +799,13 @@ DynamicWorld::RayWaterResult DynamicWorld::implWaterRay(const Tempest::Vec3& fro
   struct CallBack:btCollisionWorld::ClosestRayResultCallback {
     using ClosestRayResultCallback::ClosestRayResultCallback;
 
-    // Bullet reports only hits closer than the current one, so the last part is the closest
+    // Bullet reports only hits closer than the current one, so the last triangle is the closest
     btScalar addSingleResult(btCollisionWorld::LocalRayResult& rayResult, bool normalInWorldSpace) override {
       if(rayResult.m_localShapeInfo!=nullptr)
-        part = rayResult.m_localShapeInfo->m_shapePart;
+        triangle = rayResult.m_localShapeInfo->m_triangleIndex;
       return ClosestRayResultCallback::addSingleResult(rayResult,normalInWorldSpace);
       }
-    int part = -1;
+    int triangle = -1;
     };
 
   const auto sFrom = from-Tempest::Vec3(0,stepHeight,0);
@@ -832,8 +835,9 @@ DynamicWorld::RayWaterResult DynamicWorld::implWaterRay(const Tempest::Vec3& fro
       } else {
       ret.wdepth = waterY;
       ret.hasCol = true;
-      if(0<=callback.part && size_t(callback.part)<landscape->waterWaves.size())
-        ret.waveAmplitude = landscape->waterWaves[size_t(callback.part)];
+      const size_t segment = landscape->waterMesh->segment(callback.triangle);
+      if(segment<landscape->waterWaves.size())
+        ret.waveAmplitude = landscape->waterWaves[segment];
       }
     return ret;
     }
@@ -895,9 +899,9 @@ DynamicWorld::RayLandResult DynamicWorld::ray(const Tempest::Vec3& from, const T
         auto s  = reinterpret_cast<const btMultimaterialTriangleMeshShape*>(shape);
         auto mt = reinterpret_cast<const PhysicVbo*>(s->getMeshInterface());
 
-        size_t id = size_t(rayResult.m_localShapeInfo->m_shapePart);
-        matId  = mt->materialId(id);
-        sector = mt->sectorName(id);
+        auto& hit = *rayResult.m_localShapeInfo;
+        matId  = mt->materialId(hit.m_triangleIndex);
+        sector = mt->sectorName(hit.m_triangleIndex);
         }
       return ClosestRayResultCallback::addSingleResult(rayResult,normalInWorldSpace);
       }
@@ -1059,8 +1063,8 @@ void DynamicWorld::moveBullet(BulletBody &b, const Tempest::Vec3& dir, uint64_t 
         auto s  = reinterpret_cast<const btMultimaterialTriangleMeshShape*>(shape);
         auto mt = reinterpret_cast<const PhysicVbo*>(s->getMeshInterface());
 
-        size_t id = size_t(rayResult.m_localShapeInfo->m_shapePart);
-        matId  = mt->materialId(id);
+        auto& hit = *rayResult.m_localShapeInfo;
+        matId  = mt->materialId(hit.m_triangleIndex);
         }
       return ClosestRayResultCallback::addSingleResult(rayResult,normalInWorldSpace);
       }

@@ -341,8 +341,7 @@ void CollisionWorld::tick(uint64_t dt) {
             auto s  = reinterpret_cast<const btMultimaterialTriangleMeshShape*>(shape);
             auto mt = reinterpret_cast<const PhysicVbo*>(s->getMeshInterface());
 
-            int part = (obj==a ? pt.m_partId1 : pt.m_partId0);
-            matId = mt->materialId(size_t(part));
+            matId = mt->materialId(obj==a ? pt.m_index1 : pt.m_index0);
             }
 
           if(auto ptr = reinterpret_cast<::Item*>(obj->getUserPointer())) {
