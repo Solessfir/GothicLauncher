@@ -1,3 +1,9 @@
+0.8.19
+- Archolos: the story no longer stops after the oath of the city guard. Load a save from before the oath
+- Archolos 2.0: recipes, such as the bow plans, teach you again in saves made before a game update
+- Archolos 2.0: the game no longer closes at the start when the files of its language are missing. The launcher offers a repair, which downloads them
+- Archolos 2.0: French is no longer offered on Steam, because Steam has no files for it
+
 0.8.18
 - The game no longer crashes when it gets dark on phones with older Adreno drivers, such as the Redmi Note 10 Pro
 - Archolos 2.0: the game no longer crashes when you take certain quest items, such as the weeds in the job from Lokvar in Silbach
