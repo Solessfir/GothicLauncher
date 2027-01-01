@@ -1,3 +1,7 @@
+0.8.21
+- Archolos: ladders work in the right direction again, for example in the mill of Silbach. The hero no longer climbs down into the floor
+- Archolos: scenes and talks outside of the dialog window now have subtitles, also for people who talk near you. To turn them off, set subTitlesNoise=0 in the [GAME] section of Gothic.ini
+
 0.8.20
 - Weapons no longer stop dealing damage after you leave a level with a weapon drawn and return with it put away. Saves with this problem are repaired when you load them
 - After returning to a level you left transformed by a spell, turning back no longer brings back your old inventory
