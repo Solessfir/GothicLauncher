@@ -1703,13 +1703,13 @@ public final class LauncherActivity extends AppCompatActivity {
                 || warnOnce("low_memory_ok", R.string.og_low_memory_title, lowMemory(), then);
     }
 
-    /** Why Android would close this game while it loads, or null. Archolos takes 2.5 to 3.5 GB, the other games about 0.6 GB. */
+    /** Why Android would close this game while it loads, or null. Archolos takes about 2 GB, the other games about 0.6 GB. */
     private String lowMemory() {
         if (!game().folder.startsWith("Archolos")) return null;
         ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
         getSystemService(ActivityManager.class).getMemoryInfo(memory);
-        // Devices sold with 6 GB report 5.5 and more
-        return memory.totalMem < 5_000_000_000L ? getString(R.string.og_low_memory_body, memory.totalMem / 1e9) : null;
+        // Devices sold with 4 GB report 3.6 and more
+        return memory.totalMem < 3_400_000_000L ? getString(R.string.og_low_memory_body, memory.totalMem / 1e9) : null;
     }
 
     private boolean warnOnce(String key, int title, final String reason, final Runnable then) {
