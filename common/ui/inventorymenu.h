@@ -158,6 +158,9 @@ class InventoryMenu : public Tempest::Widget {
     bool                      touchTakeAll = false;
     // The item was used up or dropped and the selection moved on: another tap must not drop or use the next item
     bool                      touchReselect = false;
+    // A double tap on an item must not take off again what its first tap has put on
+    size_t                    touchToggled = size_t(-1);
+    uint64_t                  touchToggledUntil = 0;
     bool                      touchInput = false;
     int                       touchStartY = 0;
     size_t                    touchStartScroll = 0;
@@ -203,6 +206,7 @@ class InventoryMenu : public Tempest::Widget {
     void          onItemAction(uint8_t slotHint);
     void          onTakeStuff();
     size_t        selectedItem();
+    bool          isSelectedWorn();
     void          dropSelected(LootMode mode);
     void          takeAll();
     void          adjustScroll();

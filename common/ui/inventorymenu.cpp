@@ -1,6 +1,7 @@
 #include "inventorymenu.h"
 #include "safearea.h"
 #include "commandline.h"
+#include "utils/doubletap.h"
 #include "utils/feedback.h"
 #include "utils/radialinput.h"
 
@@ -657,11 +658,19 @@ void InventoryMenu::touchEnd(bool tap) {
       takeAll();
     }
   else if(tap && touchWasSelected && !touchHeld) {
-    const size_t id = selectedItem();
-    onItemAction(Item::NSLOT);
-    takeTimer.stop();
-    takeCount = 0;
-    touchReselect = state==State::Equip && selectedItem()!=id;
+    const size_t   id  = selectedItem();
+    const uint64_t now = Application::tickCount();
+    if(state!=State::Equip || id!=touchToggled || now>=touchToggledUntil) {
+      const bool worn = isSelectedWorn();
+      onItemAction(Item::NSLOT);
+      takeTimer.stop();
+      takeCount = 0;
+      touchReselect = state==State::Equip && selectedItem()!=id;
+      if(state==State::Equip && !touchReselect && isSelectedWorn()!=worn) {
+        touchToggled      = id;
+        touchToggledUntil = now+DoubleTap::GapMs+DoubleTap::TapMs;
+        }
+      }
     }
   touchHeld    = false;
   touchDrop    = false;
@@ -857,6 +866,11 @@ void InventoryMenu::onTakeStuff() {
 size_t InventoryMenu::selectedItem() {
   auto it = activePage().get(activePageSel().sel);
   return it.isValid() ? it->clsId() : size_t(-1);
+  }
+
+bool InventoryMenu::isSelectedWorn() {
+  auto it = activePage().get(activePageSel().sel);
+  return it.isValid() && it.isEquipped();
   }
 
 void InventoryMenu::dropSelected(LootMode mode) {
