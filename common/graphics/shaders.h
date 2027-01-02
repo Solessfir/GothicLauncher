@@ -72,13 +72,13 @@ class Shaders {
     Tempest::ComputePipeline irradiance;
 
     // Scalable and Production Ready Sky and Atmosphere
-    Tempest::RenderPipeline  skyTransmittance, skyMultiScattering;
+    Tempest::RenderPipeline  skyTransmittance;
     Tempest::RenderPipeline  skyViewLut, skyViewCldLut, sky, skySep;
     Tempest::RenderPipeline  fog;
     Tempest::RenderPipeline  fog3dHQ, sunShafts;
     Tempest::ComputePipeline sunShaftsTrace;
     Tempest::RenderPipeline  sun;
-    Tempest::ComputePipeline cloudsLut, fogOcclusion;
+    Tempest::ComputePipeline cloudsLut, skyMultiScattering, fogOcclusion;
     Tempest::ComputePipeline fogViewLut3d, fogViewLutSep;
     Tempest::ComputePipeline skyExposure;
     Tempest::ComputePipeline skyHoleCheck;
@@ -130,12 +130,13 @@ class Shaders {
 
     struct {
       Tempest::ComputePipeline init, reprojectSurfels, allocSurfels, binSurfels, gcSurfels, interpolate;
+      Tempest::ComputePipeline splatBin, splatExpand, splat;
       Tempest::ComputePipeline request, alloc, freeList, newProbes, clearHash, hash;
       Tempest::ComputePipeline raycast;
       Tempest::ComputePipeline lightingTask, lighting, lightingHq;
 
       Tempest::ComputePipeline pickSurfel, interpolateDbg;
-      Tempest::RenderPipeline  probeDbg, surfelDbgLinks, finalGather;
+      Tempest::RenderPipeline  probeDbg, surfelDbgLinks, surfelDbgBins, ambient;
       } microrendering;
 
     // GI-Surf

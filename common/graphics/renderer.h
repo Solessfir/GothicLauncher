@@ -93,7 +93,7 @@ class Renderer final {
     void prepareIrradiance(Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareGi        (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void prepareDdgi      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
-    void prepareMicrorendering(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
+    bool prepareMicrorendering(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void prepareExposure  (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
     void checkHoles       (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview, uint8_t fId);
     void prepareEpipolar  (Tempest::Encoder<Tempest::CommandBuffer>& cmd, WorldView& wview);
@@ -118,7 +118,7 @@ class Renderer final {
     void drawLights       (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& view);
     void prepareCharacterCapsules(uint8_t fId, const Camera& camera);
     void drawSky          (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& view);
-    void drawAmbient      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& view);
+    void drawAmbient      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& view, bool microrenderingReady);
     void drawTonemapping  (Tempest::Attachment& result, Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawSMAA         (Tempest::Attachment& result, Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawReflections  (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, bool underWater);
@@ -137,7 +137,7 @@ class Renderer final {
     void drawRayQueryDbg  (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawSwRtDbg      (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawProbesDbg    (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
-    void drawMicrorenderingDbg(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
+    void drawMicrorenderingDbg(Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview, bool beforeWater);
     void drawSurfelsDbg   (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
     void drawProbesHitDbg (Tempest::Encoder<Tempest::CommandBuffer>& cmd);
     void drawVsmDbg       (Tempest::Encoder<Tempest::CommandBuffer>& cmd, const WorldView& wview);
@@ -254,9 +254,9 @@ class Renderer final {
 
       Tempest::Sampler       sampler = Tempest::Sampler::bilinear();
 
-      bool                   lutIsInitialized = false;
-      Tempest::Attachment    transLut, multiScatLut, viewLut, viewCldLut;
-      Tempest::StorageImage  cloudsLut, fogLut3D, fogLut3DMs;
+      int                    lutCachedState = -1;
+      Tempest::Attachment    transLut, viewLut, viewCldLut;
+      Tempest::StorageImage  cloudsLut, multiScatLut, fogLut3D, fogLut3DMs;
       Tempest::StorageImage  occlusionLut, irradianceLut, sunShafts;
       bool                   sunShaftsActive = false;
       } sky;
@@ -333,12 +333,13 @@ class Renderer final {
       const uint32_t            maxSurfels = 262144;
       uint32_t                  frame      = 0;
       Tempest::StorageBuffer    surfels, surfelHistory, surfelBins;
+      Tempest::StorageBuffer    splatHeads, splatLinks, splatTiles;
       Tempest::Vec2             cursor = {0.5f, 0.5f};
       Tempest::StorageBuffer    probes;
       Tempest::StorageBuffer    renderQueue;
       Tempest::StorageBuffer    lightTasks;
 
-      Tempest::StorageImage     gbufDiff, gbufNorm, gbufDepth;
+      Tempest::StorageImage     gbufDiff, gbufNorm, gbufDepth, splatResult;
       } microrendering;
 
     struct {

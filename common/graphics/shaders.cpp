@@ -315,7 +315,10 @@ void Shaders::compileShaders() noexcept {
   irradiance         = computeShader("irradiance.comp.sprv");
   cloudsLut          = computeShader("clouds_lut.comp.sprv");
   skyTransmittance   = postEffect("sky_transmittance");
-  skyMultiScattering = postEffect("sky_multi_scattering");
+  if(device.properties().hasStorageFormat(TextureFormat::R11G11B10UF))
+    skyMultiScattering = computeShader("sky_multi_scattering.comp.sprv");
+  else
+    skyMultiScattering = computeShader("sky_multi_scattering_rgba8.comp.sprv");
   skyViewLut         = postEffect("sky_view_lut");
   skyViewCldLut      = postEffect("sky_view_clouds_lut");
 
@@ -477,6 +480,7 @@ void Shaders::compileShaders() noexcept {
         device.pipeline(Triangles, state, device.shader(vert.data, vert.len), device.shader(frag.data, frag.len));
     microrendering.pickSurfel     = computeShader("microrendering_pick_surfel.comp.sprv");
     microrendering.interpolateDbg = computeShader("microrendering_interpolate_dbg.comp.sprv");
+    microrendering.surfelDbgBins  = postEffect("microrendering_surfel_dbg_bins", RenderState::ZTestMode::Always);
     microrendering.surfelDbgLinks = postEffect("microrendering_surfel_dbg_links", "microrendering_surfel_dbg_links",
                                                RenderState::ZTestMode::Always);
 
@@ -485,6 +489,9 @@ void Shaders::compileShaders() noexcept {
     microrendering.reprojectSurfels = computeShader("microrendering_reproject_surfels.comp.sprv");
     microrendering.allocSurfels     = computeShader("microrendering_alloc_surfels.comp.sprv");
     microrendering.binSurfels       = computeShader("microrendering_bin_surfels.comp.sprv");
+    microrendering.splatBin         = computeShader("microrendering_splat_bin.comp.sprv");
+    microrendering.splatExpand      = computeShader("microrendering_splat_expand.comp.sprv");
+    microrendering.splat            = computeShader("microrendering_splat.comp.sprv");
     microrendering.gcSurfels        = computeShader("microrendering_gc_surfels.comp.sprv");
     microrendering.interpolate      = computeShader("microrendering_interpolate.comp.sprv");
     microrendering.alloc            = computeShader("microrendering_alloc.comp.sprv");
@@ -499,7 +506,7 @@ void Shaders::compileShaders() noexcept {
     microrendering.lightingHq   = computeShader("microrendering_lighting_hq.comp.sprv");
     microrendering.lightingTask = computeShader("microrendering_lighting_task.comp.sprv");
 
-    microrendering.finalGather = ambientLightShader("microrendering_final_gather");
+    microrendering.ambient = ambientLightShader("microrendering_ambient");
     }
 
   if(isGi1Supported()) {
@@ -812,7 +819,6 @@ void Shaders::checkEffects() const {
   checkPipeline("ambientLightSsao",   ambientLightSsao,   {scene}, depth);
   checkPipeline("lights",             lights,             {scene}, depth);
   checkPipeline("skyTransmittance",   skyTransmittance,   {scene});
-  checkPipeline("skyMultiScattering", skyMultiScattering, {scene});
   checkPipeline("skyViewLut",         skyViewLut,         {TextureFormat::RGBA16F});
   checkPipeline("skyViewCldLut",      skyViewCldLut,      {TextureFormat::RGBA16F});
   checkPipeline("sky",                sky,                {scene}, depth);
