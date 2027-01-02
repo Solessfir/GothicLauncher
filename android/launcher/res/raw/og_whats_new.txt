@@ -1,3 +1,7 @@
+0.8.24
+- Archolos 2.0: the hero keeps the armor on after you load a save. If it is off in your current save, put it on once more
+- Fires and other places that should hurt the hero take health again. Until now they healed instead
+
 0.8.23
 - Archolos: guards who take your things, as in the gold mine of the Araxos, really take them now and no longer start the same talk again and again. Your current save works, and you get everything back later
 
